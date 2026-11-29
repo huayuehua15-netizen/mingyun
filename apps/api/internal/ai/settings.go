@@ -48,20 +48,22 @@ const (
 
 // AISettingsView 是设置接口与前端共用的只读快照，不含明文 Key。
 type AISettingsView struct {
-	Enabled        bool             `json:"enabled"`
-	ProviderID     string           `json:"provider_id"`
-	ProviderName   string           `json:"provider_name"`
-	Provider       string           `json:"provider"`
-	Model          string           `json:"model"`
-	BaseURL        string           `json:"base_url"`
-	HasKey         bool             `json:"has_key"`
-	KeyHint        string           `json:"key_hint,omitempty"`
-	KeyEncrypted   bool             `json:"key_encrypted"`
-	Temperature    float64          `json:"temperature"`
-	MaxTokens      int              `json:"max_tokens"`
-	TimeoutSeconds int              `json:"timeout_seconds"`
-	Source         string           `json:"source"`
-	Writable       bool             `json:"writable"`
+	Enabled        bool    `json:"enabled"`
+	ProviderID     string  `json:"provider_id"`
+	ProviderName   string  `json:"provider_name"`
+	Provider       string  `json:"provider"`
+	Model          string  `json:"model"`
+	BaseURL        string  `json:"base_url"`
+	HasKey         bool    `json:"has_key"`
+	KeyHint        string  `json:"key_hint,omitempty"`
+	KeyEncrypted   bool    `json:"key_encrypted"`
+	Temperature    float64 `json:"temperature"`
+	MaxTokens      int     `json:"max_tokens"`
+	TimeoutSeconds int     `json:"timeout_seconds"`
+	Source         string  `json:"source"`
+	Writable       bool    `json:"writable"`
+	// ReadOnlyReason 在配置文件无法载入时说明原因；环境变量主动关闭时为空。
+	ReadOnlyReason string           `json:"readonly_reason,omitempty"`
 	UpdatedAt      string           `json:"updated_at,omitempty"`
 	Presets        []ProviderPreset `json:"presets"`
 }
@@ -79,6 +81,8 @@ type SettingsStore struct {
 	current  Settings
 	source   string
 	key      []byte
+	// readOnlyReason 非空表示因故障降级为只读；与 MINGYUN_MODEL_SETTINGS=off 的主动只读区分。
+	readOnlyReason string
 }
 
 // NewSettingsStore 读取已有配置文件；文件不存在时使用 fallback。
@@ -113,9 +117,21 @@ func NewSettingsStoreWithSecret(path string, fallback Config, appSecret []byte) 
 	return st, nil
 }
 
-// NewMemorySettings 构造不落盘的设置存储，适合测试或只读降级。
+// NewMemorySettings 构造不落盘的设置存储，适合测试。
 func NewMemorySettings(fallback Config) *SettingsStore {
 	st, _ := NewSettingsStore("", fallback)
+	return st
+}
+
+// NewDegradedSettings 用于配置文件无法载入（损坏，或密文解不开）时的降级：
+// 运行时回落到环境变量配置，网页只读并说明原因。
+//
+// 不在降级状态下接受保存：内存里“保存成功”而文件未改，重启后配置会悄悄变回去；
+// 也不自动覆盖原文件，避免把还能用原密钥解开的密文冲掉。
+func NewDegradedSettings(fallback Config, reason string) *SettingsStore {
+	st := NewMemorySettings(fallback)
+	st.writable = false
+	st.readOnlyReason = strings.TrimSpace(reason)
 	return st
 }
 
@@ -158,7 +174,7 @@ func modelSettingsWritable() bool {
 
 func (s *SettingsStore) initKey(appSecret []byte) error {
 	secret := strings.TrimSpace(string(appSecret))
-	if len(secret) >= 16 && secret != insecureSettingsSecret {
+	if AppSecretUsable(secret) {
 		s.key = deriveSettingsKey([]byte(secret))
 		return nil
 	}
@@ -207,6 +223,12 @@ func (s *SettingsStore) initKey(appSecret []byte) error {
 	}
 	s.key = key
 	return nil
+}
+
+// AppSecretUsable 判断 APP_SECRET 能否用于派生加密密钥：至少 16 字节，且不是示例占位值。
+func AppSecretUsable(secret string) bool {
+	secret = strings.TrimSpace(secret)
+	return len(secret) >= 16 && secret != insecureSettingsSecret
 }
 
 func deriveSettingsKey(secret []byte) []byte {
@@ -374,6 +396,7 @@ func (s *SettingsStore) View() AISettingsView {
 	sett := s.current
 	source := s.source
 	writable := s.writable
+	readOnlyReason := s.readOnlyReason
 	updatedAt := sett.UpdatedAt
 	keyReady := len(s.key) == settingsKeySize
 	s.mu.RUnlock()
@@ -412,6 +435,7 @@ func (s *SettingsStore) View() AISettingsView {
 		TimeoutSeconds: int(s.timeout / time.Second),
 		Source:         source,
 		Writable:       writable,
+		ReadOnlyReason: readOnlyReason,
 		UpdatedAt:      updated,
 		Presets:        ProviderPresets(),
 	}
@@ -425,6 +449,23 @@ func (s *SettingsStore) Writable() bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.writable
+}
+
+// ReadOnlyReason 返回因故障降级为只读的原因；为空表示不是故障降级。
+func (s *SettingsStore) ReadOnlyReason() string {
+	if s == nil {
+		return ""
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.readOnlyReason
+}
+
+func (s *SettingsStore) lockedError() error {
+	if reason := strings.TrimSpace(s.readOnlyReason); reason != "" {
+		return fmt.Errorf("模型设置只读：%s", reason)
+	}
+	return fmt.Errorf("模型设置只读：已由 MINGYUN_MODEL_SETTINGS 关闭网页写入")
 }
 
 // Update 校验并保存配置，同时更新内存中的运行时配置。
@@ -470,6 +511,9 @@ func (s *SettingsStore) Update(in Settings) error {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !s.writable {
+		return s.lockedError()
+	}
 	previous, previousSource := s.current, s.source
 	s.current = in
 	s.source = "file"
@@ -490,6 +534,9 @@ func (s *SettingsStore) Clear() error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !s.writable {
+		return s.lockedError()
+	}
 	if s.path != "" {
 		if err := os.Remove(s.path); err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("删除模型配置: %w", err)

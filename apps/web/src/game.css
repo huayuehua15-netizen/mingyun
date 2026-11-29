@@ -3298,6 +3298,14 @@
   color: var(--ink-2);
 }
 
+/* 故障降级（密文解不开、配置损坏）比“运维主动关闭”更需要被看见。 */
+.settings-locked--fault {
+  padding: 10px 12px;
+  border-left: 3px solid var(--cinnabar);
+  background: var(--paper-2);
+  color: var(--cinnabar);
+}
+
 @media (max-width: 760px) {
   .game-nav-item {
     width: 68px;

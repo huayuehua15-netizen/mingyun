@@ -51,6 +51,7 @@ export interface AISettingsView {
   timeout_seconds: number
   source: 'file' | 'env' | 'none' | string
   writable: boolean
+  readonly_reason?: string
   updated_at?: string
   presets: AIProviderPreset[]
 }

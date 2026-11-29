@@ -51,6 +51,11 @@ const groups = computed(() =>
 const activePreset = computed(() => presets.value.find((p) => p.id === selectedProvider.value))
 const modelOptions = computed(() => activePreset.value?.models ?? [])
 const writable = computed(() => !!settings.value?.writable)
+const lockedReason = computed(
+  () =>
+    settings.value?.readonly_reason?.trim() ||
+    '服务端已锁定模型设置（MINGYUN_MODEL_SETTINGS=off），只能由环境变量配置。'
+)
 const fieldDisabled = computed(() => !writable.value || saving.value || clearing.value)
 const statusText = computed(() => (settings.value?.enabled ? '在线' : '离线'))
 const sourceLabel = computed(() => {
@@ -346,8 +351,8 @@ onMounted(() => {
               </label>
             </div>
 
-            <p v-if="!writable" class="settings-locked">
-              服务端已锁定模型设置（MINGYUN_MODEL_SETTINGS=off），只能由环境变量配置。
+            <p v-if="!writable" class="settings-locked" :class="{ 'settings-locked--fault': settings?.readonly_reason }">
+              {{ lockedReason }}
             </p>
             <p v-if="localError" class="settings-error-line">{{ localError }}</p>
 

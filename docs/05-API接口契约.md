@@ -299,14 +299,14 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 | DELETE | `/settings/ai` | 删除 `data/ai-settings.json`，回退 `MINGYUN_AI_*` |
 | POST | `/settings/ai/test` | 30 秒超时连接测试，最多 24 token，返回延迟与预览 |
 
-`GET` 的关键字段：`enabled`、`provider_id`、`provider_name`、`provider`、`model`、`base_url`、`has_key`、`key_hint`、`key_encrypted`、`temperature`、`max_tokens`、`timeout_seconds`、`source`（`file / env / none`）、`writable`、`presets`。
+`GET` 的关键字段：`enabled`、`provider_id`、`provider_name`、`provider`、`model`、`base_url`、`has_key`、`key_hint`、`key_encrypted`、`temperature`、`max_tokens`、`timeout_seconds`、`source`（`file / env / none`）、`writable`、`readonly_reason`（仅故障降级时出现）、`presets`。
 
 `PUT` 的校验：
 
 - `base_url` 只允许 `http / https`，且必须与 `model` 成对；
 - 远程地址必须有 Key，本地端点（`localhost / 127.0.0.1 / ::1 / host.docker.internal`）可无 Key；
 - `temperature` 0–2，`max_tokens` 1–8192；
-- 服务端 `MINGYUN_MODEL_SETTINGS=off` 时返回 403；没有注入设置存储的老 `New(...)` 返回 501。
+- `writable=false` 时 `PUT / DELETE` 返回 403（`30005`）。两种来源：`MINGYUN_MODEL_SETTINGS=off` 是主动只读；配置文件损坏或密文解不开是故障降级，此时 `GET` 的 `readonly_reason` 与 403 的 `message` 带原因。没有注入设置存储的老 `New(...)` 返回 503（`30004`）。
 
 `POST /test` 的 `data` 为 `{ok, latency_ms, message, preview, provider, model}`，上游错误只返回可读文案，不回显上游原始错误。
 

@@ -37,7 +37,7 @@ func (s *Server) handleSaveAISettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.aiConfig.Writable() {
-		writeAPIError(w, r, &apiError{Status: http.StatusForbidden, Code: 30005, Message: "模型设置已锁定，只能由环境变量配置"})
+		writeAPIError(w, r, &apiError{Status: http.StatusForbidden, Code: 30005, Message: lockedMessage(s.aiConfig.ReadOnlyReason())})
 		return
 	}
 	req, apiErr := decodeAISettingsRequest(w, r)
@@ -64,7 +64,7 @@ func (s *Server) handleClearAISettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.aiConfig.Writable() {
-		writeAPIError(w, r, &apiError{Status: http.StatusForbidden, Code: 30005, Message: "模型设置已锁定，只能由环境变量配置"})
+		writeAPIError(w, r, &apiError{Status: http.StatusForbidden, Code: 30005, Message: lockedMessage(s.aiConfig.ReadOnlyReason())})
 		return
 	}
 	if err := s.aiConfig.Clear(); err != nil {
@@ -119,6 +119,14 @@ func (s *Server) handleTestAISettings(w http.ResponseWriter, r *http.Request) {
 	result["message"] = "连接正常"
 	result["preview"] = clipText(preview, 120)
 	writeOK(w, r, result)
+}
+
+// lockedMessage 区分“运维主动关闭”与“配置文件故障降级”，后者把原因带回给页面。
+func lockedMessage(reason string) string {
+	if reason = strings.TrimSpace(reason); reason != "" {
+		return "模型设置只读：" + reason
+	}
+	return "模型设置已锁定，只能由环境变量配置"
 }
 
 func decodeAISettingsRequest(w http.ResponseWriter, r *http.Request) (aiSettingsRequest, *apiError) {

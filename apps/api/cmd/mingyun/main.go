@@ -372,6 +372,9 @@ func runServe(args []string) error {
 		secret = buf
 		fmt.Fprintln(os.Stderr, "警告：未设置 APP_SECRET（至少 16 字节），熵源复核使用临时密钥；模型 Key 仍使用数据目录本地密钥")
 	}
+	if len(secret) >= 16 && !ai.AppSecretUsable(string(secret)) {
+		fmt.Fprintln(os.Stderr, "警告：APP_SECRET 仍是示例占位值，熵源签名可被伪造、模型 Key 加密改用数据目录本地密钥；请换成随机值")
+	}
 	es, err := entropy.NewSource(secret)
 	if err != nil {
 		return err
@@ -392,8 +395,8 @@ func runServe(args []string) error {
 	}
 	settings, err := ai.NewSettingsStoreWithSecret(filepath.Join(dataDir, "ai-settings.json"), aiCfg, []byte(os.Getenv("APP_SECRET")))
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "警告：模型配置无法载入，本次退化为内存配置：%v\n", err)
-		settings = ai.NewMemorySettings(aiCfg)
+		fmt.Fprintf(os.Stderr, "警告：模型配置无法载入，网页设置转为只读，运行时回落到环境变量：%v\n", err)
+		settings = ai.NewDegradedSettings(aiCfg, fmt.Sprintf("%v。请恢复加密时使用的 APP_SECRET 或 ai-settings.key，或删除该文件后重启；修复前网页只能查看。", err))
 	}
 	aiCfg = settings.Config()
 	if aiCfg.Enabled() {

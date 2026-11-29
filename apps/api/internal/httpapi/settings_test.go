@@ -18,16 +18,17 @@ import (
 )
 
 type aiSettingsData struct {
-	Enabled      bool                `json:"enabled"`
-	ProviderID   string              `json:"provider_id"`
-	ProviderName string              `json:"provider_name"`
-	Model        string              `json:"model"`
-	BaseURL      string              `json:"base_url"`
-	HasKey       bool                `json:"has_key"`
-	KeyHint      string              `json:"key_hint"`
-	Source       string              `json:"source"`
-	Writable     bool                `json:"writable"`
-	Presets      []ai.ProviderPreset `json:"presets"`
+	Enabled        bool                `json:"enabled"`
+	ProviderID     string              `json:"provider_id"`
+	ProviderName   string              `json:"provider_name"`
+	Model          string              `json:"model"`
+	BaseURL        string              `json:"base_url"`
+	HasKey         bool                `json:"has_key"`
+	KeyHint        string              `json:"key_hint"`
+	Source         string              `json:"source"`
+	Writable       bool                `json:"writable"`
+	ReadOnlyReason string              `json:"readonly_reason"`
+	Presets        []ai.ProviderPreset `json:"presets"`
 }
 
 type aiTestData struct {
@@ -50,6 +51,11 @@ func newSettingsTestEnv(t *testing.T, writable string) (*testEnv, *ai.SettingsSt
 	if err != nil {
 		t.Fatal(err)
 	}
+	return newSettingsTestServer(t, settings), settings, path
+}
+
+func newSettingsTestServer(t *testing.T, settings *ai.SettingsStore) *testEnv {
+	t.Helper()
 	seq := []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08}
 	src := entropy.NewSourceWithReader(
 		bytes.Repeat([]byte{0x2a}, 32),
@@ -58,7 +64,7 @@ func newSettingsTestEnv(t *testing.T, writable string) (*testEnv, *ai.SettingsSt
 	)
 	srv := httptest.NewServer(NewWithSettings("0.1.0-test", store.NewMemory(), src, settings))
 	t.Cleanup(srv.Close)
-	return &testEnv{srv: srv, src: src}, settings, path
+	return &testEnv{srv: srv, src: src}
 }
 
 func decodeSettingsData(t *testing.T, raw json.RawMessage) aiSettingsData {
@@ -135,6 +141,24 @@ func TestAISettingsLocked(t *testing.T) {
 	}
 	body := `{"provider_id":"deepseek","model":"deepseek-chat","api_key":"sk-test"}`
 	doRequest(t, ts, http.MethodPut, "/api/v1/settings/ai", body, http.StatusForbidden)
+}
+
+func TestAISettingsDegradedReadOnly(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	reason := "解密模型 Key 失败（APP_SECRET 或本地密钥不匹配）"
+	ts := newSettingsTestServer(t, ai.NewDegradedSettings(ai.Config{}, reason))
+
+	env := doRequest(t, ts, http.MethodGet, "/api/v1/settings/ai", "", http.StatusOK)
+	data := decodeSettingsData(t, env.Data)
+	if data.Writable || data.ReadOnlyReason != reason {
+		t.Fatalf("故障降级应为只读并带原因，实际 = %+v", data)
+	}
+	body := `{"provider_id":"deepseek","model":"deepseek-chat","api_key":"sk-test"}`
+	env = doRequest(t, ts, http.MethodPut, "/api/v1/settings/ai", body, http.StatusForbidden)
+	if env.Code != 30005 || !strings.Contains(env.Message, reason) {
+		t.Fatalf("降级保存应 403 并说明原因，实际 code=%d message=%q", env.Code, env.Message)
+	}
+	doRequest(t, ts, http.MethodDelete, "/api/v1/settings/ai", "", http.StatusForbidden)
 }
 
 func TestAISettingsTestConnection(t *testing.T) {

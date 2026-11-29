@@ -300,6 +300,50 @@ func TestSettingsStoreRejectsPlaintextV2(t *testing.T) {
 	}
 }
 
+func TestSettingsStoreDegradedIsReadOnly(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	reason := "解密模型 Key 失败（APP_SECRET 或本地密钥不匹配）"
+	store := NewDegradedSettings(Config{BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-chat"}, reason)
+	if store.Writable() {
+		t.Fatal("故障降级的存储应为只读")
+	}
+	view := store.View()
+	if view.Source != "env" || view.ReadOnlyReason != reason {
+		t.Fatalf("降级视图 = %+v", view)
+	}
+	err := store.Update(Settings{ProviderID: "deepseek", BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-x", Model: "deepseek-chat"})
+	if err == nil || !strings.Contains(err.Error(), reason) {
+		t.Fatalf("降级存储不应接受保存，err=%v", err)
+	}
+	if err := store.Clear(); err == nil {
+		t.Fatal("降级存储不应接受撤去")
+	}
+}
+
+func TestSettingsStorePlaceholderSecretUsesLocalKey(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "ai-settings.json")
+	apiKey := "sk-placeholder-falls-back-to-local-key"
+	store, err := NewSettingsStoreWithSecret(path, Config{}, []byte(insecureSettingsSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, settingsKeyFileName)); err != nil {
+		t.Fatalf("占位 APP_SECRET 应回退到本地密钥文件: %v", err)
+	}
+	if err := store.Update(Settings{ProviderID: "deepseek", BaseURL: "https://api.deepseek.com/v1", APIKey: apiKey, Model: "deepseek-chat"}); err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := NewSettingsStoreWithSecret(path, Config{}, []byte(insecureSettingsSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reloaded.Config().APIKey; got != apiKey {
+		t.Fatalf("占位 APP_SECRET 重载 Key = %q", got)
+	}
+}
+
 func TestSettingsStoreValidatesAddress(t *testing.T) {
 	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
 	store, err := NewSettingsStore("", Config{})
