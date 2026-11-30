@@ -36,6 +36,22 @@ export interface AIProviderPreset {
   custom?: boolean
 }
 
+export interface AISettingsFallbackView {
+  enabled: boolean
+  provider_id: string
+  provider_name: string
+  provider: string
+  model: string
+  base_url: string
+  has_key: boolean
+  key_hint?: string
+  key_encrypted: boolean
+  temperature: number
+  max_tokens: number
+  source: 'file' | 'env' | 'none' | string
+  updated_at?: string
+}
+
 export interface AISettingsView {
   enabled: boolean
   provider_id: string
@@ -54,6 +70,7 @@ export interface AISettingsView {
   readonly_reason?: string
   updated_at?: string
   presets: AIProviderPreset[]
+  fallback: AISettingsFallbackView
 }
 
 export interface AISettingsInput {
@@ -92,6 +109,26 @@ export function clearAISettings(): Promise<AISettingsView> {
 
 export function testAISettings(input: AISettingsInput): Promise<AITestResult> {
   return request<AITestResult>('/api/v1/settings/ai/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+}
+
+export function saveAIFallback(input: AISettingsInput): Promise<AISettingsView> {
+  return request<AISettingsView>('/api/v1/settings/ai/fallback', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+}
+
+export function clearAIFallback(): Promise<AISettingsView> {
+  return request<AISettingsView>('/api/v1/settings/ai/fallback', { method: 'DELETE' })
+}
+
+export function testAIFallback(input: AISettingsInput): Promise<AITestResult> {
+  return request<AITestResult>('/api/v1/settings/ai/fallback/test', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input)
@@ -144,6 +181,9 @@ export interface InterpretMeta {
   model: string
   provider: string
   chart_id: string
+  /** 主线路失败后切到备用线路时补发，Model / Provider 已是备用线路的。 */
+  fallback?: boolean
+  primary_model?: string
 }
 
 export interface InterpretUsage {

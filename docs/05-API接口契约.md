@@ -279,6 +279,7 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 | event | data | 说明 |
 |---|---|---|
 | `meta` | `{message_id, model, provider}` | 流开始，前端建立占位消息 |
+| `meta`（第二次） | `{message_id, model, provider, fallback:true, primary_model}` | 仅在主线路失败、改由备用线路完成时补发；此时 `model / provider` 已是备用线路 |
 | `delta` | `{text}` | 增量文本，前端追加 |
 | `citation` | `{anchor, snippet}` | 一条结论锚点，用于盘面高亮 |
 | `usage` | `{prompt_tokens, completion_tokens}` | 结束时给出用量 |
@@ -286,29 +287,37 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 | `error` | `{code, message}` | 出错，连接随后关闭 |
 | `ping` | `{}` | 每 15s 一次，防中间设备断连 |
 
+自动降级的触发条件（首轮解读与追问一致）：主线路连接失败、超时、HTTP 408 / 429 / 5xx，或上游在流内返回 `error` 字段；满足且已配置备用线路时，**最多切一次**。401 / 403、其余 4xx、响应解析失败、浏览器主动断开都不切换。正文始终缓冲到事实校验通过后才下发，因此切换不会让浏览器看到两条线路的半截文字。两条线路都失败时返回 `30001`，文案为“主线路与备用线路都未接通，请检查模型设置后重试。”（都超时则为“…都响应超时…”）。
+
 客户端必须处理：网络中断后用 `Last-Event-ID` 重连，服务端从 `sse:{message_id}` 缓冲补发；重连超过 3 次则放弃并提示。
 
 ### 3.4.1 模型设置（当前实现）
 
-单机版新增四个设置接口。完整语义、Key 脱敏与热切换见 `12-模型中心与数据持久化.md`。
+单机版新增七个设置接口。完整语义、Key 脱敏、热切换与自动降级见 `12-模型中心与数据持久化.md`。
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/settings/ai` | 当前脱敏配置 + 服务商预置清单 |
+| GET | `/settings/ai` | 当前脱敏配置 + 服务商预置清单 + `fallback` 备用线路快照 |
 | PUT | `/settings/ai` | 校验并保存；`api_key` 省略 = 沿用，空串 = 清空 |
 | DELETE | `/settings/ai` | 删除 `data/ai-settings.json`，回退 `MINGYUN_AI_*` |
 | POST | `/settings/ai/test` | 30 秒超时连接测试，最多 24 token，返回延迟与预览 |
+| PUT | `/settings/ai/fallback` | 保存备用线路；地址与模型都必须填，且不能与主线路相同 |
+| DELETE | `/settings/ai/fallback` | 撤去网页保存的备用线路，回退 `MINGYUN_AI_FALLBACK_*` |
+| POST | `/settings/ai/fallback/test` | 用页面上的备用线路参数做一次连接测试，不保存 |
 
-`GET` 的关键字段：`enabled`、`provider_id`、`provider_name`、`provider`、`model`、`base_url`、`has_key`、`key_hint`、`key_encrypted`、`temperature`、`max_tokens`、`timeout_seconds`、`source`（`file / env / none`）、`writable`、`readonly_reason`（仅故障降级时出现）、`presets`。
+`GET` 的关键字段：`enabled`、`provider_id`、`provider_name`、`provider`、`model`、`base_url`、`has_key`、`key_hint`、`key_encrypted`、`temperature`、`max_tokens`、`timeout_seconds`、`source`（`file / env / none`）、`writable`、`readonly_reason`（仅故障降级时出现）、`presets`、`fallback`。
+
+`fallback` 的字段与主线路同构：`enabled`、`provider_id`、`provider_name`、`provider`、`model`、`base_url`、`has_key`、`key_hint`、`key_encrypted`、`temperature`、`max_tokens`、`source`、`updated_at`。没有配置时为 `{enabled:false, source:"none"}`，字段始终存在，前端不必判空。
 
 `PUT` 的校验：
 
 - `base_url` 只允许 `http / https`，且必须与 `model` 成对；
 - 远程地址必须有 Key，本地端点（`localhost / 127.0.0.1 / ::1 / host.docker.internal`）可无 Key；
 - `temperature` 0–2，`max_tokens` 1–8192；
-- `writable=false` 时 `PUT / DELETE` 返回 403（`30005`）。两种来源：`MINGYUN_MODEL_SETTINGS=off` 是主动只读；配置文件损坏或密文解不开是故障降级，此时 `GET` 的 `readonly_reason` 与 403 的 `message` 带原因。没有注入设置存储的老 `New(...)` 返回 503（`30004`）。
+- 备用线路额外要求：地址与模型齐全；与当前主线路的 `base_url + model` 完全相同则 400（同一线路在主线路出问题时同样会出问题）；同一服务商换模型（如 `deepseek-chat` → `deepseek-reasoner`）允许；
+- `writable=false` 时四个写接口（含备用线路的 `PUT / DELETE`）都返回 403（`30005`）。两种来源：`MINGYUN_MODEL_SETTINGS=off` 是主动只读；配置文件损坏或密文解不开是故障降级，此时 `GET` 的 `readonly_reason` 与 403 的 `message` 带原因。没有注入设置存储的老 `New(...)` 返回 503（`30004`）；只读时连接测试仍可用。
 
-`POST /test` 的 `data` 为 `{ok, latency_ms, message, preview, provider, model}`，上游错误只返回可读文案，不回显上游原始错误。
+`POST /test` 与 `POST /fallback/test` 的 `data` 都是 `{ok, latency_ms, message, preview, provider, model}`，上游错误只返回可读文案，不回显上游原始错误。
 
 ### 3.5 额度与用量
 

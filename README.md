@@ -205,6 +205,15 @@ Key 的处理：
 - 本地端点（`localhost` / `127.0.0.1` / `host.docker.internal`）允许不填 Key。
 - “撤去网页配置”会删掉文件并回退到环境变量，不会把已经部署好的 Key 一起清掉。
 
+### 备用线路：主模型失败自动换一条
+
+模型页“三 · 备炉”可以再配一条独立接入，也可以在部署时用 `MINGYUN_AI_FALLBACK_*`。主线路遇到连接失败、超时、`408 / 429 / 5xx` 或上游流内报错时，服务端自动用备用线路把同一个请求重跑一次，只切一次，解读不中断；`401 / 403` 与其余 4xx 不切换（换线路也解决不了）。两条线路都失败才报错。
+
+正文先缓冲、通过盘面事实校验后才下发，所以切换不会让页面上出现两条线路拼接的半截文字。切换成功后解读面板会显示“主线路（xxx）未能接通，本次已由备用线路 yyy 完成解读”，服务端日志保留两条线路的模型名与主线路原始错误。
+
+<img src="docs/preview/model-settings-fallback.png" width="760" alt="三 · 备炉：备用线路现状与表单">
+<img src="docs/preview/reading-fallback.png" width="760" alt="主线路 429 后由备用线路完成解读">
+
 网页配置优先于环境变量。没有网页配置时，仍可用 `MINGYUN_AI_*` 作为兜底：
 
 | 变量 | 说明 | 默认 |
@@ -215,9 +224,12 @@ Key 的处理：
 | `MINGYUN_AI_BASE_URL` | 例如 `https://api.deepseek.com/v1`、`http://host.docker.internal:11434/v1` | 空 |
 | `MINGYUN_AI_API_KEY` | 本地模型可留空 | 空 |
 | `MINGYUN_AI_MODEL` | 模型名，如 `deepseek-chat`、`qwen-plus` | 空 |
-| `MINGYUN_AI_TIMEOUT` | 单次请求超时，Go duration | `90s` |
+| `MINGYUN_AI_TIMEOUT` | 单次请求超时，Go duration（两条线路共用） | `90s` |
 | `MINGYUN_AI_MAX_TOKENS` | 输出上限，最大 8192 | `1200` |
 | `MINGYUN_AI_TEMPERATURE` | 0–2 | `0.5` |
+| `MINGYUN_AI_FALLBACK_BASE_URL` | 备用线路地址；与 Key、模型名三项齐全才启用 | 空 |
+| `MINGYUN_AI_FALLBACK_API_KEY` | 备用线路 Key | 空 |
+| `MINGYUN_AI_FALLBACK_MODEL` | 备用线路模型名 | 空 |
 
 `BASE_URL` 与 `MODEL` 同时非空才启用在线解读；否则走 `offline-rulebook@0.1` 离线摘要。
 

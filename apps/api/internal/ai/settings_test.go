@@ -373,3 +373,281 @@ func TestIsLocalBaseURL(t *testing.T) {
 		t.Fatal("公网地址不应识别为本机")
 	}
 }
+
+func TestSettingsStoreFallbackRoundTrip(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	t.Setenv("MINGYUN_AI_FALLBACK_BASE_URL", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_API_KEY", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_MODEL", "")
+	path := filepath.Join(t.TempDir(), "ai-settings.json")
+	store, err := NewSettingsStore(path, Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if store.View().Fallback.Enabled {
+		t.Fatal("没有配置时备用线路不应启用")
+	}
+	if err := store.Update(Settings{ProviderID: "deepseek", BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-primary", Model: "deepseek-chat"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateFallback(Settings{ProviderID: "moonshot", BaseURL: "https://api.moonshot.cn/v1", APIKey: "sk-fallback-9999", Model: "kimi-k2"}); err != nil {
+		t.Fatal(err)
+	}
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "sk-fallback-9999") || strings.Contains(string(raw), "sk-primary") {
+		t.Fatal("文件不应含明文 Key")
+	}
+	var file settingsFile
+	if err := json.Unmarshal(raw, &file); err != nil {
+		t.Fatal(err)
+	}
+	if file.Fallback == nil || file.FallbackAPIKeyCipher == "" || file.APIKeyCipher == "" {
+		t.Fatalf("文件应同时含主线路与备用线路密文: %s", raw)
+	}
+	if file.Fallback.Model != "kimi-k2" || file.Fallback.APIKey != "" {
+		t.Fatalf("备用线路块 = %+v", file.Fallback)
+	}
+	if mode, _ := os.Stat(path); mode.Mode().Perm() != 0o600 {
+		t.Fatalf("文件权限 = %v，应为 0600", mode.Mode().Perm())
+	}
+
+	view := store.View()
+	if !view.Fallback.Enabled || view.Fallback.Model != "kimi-k2" || view.Fallback.Source != "file" {
+		t.Fatalf("备用线路视图 = %+v", view.Fallback)
+	}
+	if !view.Fallback.HasKey || view.Fallback.KeyHint != "••••9999" || !view.Fallback.KeyEncrypted {
+		t.Fatalf("备用线路 Key 视图 = %+v", view.Fallback)
+	}
+	if view.Fallback.ProviderID != "moonshot" || view.Fallback.ProviderName != "Kimi" {
+		t.Fatalf("备用线路服务商 = %+v", view.Fallback)
+	}
+	if fb := store.FallbackConfig(); fb.APIKey != "sk-fallback-9999" || fb.Model != "kimi-k2" || fb.Timeout != store.Config().Timeout {
+		t.Fatalf("FallbackConfig = %+v", fb)
+	}
+
+	reloaded, err := NewSettingsStore(path, Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fb := reloaded.FallbackConfig(); fb.APIKey != "sk-fallback-9999" || fb.Model != "kimi-k2" {
+		t.Fatalf("重载后备用线路 = %+v", fb)
+	}
+	if cfg := reloaded.Config(); cfg.APIKey != "sk-primary" || cfg.Model != "deepseek-chat" {
+		t.Fatalf("重载后主线路 = %+v", cfg)
+	}
+}
+
+func TestSettingsStoreFallbackOnlyKeepsEnvPrimary(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	t.Setenv("MINGYUN_AI_FALLBACK_BASE_URL", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_API_KEY", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_MODEL", "")
+	path := filepath.Join(t.TempDir(), "ai-settings.json")
+	envPrimary := Config{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-env", Model: "env-model"}
+	store, err := NewSettingsStore(path, envPrimary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateFallback(Settings{ProviderID: "moonshot", BaseURL: "https://api.moonshot.cn/v1", APIKey: "sk-fallback", Model: "kimi-k2"}); err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := NewSettingsStore(path, envPrimary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := reloaded.View()
+	if view.Source != "env" || view.Model != "env-model" || !view.Enabled {
+		t.Fatalf("只保存备用线路时主线路应继续走环境变量，实际 %+v", view)
+	}
+	if !view.Fallback.Enabled || view.Fallback.Source != "file" || view.Fallback.Model != "kimi-k2" {
+		t.Fatalf("备用线路应从文件载入，实际 %+v", view.Fallback)
+	}
+	if fb := reloaded.FallbackConfig(); fb.APIKey != "sk-fallback" {
+		t.Fatalf("备用线路 Key = %q", fb.APIKey)
+	}
+}
+
+func TestSettingsStoreClearFallback(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	t.Setenv("MINGYUN_AI_FALLBACK_BASE_URL", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_API_KEY", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_MODEL", "")
+
+	t.Run("文件里只剩备用线路时连文件删掉", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "ai-settings.json")
+		store, err := NewSettingsStore(path, Config{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.UpdateFallback(Settings{BaseURL: "https://api.moonshot.cn/v1", APIKey: "k", Model: "kimi-k2"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.ClearFallback(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatalf("文件应已删除: %v", err)
+		}
+		if store.View().Fallback.Enabled {
+			t.Fatal("撤去后备用线路不应启用")
+		}
+	})
+
+	t.Run("主线路保留，备用线路回到环境变量", func(t *testing.T) {
+		t.Setenv("MINGYUN_AI_FALLBACK_BASE_URL", "https://api.moonshot.cn/v1")
+		t.Setenv("MINGYUN_AI_FALLBACK_API_KEY", "sk-env-fallback")
+		t.Setenv("MINGYUN_AI_FALLBACK_MODEL", "env-fallback-model")
+		path := filepath.Join(t.TempDir(), "ai-settings.json")
+		store, err := NewSettingsStore(path, Config{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.Update(Settings{ProviderID: "deepseek", BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-primary", Model: "deepseek-chat"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.UpdateFallback(Settings{ProviderID: "moonshot", BaseURL: "https://api.moonshot.cn/v1", APIKey: "sk-file-fallback", Model: "kimi-k2"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.ClearFallback(); err != nil {
+			t.Fatal(err)
+		}
+		view := store.View()
+		if view.Source != "file" || view.Model != "deepseek-chat" {
+			t.Fatalf("主线路不应受影响: %+v", view)
+		}
+		if !view.Fallback.Enabled || view.Fallback.Source != "env" || view.Fallback.Model != "env-fallback-model" {
+			t.Fatalf("备用线路应回到环境变量: %+v", view.Fallback)
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(raw), "fallback") {
+			t.Fatalf("文件不应再含备用线路块: %s", raw)
+		}
+		reloaded, err := NewSettingsStore(path, Config{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if reloaded.View().Fallback.Source != "env" || reloaded.Config().APIKey != "sk-primary" {
+			t.Fatalf("重载后 = %+v / %+v", reloaded.View().Fallback, reloaded.Config())
+		}
+	})
+}
+
+func TestSettingsStoreClearRemovesFallbackTogether(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	t.Setenv("MINGYUN_AI_FALLBACK_BASE_URL", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_API_KEY", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_MODEL", "")
+	store, err := NewSettingsStore(filepath.Join(t.TempDir(), "ai-settings.json"), Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Update(Settings{BaseURL: "https://api.deepseek.com/v1", APIKey: "k", Model: "deepseek-chat"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateFallback(Settings{BaseURL: "https://api.moonshot.cn/v1", APIKey: "k", Model: "kimi-k2"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Clear(); err != nil {
+		t.Fatal(err)
+	}
+	if store.View().Fallback.Enabled || store.FallbackConfig().Enabled() {
+		t.Fatal("撤去网页配置应连同备用线路一起撤去")
+	}
+}
+
+func TestSettingsStoreFallbackValidation(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	t.Setenv("MINGYUN_AI_FALLBACK_BASE_URL", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_API_KEY", "")
+	t.Setenv("MINGYUN_AI_FALLBACK_MODEL", "")
+	store, err := NewSettingsStore("", Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Update(Settings{ProviderID: "deepseek", BaseURL: "https://api.deepseek.com/v1", APIKey: "k", Model: "deepseek-chat"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateFallback(Settings{BaseURL: "https://api.deepseek.com/v1", APIKey: "k", Model: "deepseek-chat"}); err == nil || !strings.Contains(err.Error(), "不能与主线路相同") {
+		t.Fatalf("与主线路相同的备用线路应被拒绝，err=%v", err)
+	}
+	if err := store.UpdateFallback(Settings{BaseURL: "https://api.deepseek.com/v1", APIKey: "k", Model: "deepseek-reasoner"}); err != nil {
+		t.Fatalf("同一服务商的不同模型应允许: %v", err)
+	}
+	if err := store.UpdateFallback(Settings{BaseURL: "", APIKey: "k"}); err == nil {
+		t.Fatal("备用线路必须完整")
+	}
+	if err := store.UpdateFallback(Settings{BaseURL: "https://api.moonshot.cn/v1", Model: "kimi-k2"}); err == nil {
+		t.Fatal("远端备用线路也必须带 Key")
+	}
+	if err := store.UpdateFallback(Settings{BaseURL: "https://api.moonshot.cn/v1", APIKey: "k", Model: "kimi-k2", Temperature: 3}); err == nil {
+		t.Fatal("temperature 越界应被拒绝")
+	}
+}
+
+func TestSettingsStoreFallbackDegradedReadOnly(t *testing.T) {
+	reason := "解密模型 Key 失败"
+	store := NewDegradedSettings(Config{}, reason)
+	err := store.UpdateFallback(Settings{BaseURL: "https://api.moonshot.cn/v1", APIKey: "k", Model: "kimi-k2"})
+	if err == nil || !strings.Contains(err.Error(), reason) {
+		t.Fatalf("降级只读时不应接受备用线路保存，err=%v", err)
+	}
+	if err := store.ClearFallback(); err == nil {
+		t.Fatal("降级只读时不应撤去备用线路")
+	}
+}
+
+func TestSettingsStoreEnvFallback(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	t.Setenv("MINGYUN_AI_FALLBACK_BASE_URL", "https://api.moonshot.cn/v1")
+	t.Setenv("MINGYUN_AI_FALLBACK_API_KEY", "sk-env-fallback")
+	t.Setenv("MINGYUN_AI_FALLBACK_MODEL", "kimi-env")
+	store, err := NewSettingsStore(filepath.Join(t.TempDir(), "ai-settings.json"), Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fb := store.View().Fallback
+	if !fb.Enabled || fb.Source != "env" || fb.Model != "kimi-env" || fb.KeyEncrypted || !fb.HasKey {
+		t.Fatalf("环境变量备用线路视图 = %+v", fb)
+	}
+	if fb.KeyHint != "••••back" {
+		t.Fatalf("环境变量备用线路 Key 尾号 = %q", fb.KeyHint)
+	}
+	if cfg := store.FallbackConfig(); cfg.APIKey != "sk-env-fallback" || cfg.Model != "kimi-env" {
+		t.Fatalf("FallbackConfig = %+v", cfg)
+	}
+}
+
+func TestSettingsStoreRejectsFallbackPlaintextKey(t *testing.T) {
+	t.Setenv("MINGYUN_MODEL_SETTINGS", "on")
+	path := filepath.Join(t.TempDir(), "ai-settings.json")
+	store, err := NewSettingsStore(path, Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateFallback(Settings{BaseURL: "https://api.moonshot.cn/v1", APIKey: "k", Model: "kimi-k2"}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file settingsFile
+	if err := json.Unmarshal(raw, &file); err != nil {
+		t.Fatal(err)
+	}
+	file.Fallback.APIKey = "plaintext-leak"
+	tampered, _ := json.Marshal(file)
+	if err := os.WriteFile(path, tampered, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewSettingsStore(path, Config{}); err == nil || !strings.Contains(err.Error(), "备用线路仍含明文") {
+		t.Fatalf("含明文 Key 的备用线路应拒绝载入，err=%v", err)
+	}
+}

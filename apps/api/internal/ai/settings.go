@@ -35,6 +35,10 @@ type settingsFile struct {
 	Version      int      `json:"version"`
 	Settings     Settings `json:"settings"`
 	APIKeyCipher string   `json:"api_key_cipher,omitempty"`
+	// Fallback 备用线路：主线路 429 / 超时 / 5xx 时自动切过去。只有网页保存过才有。
+	Fallback *Settings `json:"fallback,omitempty"`
+	// FallbackAPIKeyCipher 备用线路 Key 的 AES-GCM 密文，与主线路共用一把加密密钥。
+	FallbackAPIKeyCipher string `json:"fallback_api_key_cipher,omitempty"`
 }
 
 const (
@@ -66,12 +70,32 @@ type AISettingsView struct {
 	ReadOnlyReason string           `json:"readonly_reason,omitempty"`
 	UpdatedAt      string           `json:"updated_at,omitempty"`
 	Presets        []ProviderPreset `json:"presets"`
+	// Fallback 备用线路快照；没有配置时 Enabled 为 false。字段始终存在，方便页面渲染。
+	Fallback AISettingsFallbackView `json:"fallback"`
+}
+
+// AISettingsFallbackView 备用线路的只读快照，不含明文 Key。
+type AISettingsFallbackView struct {
+	Enabled      bool    `json:"enabled"`
+	ProviderID   string  `json:"provider_id"`
+	ProviderName string  `json:"provider_name"`
+	Provider     string  `json:"provider"`
+	Model        string  `json:"model"`
+	BaseURL      string  `json:"base_url"`
+	HasKey       bool    `json:"has_key"`
+	KeyHint      string  `json:"key_hint,omitempty"`
+	KeyEncrypted bool    `json:"key_encrypted"`
+	Temperature  float64 `json:"temperature"`
+	MaxTokens    int     `json:"max_tokens"`
+	Source       string  `json:"source"`
+	UpdatedAt    string  `json:"updated_at,omitempty"`
 }
 
 // SettingsStore 管理运行中的模型配置，并可选地落盘。
 //
 // 优先级：配置文件 > 环境变量。配置文件不存在时，使用 MINGYUN_AI_* 环境变量；
-// 保存后立即热切换运行时客户端，不需要重启 API。
+// 保存后立即热切换运行时客户端，不需要重启 API。备用线路同理：
+// 网页保存的备用线路优先，其次 MINGYUN_AI_FALLBACK_* 环境变量。
 type SettingsStore struct {
 	mu       sync.RWMutex
 	path     string
@@ -83,6 +107,10 @@ type SettingsStore struct {
 	key      []byte
 	// readOnlyReason 非空表示因故障降级为只读；与 MINGYUN_MODEL_SETTINGS=off 的主动只读区分。
 	readOnlyReason string
+	// envFallback 环境变量给出的备用线路；currentFallback 是当前生效的备用线路。
+	envFallback     Settings
+	currentFallback Settings
+	fallbackSource  string
 }
 
 // NewSettingsStore 读取已有配置文件；文件不存在时使用 fallback。
@@ -97,13 +125,17 @@ func NewSettingsStoreWithSecret(path string, fallback Config, appSecret []byte) 
 	if timeout <= 0 {
 		timeout = defaultTimeout
 	}
+	envFallback := settingsFromConfig(LoadFallbackConfig())
 	st := &SettingsStore{
-		path:     strings.TrimSpace(path),
-		fallback: settingsFromConfig(fallback),
-		timeout:  timeout,
-		writable: modelSettingsWritable(),
-		current:  settingsFromConfig(fallback),
-		source:   sourceForFallback(fallback),
+		path:            strings.TrimSpace(path),
+		fallback:        settingsFromConfig(fallback),
+		timeout:         timeout,
+		writable:        modelSettingsWritable(),
+		current:         settingsFromConfig(fallback),
+		source:          sourceForFallback(fallback),
+		envFallback:     envFallback,
+		currentFallback: envFallback,
+		fallbackSource:  sourceForFallback(Config{BaseURL: envFallback.BaseURL, Model: envFallback.Model}),
 	}
 	if st.path == "" {
 		return st, nil
@@ -306,14 +338,7 @@ func (s *SettingsStore) load() error {
 	if err := json.Unmarshal(data, &file); err != nil {
 		return fmt.Errorf("解析模型配置 %s: %w", s.path, err)
 	}
-	sett := file.Settings
-	sett.BaseURL = NormalizeBaseURL(sett.BaseURL)
-	sett.Model = strings.TrimSpace(sett.Model)
-	sett.APIKey = strings.TrimSpace(sett.APIKey)
-	sett.ProviderID = strings.TrimSpace(sett.ProviderID)
-	if sett.ProviderID == "" {
-		sett.ProviderID = InferProviderID(sett.BaseURL)
-	}
+	sett := normalizeSettings(file.Settings)
 	if file.Version >= settingsFileVersion {
 		if sett.APIKey != "" {
 			return fmt.Errorf("模型配置 %s 仍含明文 api_key，拒绝载入", s.path)
@@ -325,30 +350,65 @@ func (s *SettingsStore) load() error {
 			}
 			sett.APIKey = plain
 		}
-	} else {
-		// v1 为历史明文格式：读入后立即重写为 AES-GCM 加密格式。
-		sett.APIKey = strings.TrimSpace(sett.APIKey)
 	}
-	if sett.Temperature < 0 || sett.Temperature > 2 {
-		sett.Temperature = defaultTemperature
+	// 主块为空（只保存了备用线路）时，主线路继续走环境变量。
+	if sett.BaseURL != "" || sett.Model != "" {
+		if sett.UpdatedAt.IsZero() {
+			if info, statErr := os.Stat(s.path); statErr == nil {
+				sett.UpdatedAt = info.ModTime()
+			}
+		}
+		s.current = sett
+		s.source = "file"
 	}
-	if sett.MaxTokens <= 0 {
-		sett.MaxTokens = defaultMaxTokens
-	}
-	sett.MaxTokens = clampInt(sett.MaxTokens, 1, maxAllowedTokens)
-	if sett.UpdatedAt.IsZero() {
-		if info, statErr := os.Stat(s.path); statErr == nil {
-			sett.UpdatedAt = info.ModTime()
+
+	if file.Fallback != nil {
+		fb := normalizeSettings(*file.Fallback)
+		if file.Version >= settingsFileVersion {
+			if fb.APIKey != "" {
+				return fmt.Errorf("模型配置 %s 的备用线路仍含明文 api_key，拒绝载入", s.path)
+			}
+			if file.FallbackAPIKeyCipher != "" {
+				plain, err := s.decryptAPIKey(file.FallbackAPIKeyCipher)
+				if err != nil {
+					return fmt.Errorf("载入模型配置 %s 的备用线路 Key: %w", s.path, err)
+				}
+				fb.APIKey = plain
+			}
+		}
+		if fb.BaseURL != "" && fb.Model != "" {
+			if fb.UpdatedAt.IsZero() {
+				fb.UpdatedAt = sett.UpdatedAt
+			}
+			s.currentFallback = fb
+			s.fallbackSource = "file"
 		}
 	}
-	s.current = sett
-	s.source = "file"
 	if file.Version < settingsFileVersion {
 		if err := s.persistLocked(); err != nil {
 			return fmt.Errorf("迁移模型配置 %s 为加密格式: %w", s.path, err)
 		}
 	}
 	return nil
+}
+
+// normalizeSettings 规整一份从文件读出的配置，并补齐默认值。
+func normalizeSettings(in Settings) Settings {
+	in.BaseURL = NormalizeBaseURL(in.BaseURL)
+	in.Model = strings.TrimSpace(in.Model)
+	in.APIKey = strings.TrimSpace(in.APIKey)
+	in.ProviderID = strings.TrimSpace(in.ProviderID)
+	if in.ProviderID == "" {
+		in.ProviderID = InferProviderID(in.BaseURL)
+	}
+	if in.Temperature < 0 || in.Temperature > 2 {
+		in.Temperature = defaultTemperature
+	}
+	if in.MaxTokens <= 0 {
+		in.MaxTokens = defaultMaxTokens
+	}
+	in.MaxTokens = clampInt(in.MaxTokens, 1, maxAllowedTokens)
+	return in
 }
 
 // Config 返回当前生效的模型连接配置。
@@ -358,13 +418,27 @@ func (s *SettingsStore) Config() Config {
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	return s.configFromLocked(s.current)
+}
+
+// FallbackConfig 返回当前生效的备用线路；没有配置时 Enabled() 为 false。
+func (s *SettingsStore) FallbackConfig() Config {
+	if s == nil {
+		return Config{}
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.configFromLocked(s.currentFallback)
+}
+
+func (s *SettingsStore) configFromLocked(sett Settings) Config {
 	cfg := Config{
-		BaseURL:     s.current.BaseURL,
-		APIKey:      s.current.APIKey,
-		Model:       s.current.Model,
+		BaseURL:     sett.BaseURL,
+		APIKey:      sett.APIKey,
+		Model:       sett.Model,
 		Timeout:     s.timeout,
-		MaxTokens:   s.current.MaxTokens,
-		Temperature: s.current.Temperature,
+		MaxTokens:   sett.MaxTokens,
+		Temperature: sett.Temperature,
 	}
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = defaultTimeout
@@ -387,6 +461,16 @@ func (s *SettingsStore) Settings() Settings {
 	return s.current
 }
 
+// FallbackSettings 返回当前备用线路的原始配置（含 Key），只供服务端内部使用。
+func (s *SettingsStore) FallbackSettings() Settings {
+	if s == nil {
+		return Settings{}
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.currentFallback
+}
+
 // View 返回脱敏后的设置快照。
 func (s *SettingsStore) View() AISettingsView {
 	if s == nil {
@@ -399,6 +483,8 @@ func (s *SettingsStore) View() AISettingsView {
 	readOnlyReason := s.readOnlyReason
 	updatedAt := sett.UpdatedAt
 	keyReady := len(s.key) == settingsKeySize
+	fb := s.currentFallback
+	fbSource := s.fallbackSource
 	s.mu.RUnlock()
 
 	cfg := Config{
@@ -438,6 +524,44 @@ func (s *SettingsStore) View() AISettingsView {
 		ReadOnlyReason: readOnlyReason,
 		UpdatedAt:      updated,
 		Presets:        ProviderPresets(),
+		Fallback:       fallbackViewOf(fb, fbSource, keyReady),
+	}
+}
+
+// fallbackViewOf 把备用线路折算成脱敏快照。
+func fallbackViewOf(sett Settings, source string, keyReady bool) AISettingsFallbackView {
+	cfg := Config{
+		BaseURL:     sett.BaseURL,
+		APIKey:      sett.APIKey,
+		Model:       sett.Model,
+		MaxTokens:   sett.MaxTokens,
+		Temperature: sett.Temperature,
+	}
+	providerName := "未接入"
+	if sett.BaseURL != "" {
+		providerName = "自定义接入"
+		if preset, ok := FindProviderPreset(sett.ProviderID); ok {
+			providerName = preset.Name
+		}
+	}
+	updated := ""
+	if !sett.UpdatedAt.IsZero() {
+		updated = sett.UpdatedAt.Format(time.RFC3339)
+	}
+	return AISettingsFallbackView{
+		Enabled:      cfg.Enabled(),
+		ProviderID:   sett.ProviderID,
+		ProviderName: providerName,
+		Provider:     cfg.Provider(),
+		Model:        sett.Model,
+		BaseURL:      sett.BaseURL,
+		HasKey:       sett.APIKey != "",
+		KeyHint:      maskKey(sett.APIKey),
+		KeyEncrypted: source == "file" && sett.APIKey != "" && keyReady,
+		Temperature:  sett.Temperature,
+		MaxTokens:    sett.MaxTokens,
+		Source:       source,
+		UpdatedAt:    updated,
 	}
 }
 
@@ -468,15 +592,16 @@ func (s *SettingsStore) lockedError() error {
 	return fmt.Errorf("模型设置只读：已由 MINGYUN_MODEL_SETTINGS 关闭网页写入")
 }
 
-// Update 校验并保存配置，同时更新内存中的运行时配置。
-func (s *SettingsStore) Update(in Settings) error {
-	if s == nil {
-		return fmt.Errorf("模型设置存储未初始化")
+func validateTemperature(v float64) error {
+	if v < 0 || v > 2 {
+		return fmt.Errorf("temperature 应在 0 到 2 之间")
 	}
-	in.BaseURL = NormalizeBaseURL(in.BaseURL)
-	in.Model = strings.TrimSpace(in.Model)
-	in.APIKey = strings.TrimSpace(in.APIKey)
-	in.ProviderID = strings.TrimSpace(in.ProviderID)
+	return nil
+}
+
+// validateSettings 校验一份配置的完整性：地址与模型必须成对出现，地址必须合法，
+// 远端地址必须带 Key（本机 / 容器宿主机端点允许无 Key）。
+func validateSettings(in Settings) error {
 	if in.BaseURL == "" && in.Model != "" {
 		return fmt.Errorf("填写模型名时必须填写接口地址")
 	}
@@ -494,18 +619,24 @@ func (s *SettingsStore) Update(in Settings) error {
 		if u.Scheme != "http" && u.Scheme != "https" {
 			return fmt.Errorf("接口地址只支持 http / https")
 		}
+		if in.APIKey == "" && !IsLocalBaseURL(in.BaseURL) {
+			return fmt.Errorf("请填写 API Key")
+		}
 	}
-	if in.ProviderID == "" {
-		in.ProviderID = InferProviderID(in.BaseURL)
+	return nil
+}
+
+// Update 校验并保存主线路配置，同时更新内存中的运行时配置。
+func (s *SettingsStore) Update(in Settings) error {
+	if s == nil {
+		return fmt.Errorf("模型设置存储未初始化")
 	}
-	if in.Temperature < 0 || in.Temperature > 2 {
-		return fmt.Errorf("temperature 应在 0 到 2 之间")
+	if err := validateTemperature(in.Temperature); err != nil {
+		return err
 	}
-	if in.MaxTokens <= 0 {
-		in.MaxTokens = defaultMaxTokens
-	}
-	if in.MaxTokens > maxAllowedTokens {
-		in.MaxTokens = maxAllowedTokens
+	in = normalizeSettings(in)
+	if err := validateSettings(in); err != nil {
+		return err
 	}
 	in.UpdatedAt = time.Now()
 
@@ -527,7 +658,82 @@ func (s *SettingsStore) Update(in Settings) error {
 	return nil
 }
 
-// Clear 删除网页保存的配置，恢复环境变量作为兜底。
+// UpdateFallback 校验并保存备用线路。
+//
+// 备用线路必须是一条完整的接入（地址 + 模型都齐全），并且不能与当前主线路完全相同
+// ——相同的线路在主线路出问题时同样会出问题。其余校验与主线路一致。
+func (s *SettingsStore) UpdateFallback(in Settings) error {
+	if s == nil {
+		return fmt.Errorf("模型设置存储未初始化")
+	}
+	if err := validateTemperature(in.Temperature); err != nil {
+		return err
+	}
+	in = normalizeSettings(in)
+	if in.BaseURL == "" || in.Model == "" {
+		return fmt.Errorf("备用线路需要同时填写接口地址与模型名")
+	}
+	if err := validateSettings(in); err != nil {
+		return fmt.Errorf("备用线路%w", err)
+	}
+	in.UpdatedAt = time.Now()
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.writable {
+		return s.lockedError()
+	}
+	if s.current.BaseURL == in.BaseURL && s.current.Model == in.Model {
+		return fmt.Errorf("备用线路不能与主线路相同")
+	}
+	previous, previousSource := s.currentFallback, s.fallbackSource
+	s.currentFallback = in
+	s.fallbackSource = "file"
+	if s.path == "" {
+		return nil
+	}
+	if err := s.persistLocked(); err != nil {
+		s.currentFallback, s.fallbackSource = previous, previousSource
+		return err
+	}
+	return nil
+}
+
+// ClearFallback 撤去网页保存的备用线路，恢复 MINGYUN_AI_FALLBACK_* 环境变量。
+// 配置文件里只剩备用线路（主线路走环境变量）时，连文件一起删掉。
+func (s *SettingsStore) ClearFallback() error {
+	if s == nil {
+		return fmt.Errorf("模型设置存储未初始化")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.writable {
+		return s.lockedError()
+	}
+	if s.fallbackSource != "file" {
+		return nil
+	}
+	previous, previousSource := s.currentFallback, s.fallbackSource
+	s.currentFallback = s.envFallback
+	s.fallbackSource = sourceForFallback(Config{BaseURL: s.envFallback.BaseURL, Model: s.envFallback.Model})
+	if s.path == "" {
+		return nil
+	}
+	if s.source != "file" {
+		if err := os.Remove(s.path); err != nil && !os.IsNotExist(err) {
+			s.currentFallback, s.fallbackSource = previous, previousSource
+			return fmt.Errorf("删除模型配置: %w", err)
+		}
+		return nil
+	}
+	if err := s.persistLocked(); err != nil {
+		s.currentFallback, s.fallbackSource = previous, previousSource
+		return err
+	}
+	return nil
+}
+
+// Clear 删除网页保存的配置（连同网页保存的备用线路），恢复环境变量作为兜底。
 func (s *SettingsStore) Clear() error {
 	if s == nil {
 		return fmt.Errorf("模型设置存储未初始化")
@@ -547,6 +753,11 @@ func (s *SettingsStore) Clear() error {
 		BaseURL: s.fallback.BaseURL,
 		Model:   s.fallback.Model,
 	})
+	s.currentFallback = s.envFallback
+	s.fallbackSource = sourceForFallback(Config{
+		BaseURL: s.envFallback.BaseURL,
+		Model:   s.envFallback.Model,
+	})
 	return nil
 }
 
@@ -558,13 +769,27 @@ func (s *SettingsStore) persistLocked() error {
 	if err := os.Chmod(dir, 0o700); err != nil {
 		return fmt.Errorf("收紧模型配置目录: %w", err)
 	}
-	apiKeyCipher, err := s.encryptAPIKey(s.current.APIKey)
-	if err != nil {
-		return err
+	file := settingsFile{Version: settingsFileVersion}
+	if s.source == "file" {
+		apiKeyCipher, err := s.encryptAPIKey(s.current.APIKey)
+		if err != nil {
+			return err
+		}
+		file.Settings = s.current
+		file.Settings.APIKey = ""
+		file.APIKeyCipher = apiKeyCipher
 	}
-	persisted := s.current
-	persisted.APIKey = ""
-	data, err := json.MarshalIndent(settingsFile{Version: settingsFileVersion, Settings: persisted, APIKeyCipher: apiKeyCipher}, "", "  ")
+	if s.fallbackSource == "file" {
+		apiKeyCipher, err := s.encryptAPIKey(s.currentFallback.APIKey)
+		if err != nil {
+			return err
+		}
+		file.Fallback = new(Settings)
+		*file.Fallback = s.currentFallback
+		file.Fallback.APIKey = ""
+		file.FallbackAPIKeyCipher = apiKeyCipher
+	}
+	data, err := json.MarshalIndent(file, "", "  ")
 	if err != nil {
 		return err
 	}

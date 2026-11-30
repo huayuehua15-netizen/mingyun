@@ -267,6 +267,10 @@ interface ReadingState {
   provider: string
   text: string
   error: string
+  /** 主线路失败、由备用线路完成解读。 */
+  fallback: boolean
+  /** 切换前的主线路模型，用于在页面上说明“原炉是谁”。 */
+  primaryModel: string
 }
 
 const reading = ref<ReadingState>({
@@ -275,7 +279,9 @@ const reading = ref<ReadingState>({
   model: '',
   provider: '',
   text: '',
-  error: ''
+  error: '',
+  fallback: false,
+  primaryModel: ''
 })
 let readingAbort: AbortController | null = null
 let readingSeq = 0
@@ -771,7 +777,9 @@ function openArchive(entry: ArchiveEntry) {
     model: entry.model,
     provider: '',
     text: entry.reading,
-    error: entry.reading_error || ''
+    error: entry.reading_error || '',
+    fallback: false,
+    primaryModel: ''
   }
   view.value = 'cast'
   window.history.replaceState(null, '', '#/cast')
@@ -977,7 +985,9 @@ function resetReading() {
     model: '',
     provider: '',
     text: '',
-    error: ''
+    error: '',
+    fallback: false,
+    primaryModel: ''
   }
 }
 
@@ -995,7 +1005,9 @@ async function startReading() {
     model: '',
     provider: '',
     text: '',
-    error: ''
+    error: '',
+    fallback: false,
+    primaryModel: ''
   }
 
   try {
@@ -1009,6 +1021,8 @@ async function startReading() {
           r.mode = ev.data.mode
           r.model = ev.data.model
           r.provider = ev.data.provider
+          r.fallback = !!ev.data.fallback
+          if (ev.data.fallback && ev.data.primary_model) r.primaryModel = ev.data.primary_model
           r.status = 'streaming'
         } else if (ev.event === 'delta') {
           r.text += ev.data.text
@@ -1977,6 +1991,10 @@ function formatTime(iso: string): string {
         </button>
       </header>
 
+      <p v-if="reading.fallback && reading.mode === 'ai'" class="reading-fallback">
+        主线路{{ reading.primaryModel ? `（${reading.primaryModel}）` : '' }}未能接通，本次已由备用线路 {{ reading.model }} 完成解读。
+      </p>
+
       <div class="reading-ai-overview">
         <span class="ai-label">盘面要点</span>
         <p v-if="readingSections.overview" class="reading-ai-lede">{{ readingSections.overview }}</p>
@@ -2031,7 +2049,7 @@ function formatTime(iso: string): string {
           解读未完成，盘面事实仍以引擎计算为准。可稍后重试，或检查服务端模型配置。
         </template>
         <template v-else-if="reading.mode === 'ai'">
-          以上解读由 {{ reading.model }} 生成，并已通过盘面事实校验；仅供传统文化学习与娱乐参考，盘面事实以引擎计算为准。
+          以上解读由 {{ reading.model }} 生成{{ reading.fallback ? '（主线路失败后切至备用线路）' : '' }}，并已通过盘面事实校验；仅供传统文化学习与娱乐参考，盘面事实以引擎计算为准。
         </template>
         <template v-else-if="reading.mode === 'offline'">
           以上为离线盘面摘要，只列事实，不含吉凶判断。配置模型后可获得完整四段解读。

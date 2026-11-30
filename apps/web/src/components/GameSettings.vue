@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import {
+  clearAIFallback,
   clearAISettings,
   fetchAISettings,
+  saveAIFallback,
   saveAISettings,
+  testAIFallback,
   testAISettings
 } from '../api'
 import type { AISettingsInput, AISettingsView, AIProviderPreset, AITestResult } from '../api'
@@ -39,7 +42,22 @@ const customBase = ref(false)
 const showBase = ref(false)
 const showAdvanced = ref(false)
 
+// 备用线路：主线路 429 / 超时 / 5xx 时自动切过去，界面独立于主线路表单。
+const fbProvider = ref('')
+const fbBaseURL = ref('')
+const fbModel = ref('')
+const fbKey = ref('')
+const fbShowBase = ref(false)
+const fbSaving = ref(false)
+const fbTesting = ref(false)
+const fbClearing = ref(false)
+const fbConfirming = ref(false)
+const fbError = ref('')
+const fbNotice = ref('')
+const fbTestResult = ref<AITestResult | null>(null)
+
 const presets = computed(() => settings.value?.presets ?? [])
+
 const groups = computed(() =>
   [
     { key: 'cn', label: '国内直连', items: presets.value.filter((p) => p.region === 'cn') },
@@ -86,6 +104,40 @@ const testTone = computed(() => {
   return testResult.value.ok ? 'is-ok' : 'is-bad'
 })
 
+const fallback = computed(() => settings.value?.fallback ?? null)
+const fbActivePreset = computed(() => presets.value.find((p) => p.id === fbProvider.value))
+const fbModelOptions = computed(() => fbActivePreset.value?.models ?? [])
+const fbCustomBase = computed(() => {
+  const preset = fbActivePreset.value
+  if (!preset || !preset.base_url) return true
+  return !!fbBaseURL.value && fbBaseURL.value !== preset.base_url
+})
+const fbEndpointLocal = computed(() =>
+  /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|host\.docker\.internal)([:/]|$)/i.test(
+    fbBaseURL.value.trim()
+  )
+)
+const fbKeyPlaceholder = computed(() => {
+  const cur = fallback.value
+  if (cur?.has_key && cur.provider_id === fbProvider.value) {
+    return `已保存 ${cur.key_hint}，留空保持不变`
+  }
+  return fbEndpointLocal.value ? '粘贴 API Key；本地端点可留空' : '粘贴 API Key'
+})
+const fbCanSubmit = computed(() => !!fbBaseURL.value.trim() && !!fbModel.value.trim())
+const fbFieldDisabled = computed(() => !writable.value || fbSaving.value || fbClearing.value)
+const fbTone = computed(() => {
+  if (!fbTestResult.value) return ''
+  return fbTestResult.value.ok ? 'is-ok' : 'is-bad'
+})
+const fbSourceLabel = computed(() => {
+  const cur = fallback.value
+  if (!cur?.enabled) return '未设'
+  if (cur.source === 'file') return '网页配置'
+  if (cur.source === 'env') return '环境变量'
+  return '—'
+})
+
 function applySettings(next: AISettingsView) {
   settings.value = next
   selectedProvider.value = next.provider_id || ''
@@ -102,6 +154,99 @@ function applySettings(next: AISettingsView) {
   savedNotice.value = ''
   error.value = ''
   localError.value = ''
+  applyFallback(next)
+}
+
+function applyFallback(next: AISettingsView) {
+  const cur = next.fallback
+  fbProvider.value = cur?.provider_id || ''
+  fbBaseURL.value = cur?.base_url || ''
+  fbModel.value = cur?.model || ''
+  fbKey.value = ''
+  fbShowBase.value = false
+  fbTestResult.value = null
+  fbNotice.value = ''
+  fbError.value = ''
+  fbConfirming.value = false
+}
+
+function selectFallbackProvider(preset: AIProviderPreset) {
+  if (fbProvider.value === preset.id) return
+  fbProvider.value = preset.id
+  fbBaseURL.value = preset.base_url
+  fbModel.value = preset.default_model || ''
+  fbKey.value = ''
+  fbShowBase.value = !preset.base_url
+  fbTestResult.value = null
+  fbError.value = ''
+}
+
+function buildFallbackInput(): AISettingsInput {
+  const input: AISettingsInput = {
+    provider_id: fbProvider.value,
+    base_url: fbBaseURL.value.trim(),
+    model: fbModel.value.trim()
+  }
+  const key = fbKey.value.trim()
+  if (key) input.api_key = key
+  return input
+}
+
+async function saveFallback() {
+  if (!fbCanSubmit.value) {
+    fbError.value = '备用线路要先选服务商，并填写模型名。'
+    return
+  }
+  fbSaving.value = true
+  fbError.value = ''
+  try {
+    const next = await saveAIFallback(buildFallbackInput())
+    applySettings(next)
+    fbNotice.value = `备炉已立：${next.fallback.provider_name} · ${next.fallback.model}。主线路 429 / 超时 / 5xx 时自动改走这条。`
+    emit('updated', next)
+  } catch (e) {
+    fbError.value = e instanceof Error ? e.message : '备用线路保存失败'
+  } finally {
+    fbSaving.value = false
+  }
+}
+
+async function testFallback() {
+  if (!fbCanSubmit.value) {
+    fbError.value = '备用线路要先选服务商，并填写模型名。'
+    return
+  }
+  fbTesting.value = true
+  fbError.value = ''
+  fbNotice.value = ''
+  fbTestResult.value = null
+  try {
+    fbTestResult.value = await testAIFallback(buildFallbackInput())
+  } catch (e) {
+    fbError.value = e instanceof Error ? e.message : '备用线路测试失败'
+  } finally {
+    fbTesting.value = false
+  }
+}
+
+async function removeFallback() {
+  if (!fbConfirming.value) {
+    fbConfirming.value = true
+    return
+  }
+  fbClearing.value = true
+  fbError.value = ''
+  try {
+    const next = await clearAIFallback()
+    applySettings(next)
+    fbNotice.value = '备炉已撤，主线路故障时不再自动切换。'
+    emit('updated', next)
+    fbConfirming.value = false
+  } catch (e) {
+    fbError.value = e instanceof Error ? e.message : '撤去备用线路失败'
+  } finally {
+    fbClearing.value = false
+  }
 }
 
 async function load() {
@@ -202,6 +347,10 @@ async function removeConfig() {
 
 watch([baseURL, model, apiKey], () => {
   testResult.value = null
+})
+
+watch([fbBaseURL, fbModel, fbKey], () => {
+  fbTestResult.value = null
 })
 
 onMounted(() => {
@@ -374,10 +523,124 @@ onMounted(() => {
           </div>
         </section>
 
+        <section class="settings-section settings-backup">
+          <header class="settings-section-head">
+            <span>三 · 备炉</span>
+            <h2>留一条换路</h2>
+            <p>主线路返回 429、请求超时或 5xx 时，自动改走这一条，解读不中断；鉴权失败与请求本身有误不切换，只切一次。</p>
+          </header>
+
+          <div v-if="fallback?.enabled" class="settings-backup-current">
+            <span class="settings-backup-seal">备</span>
+            <div>
+              <b>{{ fallback.provider_name }} · {{ fallback.model }}</b>
+              <small>{{ fallback.base_url }}</small>
+            </div>
+            <em>{{ fbSourceLabel }}</em>
+            <em v-if="fallback.has_key">{{ fallback.key_hint }}<i v-if="fallback.key_encrypted" class="settings-key-flag">AES-GCM</i></em>
+          </div>
+          <p v-else class="settings-backup-empty">尚未设备用线路。主线路出问题时，页面上会直接报错，不会自动改走别家。</p>
+
+          <div class="settings-form">
+            <div class="settings-backup-chips">
+              <button
+                v-for="preset in presets"
+                :key="preset.id"
+                type="button"
+                class="settings-backup-chip"
+                :class="{ 'is-active': fbProvider === preset.id }"
+                :disabled="fbFieldDisabled"
+                @click="selectFallbackProvider(preset)"
+              >
+                {{ preset.name }}
+              </button>
+            </div>
+
+            <label class="settings-field">
+              <span>
+                API Key
+                <em v-if="fallback?.has_key && fallback.provider_id === fbProvider">已存 {{ fallback.key_hint }}</em>
+                <em v-else-if="fallback?.has_key">换服务商后不沿用旧 Key</em>
+              </span>
+              <input
+                v-model="fbKey"
+                type="password"
+                autocomplete="new-password"
+                :placeholder="fbKeyPlaceholder"
+                :disabled="fbFieldDisabled"
+              />
+            </label>
+
+            <label class="settings-field">
+              <span>模型名 <em>备用线路的模型可以比主线路更稳、更便宜</em></span>
+              <input
+                v-model="fbModel"
+                list="mingyun-fallback-model-options"
+                placeholder="例如 deepseek-chat / qwen-plus"
+                :disabled="fbFieldDisabled"
+              />
+              <datalist id="mingyun-fallback-model-options">
+                <option v-for="name in fbModelOptions" :key="name" :value="name" />
+              </datalist>
+            </label>
+
+            <div class="settings-endpoint">
+              <span>接口地址</span>
+              <input
+                v-if="fbCustomBase || fbShowBase"
+                v-model="fbBaseURL"
+                placeholder="https://api.example.com/v1"
+                :disabled="fbFieldDisabled"
+              />
+              <code v-else>{{ fbBaseURL || '—' }}</code>
+              <button
+                v-if="!fbCustomBase"
+                type="button"
+                class="text-btn"
+                :disabled="fbFieldDisabled"
+                @click="fbShowBase = !fbShowBase"
+              >
+                {{ fbShowBase ? '收起' : '改' }}
+              </button>
+            </div>
+
+            <p v-if="!writable" class="settings-locked" :class="{ 'settings-locked--fault': settings?.readonly_reason }">
+              {{ lockedReason }}
+            </p>
+            <p v-if="fbError" class="settings-error-line">{{ fbError }}</p>
+
+            <div class="settings-actions">
+              <button class="settings-btn settings-btn--test" type="button" :disabled="fbTesting || !fbCanSubmit" @click="testFallback">
+                {{ fbTesting ? '试火中…' : '测试备用线路' }}
+              </button>
+              <button class="settings-btn settings-btn--save" type="button" :disabled="fbSaving || !fbCanSubmit || !writable" @click="saveFallback">
+                {{ fbSaving ? '封存中…' : fallback?.enabled ? '换上这条' : '立为备炉' }}
+              </button>
+              <button
+                v-if="fallback?.source === 'file'"
+                type="button"
+                class="settings-btn settings-btn--ghost"
+                :disabled="fbClearing || !writable"
+                @click="removeFallback"
+              >
+                {{ fbConfirming ? '再点一次确认撤去' : '撤去备用线路' }}
+              </button>
+              <button v-if="fbConfirming" type="button" class="text-btn" @click="fbConfirming = false">取消</button>
+            </div>
+
+            <div v-if="fbTestResult" class="settings-test" :class="fbTone">
+              <b>{{ fbTestResult.ok ? '接通' : '未通' }}</b>
+              <span>{{ fbTestResult.message }} · {{ fbTestResult.latency_ms }}ms</span>
+              <p v-if="fbTestResult.preview">“{{ fbTestResult.preview }}”</p>
+            </div>
+            <p v-if="fbNotice" class="settings-saved">{{ fbNotice }}</p>
+          </div>
+        </section>
+
         <aside class="settings-note">
-          <span>三 · 守则</span>
+          <span>四 · 守则</span>
           <p>网页保存的 Key 以 AES-GCM 加密落盘（0600），环境变量 Key 不落盘；页面只显示尾号。公开部署请加 HTTPS、反代鉴权与限流。</p>
-          <p>网页配置优先于 <code>MINGYUN_AI_*</code> 环境变量；撤去后回落到环境变量。</p>
+          <p>网页配置优先于 <code>MINGYUN_AI_*</code> 环境变量；撤去后回落到环境变量。备用线路同理，对应 <code>MINGYUN_AI_FALLBACK_*</code>。</p>
           <div class="settings-danger" v-if="settings.source === 'file'">
             <button type="button" :disabled="clearing || !writable" @click="removeConfig">
               {{ confirmingClear ? '再点一次确认撤去' : '撤去网页配置' }}

@@ -21,13 +21,15 @@ import (
 
 // Server HTTP 服务。
 type Server struct {
-	version  string
-	store    store.ChartStore
-	entropy  *entropy.Source
-	now      func() time.Time
-	aiMu     sync.RWMutex
-	aiClient *ai.Client
-	aiConfig *ai.SettingsStore
+	version string
+	store   store.ChartStore
+	entropy *entropy.Source
+	now     func() time.Time
+	aiMu    sync.RWMutex
+	// aiClient 主线路；aiFallback 备用线路，主线路 429 / 超时 / 5xx 时自动切换。
+	aiClient   *ai.Client
+	aiFallback *ai.Client
+	aiConfig   *ai.SettingsStore
 }
 
 // New 构造 HTTP 处理器。测试与只读场景可以传入一个已构造好的模型客户端。
@@ -49,6 +51,9 @@ func NewWithSettings(version string, st store.ChartStore, es *entropy.Source, se
 		cfg := settings.Config()
 		if cfg.Enabled() {
 			s.aiClient = ai.NewClient(cfg)
+		}
+		if fb := settings.FallbackConfig(); fb.Enabled() {
+			s.aiFallback = ai.NewClient(fb)
 		}
 	}
 	return withRequestID(s.routes())
@@ -78,23 +83,37 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("PUT /api/v1/settings/ai", s.handleSaveAISettings)
 	mux.HandleFunc("DELETE /api/v1/settings/ai", s.handleClearAISettings)
 	mux.HandleFunc("POST /api/v1/settings/ai/test", s.handleTestAISettings)
+	mux.HandleFunc("PUT /api/v1/settings/ai/fallback", s.handleSaveAIFallback)
+	mux.HandleFunc("DELETE /api/v1/settings/ai/fallback", s.handleClearAIFallback)
+	mux.HandleFunc("POST /api/v1/settings/ai/fallback/test", s.handleTestAIFallback)
 	mux.HandleFunc("/", s.handleNotFound)
 	return mux
 }
 
-func (s *Server) currentAIClient() *ai.Client {
+// currentAIClients 返回当前的主线路与备用线路客户端；未配置时为 nil。
+func (s *Server) currentAIClients() (primary, fallback *ai.Client) {
 	s.aiMu.RLock()
 	defer s.aiMu.RUnlock()
-	return s.aiClient
+	return s.aiClient, s.aiFallback
 }
 
-func (s *Server) replaceAIClient(cfg ai.Config) {
-	var client *ai.Client
+// reloadAIClients 在设置变更后按存储里的最新配置重建主线路与备用线路客户端。
+func (s *Server) reloadAIClients() {
+	if s.aiConfig == nil {
+		return
+	}
+	cfg := s.aiConfig.Config()
+	fbCfg := s.aiConfig.FallbackConfig()
+	var primary, fallback *ai.Client
 	if cfg.Enabled() {
-		client = ai.NewClient(cfg)
+		primary = ai.NewClient(cfg)
+	}
+	if fbCfg.Enabled() {
+		fallback = ai.NewClient(fbCfg)
 	}
 	s.aiMu.Lock()
-	s.aiClient = client
+	s.aiClient = primary
+	s.aiFallback = fallback
 	s.aiMu.Unlock()
 }
 

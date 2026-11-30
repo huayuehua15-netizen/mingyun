@@ -54,7 +54,7 @@ func (s *Server) handleSaveAISettings(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, badRequest(err.Error(), nil))
 		return
 	}
-	s.replaceAIClient(s.aiConfig.Config())
+	s.reloadAIClients()
 	writeOK(w, r, s.aiConfig.View())
 }
 
@@ -71,13 +71,27 @@ func (s *Server) handleClearAISettings(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, &apiError{Status: http.StatusInternalServerError, Code: 30006, Message: "清除模型配置失败: " + err.Error()})
 		return
 	}
-	s.replaceAIClient(s.aiConfig.Config())
+	s.reloadAIClients()
 	writeOK(w, r, s.aiConfig.View())
 }
 
 func (s *Server) handleTestAISettings(w http.ResponseWriter, r *http.Request) {
+	sett, apiErr := s.resolveAISettingsFromBody(w, r, s.aiConfig.Settings())
+	if apiErr != nil {
+		writeAPIError(w, r, apiErr)
+		return
+	}
+	s.testModelSettings(w, r, sett)
+}
+
+// handleSaveAIFallback 保存备用线路：主线路 429 / 超时 / 5xx 时自动切过去。
+func (s *Server) handleSaveAIFallback(w http.ResponseWriter, r *http.Request) {
 	if s.aiConfig == nil {
 		writeAPIError(w, r, &apiError{Status: http.StatusServiceUnavailable, Code: 30004, Message: "服务端未启用模型设置存储"})
+		return
+	}
+	if !s.aiConfig.Writable() {
+		writeAPIError(w, r, &apiError{Status: http.StatusForbidden, Code: 30005, Message: lockedMessage(s.aiConfig.ReadOnlyReason())})
 		return
 	}
 	req, apiErr := decodeAISettingsRequest(w, r)
@@ -85,11 +99,60 @@ func (s *Server) handleTestAISettings(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, apiErr)
 		return
 	}
-	sett, apiErr := resolveAISettings(req, s.aiConfig.Settings())
+	sett, apiErr := resolveAISettings(req, s.aiConfig.FallbackSettings())
 	if apiErr != nil {
 		writeAPIError(w, r, apiErr)
 		return
 	}
+	if err := s.aiConfig.UpdateFallback(sett); err != nil {
+		writeAPIError(w, r, badRequest(err.Error(), nil))
+		return
+	}
+	s.reloadAIClients()
+	writeOK(w, r, s.aiConfig.View())
+}
+
+func (s *Server) handleClearAIFallback(w http.ResponseWriter, r *http.Request) {
+	if s.aiConfig == nil {
+		writeAPIError(w, r, &apiError{Status: http.StatusServiceUnavailable, Code: 30004, Message: "服务端未启用模型设置存储"})
+		return
+	}
+	if !s.aiConfig.Writable() {
+		writeAPIError(w, r, &apiError{Status: http.StatusForbidden, Code: 30005, Message: lockedMessage(s.aiConfig.ReadOnlyReason())})
+		return
+	}
+	if err := s.aiConfig.ClearFallback(); err != nil {
+		writeAPIError(w, r, &apiError{Status: http.StatusInternalServerError, Code: 30006, Message: "撤去备用线路失败: " + err.Error()})
+		return
+	}
+	s.reloadAIClients()
+	writeOK(w, r, s.aiConfig.View())
+}
+
+// handleTestAIFallback 用页面上的备用线路输入发一条极短消息，不保存。
+func (s *Server) handleTestAIFallback(w http.ResponseWriter, r *http.Request) {
+	sett, apiErr := s.resolveAISettingsFromBody(w, r, s.aiConfig.FallbackSettings())
+	if apiErr != nil {
+		writeAPIError(w, r, apiErr)
+		return
+	}
+	s.testModelSettings(w, r, sett)
+}
+
+// resolveAISettingsFromBody 解析请求体并折算成完整配置；没有设置存储时直接 503。
+func (s *Server) resolveAISettingsFromBody(w http.ResponseWriter, r *http.Request, current ai.Settings) (ai.Settings, *apiError) {
+	if s.aiConfig == nil {
+		return ai.Settings{}, &apiError{Status: http.StatusServiceUnavailable, Code: 30004, Message: "服务端未启用模型设置存储"}
+	}
+	req, apiErr := decodeAISettingsRequest(w, r)
+	if apiErr != nil {
+		return ai.Settings{}, apiErr
+	}
+	return resolveAISettings(req, current)
+}
+
+// testModelSettings 用一份配置发一条极短消息，返回延迟、模型与正文预览。
+func (s *Server) testModelSettings(w http.ResponseWriter, r *http.Request, sett ai.Settings) {
 	cfg := ai.Config{
 		BaseURL:     sett.BaseURL,
 		APIKey:      sett.APIKey,

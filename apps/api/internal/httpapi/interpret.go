@@ -28,6 +28,9 @@ type interpretMeta struct {
 	Model     string `json:"model"`
 	Provider  string `json:"provider"`
 	ChartID   string `json:"chart_id"`
+	// Fallback 为 true 表示这条 meta 是切换到备用线路后补发的，Model / Provider 已是备用线路的。
+	Fallback     bool   `json:"fallback,omitempty"`
+	PrimaryModel string `json:"primary_model,omitempty"`
 }
 
 type interpretDelta struct {
@@ -103,7 +106,7 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 
 	messageID := newChartID()
 	ctx := r.Context()
-	client := s.currentAIClient()
+	client, fallback := s.currentAIClients()
 
 	if client == nil || !client.Enabled() {
 		meta := interpretMeta{
@@ -177,18 +180,27 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 
 	// 先缓冲完整输出并做盘面事实校验，避免模型编造的卦名、动爻或干支
 	// 已经流到浏览器之后才被发现。校验通过后再按原 SSE 协议分片下发。
-	var raw strings.Builder
-	result, err := client.Stream(ctx, messages, maxTokens, func(text string) error {
-		raw.WriteString(text)
-		return nil
-	})
+	// 主线路 429 / 超时 / 5xx 时在这里自动切备用线路：浏览器只会收到最终
+	// 采用那条线路的正文，切换后补发一条 meta 告知实际的模型。
+	routed, err := ai.StreamWithFallback(ctx, client, fallback, messages, maxTokens)
 	if err != nil {
-		log.Printf("interpret chart=%s error=%v", rec.ChartID, err)
-		_ = writeSSE(w, flusher, "error", interpretError{Code: 30001, Message: interpretErrorText(err)})
+		log.Printf("interpret chart=%s error=%v primary_error=%v", rec.ChartID, err, routed.PrimaryError)
+		_ = writeSSE(w, flusher, "error", interpretError{Code: 30001, Message: interpretFailureText(err, routed.Fallback)})
 		return
 	}
+	if routed.Fallback {
+		log.Printf("interpret chart=%s primary model=%s failed (%v), switched to fallback model=%s",
+			rec.ChartID, meta.Model, routed.PrimaryError, routed.Client.Model())
+		meta.PrimaryModel = meta.Model
+		meta.Model = routed.Client.Model()
+		meta.Provider = routed.Client.Provider()
+		meta.Fallback = true
+		if err := writeSSE(w, flusher, "meta", meta); err != nil {
+			return
+		}
+	}
 
-	if issues := ai.AuditReading(raw.String(), rec.Chart); len(issues) > 0 {
+	if issues := ai.AuditReading(routed.Text, rec.Chart); len(issues) > 0 {
 		log.Printf("interpret chart=%s audit rejected: %s", rec.ChartID, strings.Join(issues, "；"))
 		_ = writeSSE(w, flusher, "error", interpretError{
 			Code:    30002,
@@ -197,7 +209,7 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	text := raw.String()
+	text := routed.Text
 	for _, chunk := range chunkRunes(text, 28) {
 		select {
 		case <-ctx.Done():
@@ -209,16 +221,28 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if result.Usage.PromptTokens > 0 || result.Usage.CompletionTokens > 0 {
-		if err := writeSSE(w, flusher, "usage", result.Usage); err != nil {
+	if routed.Usage.PromptTokens > 0 || routed.Usage.CompletionTokens > 0 {
+		if err := writeSSE(w, flusher, "usage", routed.Usage); err != nil {
 			return
 		}
 	}
-	finish := result.FinishReason
+	finish := routed.FinishReason
 	if finish == "" {
 		finish = "stop"
 	}
 	_ = writeSSE(w, flusher, "done", interpretDone{MessageID: messageID, FinishReason: finish})
+}
+
+// interpretFailureText 把主线路 / 备用线路的失败翻成可展示的话。
+// 两条线路都失败时不再复述某一条的错误细节，避免把“备用线路鉴权失败”说成全部原因。
+func interpretFailureText(err error, fallbackTried bool) string {
+	if fallbackTried {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return "主线路与备用线路都响应超时，请稍后重试。"
+		}
+		return "主线路与备用线路都未接通，请检查模型设置后重试。"
+	}
+	return interpretErrorText(err)
 }
 
 // interpretErrorText 把上游错误翻成可展示的话，不把内网地址、原始响应带给浏览器。

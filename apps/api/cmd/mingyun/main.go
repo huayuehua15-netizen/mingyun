@@ -404,6 +404,9 @@ func runServe(args []string) error {
 	} else {
 		fmt.Printf("AI 解读未配置：使用离线盘面摘要；可在网页「模型」页接入，或设置 MINGYUN_AI_* 环境变量\n")
 	}
+	if fb := settings.FallbackConfig(); fb.Enabled() {
+		fmt.Printf("备用线路已启用: provider=%s model=%s source=%s\n", fb.Provider(), fb.Model, settings.View().Fallback.Source)
+	}
 	fmt.Printf("数据目录: %s（盘面 charts.json，模型 ai-settings.json）\n", dataDir)
 
 	srv := &http.Server{

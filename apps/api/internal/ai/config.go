@@ -30,12 +30,22 @@ type Config struct {
 	Temperature float64
 }
 
-// LoadConfig 从环境变量读取配置，缺省值面向本地小模型。
+// LoadConfig 从环境变量读取主线路配置，缺省值面向本地小模型。
 func LoadConfig() Config {
+	return loadConfig("MINGYUN_AI_BASE_URL", "MINGYUN_AI_API_KEY", "MINGYUN_AI_MODEL")
+}
+
+// LoadFallbackConfig 读取备用线路 MINGYUN_AI_FALLBACK_* 环境变量。
+// 超时、输出上限与温度沿用主线路的设置，两条线路的输出节奏保持一致。
+func LoadFallbackConfig() Config {
+	return loadConfig("MINGYUN_AI_FALLBACK_BASE_URL", "MINGYUN_AI_FALLBACK_API_KEY", "MINGYUN_AI_FALLBACK_MODEL")
+}
+
+func loadConfig(baseEnv, keyEnv, modelEnv string) Config {
 	cfg := Config{
-		BaseURL:     strings.TrimSpace(os.Getenv("MINGYUN_AI_BASE_URL")),
-		APIKey:      strings.TrimSpace(os.Getenv("MINGYUN_AI_API_KEY")),
-		Model:       strings.TrimSpace(os.Getenv("MINGYUN_AI_MODEL")),
+		BaseURL:     strings.TrimSpace(os.Getenv(baseEnv)),
+		APIKey:      strings.TrimSpace(os.Getenv(keyEnv)),
+		Model:       strings.TrimSpace(os.Getenv(modelEnv)),
 		Timeout:     defaultTimeout,
 		MaxTokens:   defaultMaxTokens,
 		Temperature: defaultTemperature,

@@ -3306,6 +3306,137 @@
   color: var(--cinnabar);
 }
 
+/* 三 · 备炉：备用线路区块与解读页的“已切备用”提示。 */
+.settings-backup {
+  border-top: 1px dashed var(--line);
+  padding-top: 22px;
+}
+
+.settings-backup-current {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.settings-backup-seal {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid var(--cinnabar);
+  color: var(--cinnabar);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.settings-backup-current div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.settings-backup-current b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.settings-backup-current small {
+  overflow: hidden;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--grey);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-backup-current em {
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.settings-backup-current i {
+  margin-left: 4px;
+}
+
+.settings-backup-empty {
+  max-width: 760px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--line);
+  color: var(--grey);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.settings-backup-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.settings-backup-chip {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.settings-backup-chip:hover {
+  border-color: var(--ink-2);
+}
+
+.settings-backup-chip.is-active {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+  background: var(--paper-2);
+}
+
+.settings-backup-chip:disabled {
+  cursor: not-allowed;
+  color: var(--grey);
+}
+
+.settings-btn--ghost {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.settings-btn--ghost:hover {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+}
+
+/* 解读页：主线路失败、由备用线路完成时的说明。 */
+.reading-fallback {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--cinnabar);
+  background: var(--paper-2);
+  color: var(--cinnabar);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  line-height: 1.7;
+}
+
 @media (max-width: 760px) {
   .game-nav-item {
     width: 68px;

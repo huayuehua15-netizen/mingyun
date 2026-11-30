@@ -95,7 +95,7 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	client := s.currentAIClient()
+	client, fallback := s.currentAIClients()
 	if client == nil || !client.Enabled() {
 		writeAPIError(w, r, &apiError{Status: http.StatusServiceUnavailable, Code: 30003, Message: "当前未配置模型，无法追问；首轮离线摘要仍可查看。"})
 		return
@@ -138,19 +138,26 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 	messages := ai.BuildFollowupMessages(rec.Chart, history, question, style)
 
 	// 和首轮解读一样，先缓冲完整回答再做事实校验，避免编造的爻位或干支
-	// 已经流到前端。追问的校验不要求四段标题。
-	var raw strings.Builder
-	result, err := client.Stream(ctx, messages, maxTokens, func(text string) error {
-		raw.WriteString(text)
-		return nil
-	})
+	// 已经流到前端。追问的校验不要求四段标题。主线路瞬时故障时自动切备用线路。
+	routed, err := ai.StreamWithFallback(ctx, client, fallback, messages, maxTokens)
 	if err != nil {
-		log.Printf("followup chart=%s error=%v", rec.ChartID, err)
-		_ = writeSSE(w, flusher, "error", interpretError{Code: 30001, Message: interpretErrorText(err)})
+		log.Printf("followup chart=%s error=%v primary_error=%v", rec.ChartID, err, routed.PrimaryError)
+		_ = writeSSE(w, flusher, "error", interpretError{Code: 30001, Message: interpretFailureText(err, routed.Fallback)})
 		return
 	}
+	if routed.Fallback {
+		log.Printf("followup chart=%s primary model=%s failed (%v), switched to fallback model=%s",
+			rec.ChartID, meta.Model, routed.PrimaryError, routed.Client.Model())
+		meta.PrimaryModel = meta.Model
+		meta.Model = routed.Client.Model()
+		meta.Provider = routed.Client.Provider()
+		meta.Fallback = true
+		if err := writeSSE(w, flusher, "meta", meta); err != nil {
+			return
+		}
+	}
 
-	if issues := ai.AuditFollowup(raw.String(), rec.Chart); len(issues) > 0 {
+	if issues := ai.AuditFollowup(routed.Text, rec.Chart); len(issues) > 0 {
 		log.Printf("followup chart=%s audit rejected: %s", rec.ChartID, strings.Join(issues, "；"))
 		_ = writeSSE(w, flusher, "error", interpretError{
 			Code:    30002,
@@ -159,7 +166,7 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	text := raw.String()
+	text := routed.Text
 	for _, chunk := range chunkRunes(text, 24) {
 		select {
 		case <-ctx.Done():
@@ -171,12 +178,12 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if result.Usage.PromptTokens > 0 || result.Usage.CompletionTokens > 0 {
-		if err := writeSSE(w, flusher, "usage", result.Usage); err != nil {
+	if routed.Usage.PromptTokens > 0 || routed.Usage.CompletionTokens > 0 {
+		if err := writeSSE(w, flusher, "usage", routed.Usage); err != nil {
 			return
 		}
 	}
-	finish := result.FinishReason
+	finish := routed.FinishReason
 	if finish == "" {
 		finish = "stop"
 	}

@@ -5,8 +5,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 )
@@ -163,7 +165,7 @@ func (c *Client) Stream(ctx context.Context, messages []Message, maxTokens int, 
 			return result, fmt.Errorf("解析模型流失败: %w", err)
 		}
 		if ck.Error != nil && ck.Error.Message != "" {
-			return result, fmt.Errorf("模型返回错误: %s", ck.Error.Message)
+			return result, &StreamError{Message: ck.Error.Message}
 		}
 		if ck.Usage != nil {
 			result.Usage = *ck.Usage
@@ -216,6 +218,57 @@ func (c *Client) Test(ctx context.Context) (string, error) {
 	return text, nil
 }
 
+// UpstreamError 上游返回了非 2xx 状态码。
+type UpstreamError struct {
+	Status  int
+	Message string
+}
+
+func (e *UpstreamError) Error() string {
+	return fmt.Sprintf("模型服务返回 %d: %s", e.Status, e.Message)
+}
+
+// StreamError 上游在流式响应体里返回了 error 字段（限流、过载等多以此形式出现）。
+type StreamError struct {
+	Message string
+}
+
+func (e *StreamError) Error() string {
+	return "模型返回错误: " + e.Message
+}
+
+// IsRetryable 判断一次失败是否属于“换一条线路可能成功”的瞬时故障：
+// 连接失败、超时、408、429、5xx，以及上游在流内返回的错误。
+//
+// 不算的情况：鉴权失败（401/403）、请求本身有误（其余 4xx）、响应格式解析失败、
+// 调用方主动取消。这些换线路也解决不了，或者根本不该再发第二次请求。
+func IsRetryable(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.Canceled) {
+		return false
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	var upstream *UpstreamError
+	if errors.As(err, &upstream) {
+		return upstream.Status == http.StatusRequestTimeout ||
+			upstream.Status == http.StatusTooManyRequests ||
+			upstream.Status >= 500
+	}
+	var streamErr *StreamError
+	if errors.As(err, &streamErr) {
+		return true
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) {
+		return true
+	}
+	return errors.Is(err, io.ErrUnexpectedEOF)
+}
+
 func upstreamError(resp *http.Response) error {
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8*1024))
 	var parsed struct {
@@ -236,5 +289,5 @@ func upstreamError(resp *http.Response) error {
 	if msg == "" {
 		msg = http.StatusText(resp.StatusCode)
 	}
-	return fmt.Errorf("模型服务返回 %d: %s", resp.StatusCode, msg)
+	return &UpstreamError{Status: resp.StatusCode, Message: msg}
 }
