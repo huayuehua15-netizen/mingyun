@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { ArchiveEntry, ArchiveStatus } from '../types'
 import GameArchiveDetail from './GameArchiveDetail.vue'
 
@@ -24,17 +24,36 @@ const confirmClear = ref(false)
 
 const PENDING_OPEN_KEY = 'mingyun.pending-open'
 
-onMounted(() => {
+function openPendingEntry() {
   let chartId = ''
   try {
     chartId = window.sessionStorage.getItem(PENDING_OPEN_KEY) || ''
-    if (chartId) window.sessionStorage.removeItem(PENDING_OPEN_KEY)
   } catch {
     return
   }
+  if (!chartId) return
   const entry = props.entries.find((item) => item.chart_id === chartId)
-  if (entry) emit('open', entry)
-})
+  if (!entry) {
+    // 条目可能还没从 localStorage 载入；等 entries 变化再看一次。
+    if (props.entries.length) {
+      try {
+        window.sessionStorage.removeItem(PENDING_OPEN_KEY)
+      } catch {
+        // 清不掉也不影响本次导航。
+      }
+    }
+    return
+  }
+  try {
+    window.sessionStorage.removeItem(PENDING_OPEN_KEY)
+  } catch {
+    // 清不掉也不影响打开。
+  }
+  emit('open', entry)
+}
+
+onMounted(openPendingEntry)
+watch(() => props.entries.length, openPendingEntry)
 
 const filters: { key: FilterKey; label: string }[] = [
   { key: 'all', label: '全部' },
