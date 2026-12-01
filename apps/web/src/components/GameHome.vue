@@ -203,9 +203,9 @@ function enterMethod(method: { key: string; open: boolean }) {
         >
           <span class="side-kicker">支线 · 最近一盘</span>
           <p>
-            <b>{{ lastEntry.title || lastEntry.gua_name || '未名盘' }}</b><br />
-            {{ lastEntry.question || '未记所问' }}
+            <b>{{ lastEntry.title || lastEntry.gua_name || '未名盘' }}</b>
             <i class="side-note-arrow">→</i>
+            <span class="side-note-question">{{ lastEntry.question || '未记所问' }}</span>
           </p>
         </button>
         <div v-else class="side-note">
@@ -300,6 +300,17 @@ function enterMethod(method: { key: string; open: boolean }) {
   font-style: normal;
   color: var(--rattan);
   transition: transform 180ms ease, color 180ms ease;
+}
+
+.side-note-question {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.7;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .side-note-link:hover .side-note-arrow {
