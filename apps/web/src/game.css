@@ -76,9 +76,11 @@
 
 @keyframes view-in {
   from {
+    opacity: 0;
     transform: translateY(8px);
   }
   to {
+    opacity: 1;
     transform: none;
   }
 }
@@ -3584,4 +3586,279 @@
   .game-nav-item span {
     letter-spacing: 0.06em;
   }
+}
+
+/* ---------- 纸墨动效层 ---------- */
+
+@keyframes ink-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ink-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-9px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes paper-unroll {
+  from {
+    opacity: 0.25;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) rotate(-4deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes count-pop {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes notice-wipe {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+
+.scene-bar--page .scene-heading {
+  animation: ink-rise 360ms 40ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.scene-bar--page .archive-count {
+  animation: stamp-in 380ms 110ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-count b,
+.archive-tally b {
+  display: inline-block;
+  animation: count-pop 300ms ease-out both;
+}
+
+.archive-entry {
+  animation: ink-row-in 380ms calc(var(--row, 0) * 45ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-detail {
+  animation: paper-unroll 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+.archive-empty-seal {
+  animation: stamp-in 400ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-empty-main {
+  animation: ink-rise 380ms 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-server {
+  animation: paper-unroll 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+.archive-server-list button {
+  animation: ink-row-in 320ms calc(var(--row, 0) * 35ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-import-notice {
+  animation: notice-wipe 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-row {
+  transition: background 160ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.archive-row:hover {
+  transform: translateX(3px);
+}
+
+.archive-arrow {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease-out;
+}
+
+.archive-row:hover .archive-arrow,
+.archive-row.is-selected .archive-arrow {
+  transform: translate(2px, -2px);
+}
+
+.archive-tool,
+.archive-filter,
+.seal-btn {
+  transition:
+    background 180ms ease-out,
+    color 180ms ease-out,
+    border-color 150ms ease-out,
+    transform 120ms ease-out;
+}
+
+.archive-tool:active,
+.archive-filter:active,
+.seal-btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.archive-intro {
+  animation: ink-rise 380ms 60ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-toolbar {
+  animation: ink-rise 380ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-aside > * {
+  animation: ink-rise 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-aside > *:nth-child(1) {
+  animation-delay: 80ms;
+}
+
+.archive-aside > *:nth-child(2) {
+  animation-delay: 130ms;
+}
+
+.archive-aside > *:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.archive-aside > *:nth-child(4) {
+  animation-delay: 230ms;
+}
+
+.archive-detail-head {
+  animation: ink-rise 320ms 50ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-detail-facts > div {
+  animation: ink-rise 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archive-detail-facts > div:nth-child(1) {
+  animation-delay: 90ms;
+}
+
+.archive-detail-facts > div:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.archive-detail-facts > div:nth-child(3) {
+  animation-delay: 150ms;
+}
+
+.archive-detail-facts > div:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.archive-detail-facts > div:nth-child(5) {
+  animation-delay: 210ms;
+}
+
+.archive-detail-facts > div:nth-child(6) {
+  animation-delay: 240ms;
+}
+
+.archive-detail-reading,
+.archive-detail-followups {
+  animation: ink-rise 360ms 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes watermark-drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-7px, -5px);
+  }
+}
+
+@keyframes ink-press {
+  0% {
+    opacity: 0.18;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.view-watermark {
+  animation: watermark-drift 16s ease-in-out infinite;
+}
+
+.seal-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.seal-btn::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+}
+
+.seal-btn:active::after {
+  animation: ink-press 380ms ease-out;
 }

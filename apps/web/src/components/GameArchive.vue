@@ -311,10 +311,10 @@ function requestClear() {
         <span>藏 · 卦历</span>
         <h1>卦历</h1>
       </div>
-      <div class="archive-count"><b>{{ entries.length }}</b><span>则</span></div>
+      <div class="archive-count"><b :key="entries.length">{{ entries.length }}</b><span>则</span></div>
     </header>
 
-    <p v-if="notice" class="archive-import-notice" role="status">{{ notice }}</p>
+    <p v-if="notice" :key="notice" class="archive-import-notice" role="status">{{ notice }}</p>
 
     <div v-if="entries.length" class="archive-body">
       <p class="archive-intro">
@@ -343,7 +343,12 @@ function requestClear() {
         </div>
 
         <div v-if="filteredEntries.length" class="archive-list">
-          <div v-for="(entry, i) in filteredEntries" :key="entry.chart_id" class="archive-entry">
+          <div
+            v-for="(entry, i) in filteredEntries"
+            :key="entry.chart_id"
+            class="archive-entry"
+            :style="{ '--row': i < 9 ? i : 9 }"
+          >
             <button
               class="archive-row"
               :class="{ 'is-selected': selectedEntry?.chart_id === entry.chart_id }"
@@ -391,7 +396,7 @@ function requestClear() {
       <aside class="archive-aside">
         <div class="archive-tally">
           <span>共录</span>
-          <b>{{ entries.length }}</b>
+          <b :key="entries.length">{{ entries.length }}</b>
           <em>则</em>
           <p>{{ counts.ai }} 则有 AI 解读 · {{ counts.offline }} 则离线摘要 · {{ counts.pending }} 则待解读</p>
         </div>
@@ -449,9 +454,10 @@ function requestClear() {
             <p v-else-if="!serverItems.length" class="archive-server-hint">没有可补录的盘面。</p>
             <div v-else class="archive-server-list">
               <button
-                v-for="item in serverItems"
+                v-for="(item, i) in serverItems"
                 :key="item.chart_id"
                 type="button"
+                :style="{ '--row': i < 9 ? i : 9 }"
                 :disabled="restoringId === item.chart_id"
                 @click="restoreFromServer(item)"
               >
@@ -489,9 +495,10 @@ function requestClear() {
           <p v-else-if="!serverItems.length" class="archive-server-hint">没有可找回的盘面。</p>
           <div v-else class="archive-server-list">
             <button
-              v-for="item in serverItems"
+              v-for="(item, i) in serverItems"
               :key="item.chart_id"
               type="button"
+              :style="{ '--row': i < 9 ? i : 9 }"
               :disabled="restoringId === item.chart_id"
               @click="restoreFromServer(item)"
             >

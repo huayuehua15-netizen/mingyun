@@ -282,6 +282,7 @@ function enterMethod(method: { key: string; open: boolean }) {
   text-align: left;
   cursor: pointer;
   transition: border-color 180ms ease, background 180ms ease;
+  animation: ink-rise 380ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .side-note-link:hover {
