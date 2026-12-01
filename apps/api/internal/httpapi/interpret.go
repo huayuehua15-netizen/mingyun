@@ -151,6 +151,10 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 	}
 	// 紫微/大六壬的盘面事实比六爻长，默认 1800 tokens 容易在末段被截断。
 	switch rec.Chart.Method {
+	case schema.MethodLiuYao:
+		if maxTokens < 2400 {
+			maxTokens = 2400
+		}
 	case schema.MethodZiWei:
 		if maxTokens < 2400 {
 			maxTokens = 2400
@@ -197,6 +201,18 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		meta.Fallback = true
 		if err := writeSSE(w, flusher, "meta", meta); err != nil {
 			return
+		}
+	}
+
+	// 空话重写：命中「时机未到」一类套话时，用同一线路重写一次。只换更干净的
+	// 版本，重写失败或没有改善就保留首版，不让用户看到错误页。
+	if issues := ai.QualityIssues(routed.Text); len(issues) > 0 {
+		log.Printf("interpret chart=%s quality retry: %s", rec.ChartID, strings.Join(issues, "；"))
+		retry, retryErr := ai.StreamWithFallback(ctx, routed.Client, nil, ai.AppendQualityReminder(messages, issues), maxTokens)
+		if retryErr == nil && len(ai.QualityIssues(retry.Text)) < len(issues) {
+			routed.Text = retry.Text
+			routed.Usage = retry.Usage
+			routed.FinishReason = retry.FinishReason
 		}
 	}
 

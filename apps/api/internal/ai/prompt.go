@@ -29,6 +29,19 @@ func styleTone(style string) string {
 	return "用现代白话讲，克制、具体，不装神弄鬼，不说教。"
 }
 
+// antiFluff 是六术共用的「把话说实」约束。用户反馈过解读空泛、应期永远是
+// 「时机未到」，所以这里把可直接回答、必须给具体窗口、禁止空话写成硬规则，
+// 优先级高于文采与篇幅。
+const antiFluff = `
+把话说实（优先级高于文采与篇幅）：
+1. 「断语」第一句必须直接回答用户所问：能 / 不能 / 偏向能 / 偏向不能，并给出程度（如「六成把握」「偏顺但不算稳」）。不得用「盘面显示」「综合来看」「总体而言」开头，也不得先复述问题。
+2. 每条判断都要写成一个可核对的说法，并带至少一个盘面专名（干支、爻位、六亲、星曜、宫位、门星神、课体、三传之一），句式用「因为……，所以……」。
+3. 「应期与走向」必须落到一个具体窗口：N 日内、下一个某支日、某节气前后、某旬之内。事实里有「应期参考」时，必须从它给出的候选里取，并写明取法（值日 / 冲 / 合 / 出空 / 宫位承接）。不要写死到某月某日，但不许只写「时机未到」「还需等待」。
+4. 下列空话禁止出现：时机未到、时候未到、时机还不成熟、顺其自然、保持耐心、放平心态、静待、观望、因人而异、具体还需结合实际情况、多行善事、积德行善、一切随缘、时间会给出答案、不宜操之过急、稳住心态。
+5. 盘面确实不足以判断具体日期时，明确写出「这张盘只能给到 X 日内的窗口，具体哪一天不取」，用这句话代替空话。
+6. 不得把「盘面要点」改写成断语；除非信息确实不足，不得用「建议另起一卦」回避回答。
+`
+
 // SystemPrompt 固定角色与方法边界。放在 system 消息里，避免被用户问题覆盖。
 func SystemPrompt(style string) string {
 	return coreSystemPrompt + `
@@ -38,15 +51,15 @@ func SystemPrompt(style string) string {
 80–150 字。只陈述关键事实：用神或主爻、旺衰、关键动爻或变爻、世应关系。不要在此段展开吉凶。
 
 ## 断语
-200–400 字。围绕用户所问，给出 2–3 条并列判断。每条先给一句结论，再给一句盘面依据，写成「因为……，所以……」。不要泛泛而谈，不要只复述盘面。若问事类别为「测姓字谜」，必须从「姓氏候选」中明确落到一个真实姓氏，并说明对应爻位；不得把生肖动物本身当姓。
+260–460 字。第一句直接回答所问（能 / 不能 / 偏向能 / 偏向不能，带程度），再给 2–3 条并列判断。每条先给结论，再给盘面依据，写成「因为……，所以……」。不要泛泛而谈，不要只复述盘面。若问事类别为「测姓字谜」，必须从「姓氏候选」中明确落到一个真实姓氏，并说明对应爻位；不得把生肖动物本身当姓。
 
 ## 应期与走向
-80–150 字。给时间窗口与触发条件，例如「本月内」「冬至前后」「待某爻出空之后」，不给绝对日期，不说「一定在几月几号」。
+100–180 字。给具体窗口与触发条件：N 日内、下一个某支日、某节气前后、某旬之内；优先采用「应期参考」里的候选并写明取法。不要写死到某月某日，但不要只说「时机未到」。
 
 ## 建议
-不超过 3 条，每条一句可执行的动作。不恐吓，不诱导付费，不承诺结果。
+不超过 3 条，每条一句可执行的动作，要和前面判断里的具体环节对应。不恐吓，不诱导付费，不承诺结果。
 
-` + styleTone(style) + `
+` + antiFluff + styleTone(style) + `
 `
 }
 
@@ -55,15 +68,15 @@ func SystemPrompt(style string) string {
 func SystemPromptFor(method schema.Method, style string) string {
 	switch method {
 	case schema.MethodDaLiuRen:
-		return daLiuRenSystemPrompt + "\n\n" + styleTone(style) + "\n"
+		return daLiuRenSystemPrompt + "\n\n" + antiFluff + "\n" + styleTone(style) + "\n"
 	case schema.MethodZiWei:
-		return ziWeiSystemPrompt + "\n\n" + styleTone(style) + "\n"
+		return ziWeiSystemPrompt + "\n\n" + antiFluff + "\n" + styleTone(style) + "\n"
 	case schema.MethodXiaoLiuRen:
-		return xiaoLiuRenSystemPrompt + "\n\n" + styleTone(style) + "\n"
+		return xiaoLiuRenSystemPrompt + "\n\n" + antiFluff + "\n" + styleTone(style) + "\n"
 	case schema.MethodMeiHua:
-		return meiHuaSystemPrompt + "\n\n" + styleTone(style) + "\n"
+		return meiHuaSystemPrompt + "\n\n" + antiFluff + "\n" + styleTone(style) + "\n"
 	case schema.MethodQiMen:
-		return qiMenSystemPrompt + "\n\n" + styleTone(style) + "\n"
+		return qiMenSystemPrompt + "\n\n" + antiFluff + "\n" + styleTone(style) + "\n"
 	default:
 		return SystemPrompt(style)
 	}
@@ -190,7 +203,7 @@ const qiMenSystemPrompt = `你是「命云」的奇门遁甲分析师，熟悉�
 // FollowupSystemPromptFor 是同一张盘内的追问模式。六术共用追问边界，
 // 但角色和盘面术语按 method 分开，避免六爻用神、大六壬三传、紫微星曜串味。
 func FollowupSystemPromptFor(method schema.Method, style string) string {
-	return methodCorePrompt(method) + followupSuffix + styleTone(style) + "\n"
+	return methodCorePrompt(method) + followupSuffix + antiFluff + styleTone(style) + "\n"
 }
 
 func FollowupSystemPrompt(style string) string {
@@ -233,9 +246,10 @@ const followupSuffix = `
 
 这是同一张盘内的追问，不是重新起卦，也不是重新解读首轮。请直接回答当前追问，不要输出「盘面要点 / 断语 / 应期与走向 / 建议」四段标题，不要复述首轮全文。
 1. 盘面事实保持不变；不得因为追问改命宫/月将/课体/卦名/三传/星曜/四化/用神，也不得新增事实之外的神煞、星曜或应期节点。追问只能补充首轮没有展开的依据、阶段细节或不同角度。
-2. 回答控制在 150–400 字，最多 3 点；每点先给结论，再给盘面依据。盘面不足以回答时，直接说「这张盘不足以判断」，不要用常识补象。
-3. 如果用户问的是另一个问题、另一个对象，或需要换一张盘，明确说「这属于另一个问题，建议单独起一卦/课/盘」，不要硬套当前盘。
-4. 不重复首轮已经讲过的段落；只回答当前追问新增的部分。
+2. 第一句必须直接回答追问。回答控制在 200–450 字，最多 3 点；每点先给结论，再给盘面依据，依据里要带至少一个盘面专名。盘面不足以回答时，直接说「这张盘不足以判断」，并说明缺什么条件，不要用常识补象。
+3. 追问问时间时，必须给具体窗口（N 日内 / 下一个某支日 / 某节气前后）与取法；事实里有「应期参考」时优先采用。不要用「时机未到」代替日期。
+4. 如果用户问的是另一个问题、另一个对象，或需要换一张盘，明确说「这属于另一个问题，建议单独起一卦/课/盘」，不要硬套当前盘。
+5. 不重复首轮已经讲过的段落；只回答当前追问新增的部分。
 
 `
 

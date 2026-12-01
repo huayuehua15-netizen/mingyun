@@ -157,6 +157,16 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if issues := ai.QualityIssues(routed.Text); len(issues) > 0 {
+		log.Printf("followup chart=%s quality retry: %s", rec.ChartID, strings.Join(issues, "；"))
+		retry, retryErr := ai.StreamWithFallback(ctx, routed.Client, nil, ai.AppendQualityReminder(messages, issues), maxTokens)
+		if retryErr == nil && len(ai.QualityIssues(retry.Text)) < len(issues) {
+			routed.Text = retry.Text
+			routed.Usage = retry.Usage
+			routed.FinishReason = retry.FinishReason
+		}
+	}
+
 	if issues := ai.AuditFollowup(routed.Text, rec.Chart); len(issues) > 0 {
 		log.Printf("followup chart=%s audit rejected: %s", rec.ChartID, strings.Join(issues, "；"))
 		_ = writeSSE(w, flusher, "error", interpretError{

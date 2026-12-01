@@ -68,6 +68,10 @@ func buildFacts(p Payload) []schema.Fact {
 		Weight: schema.WeightCore,
 	})
 
+	if fact, ok := yingQiFact(p); ok {
+		facts = append(facts, fact)
+	}
+
 	if p.UseShen != nil {
 		facts = append(facts, schema.Fact{
 			Key:    "liuyao.topic",
@@ -176,4 +180,147 @@ func lineWeight(l LinePayload) schema.Weight {
 		return schema.WeightCore
 	}
 	return schema.WeightNormal
+}
+
+var branchOrder = []rune("子丑寅卯辰巳午未申酉戌亥")
+
+// 六合：子丑、寅亥、卯戌、辰酉、巳申、午未。
+var branchHe = map[rune]rune{
+	'子': '丑', '丑': '子', '寅': '亥', '亥': '寅',
+	'卯': '戌', '戌': '卯', '辰': '酉', '酉': '辰',
+	'巳': '申', '申': '巳', '午': '未', '未': '午',
+}
+
+func branchIndex(r rune) int {
+	for i, b := range branchOrder {
+		if b == r {
+			return i
+		}
+	}
+	return -1
+}
+
+// branchOffset 返回从日支走到目标支还要几天（0 表示当日）。
+func branchOffset(from, to rune) int {
+	fi, ti := branchIndex(from), branchIndex(to)
+	if fi < 0 || ti < 0 {
+		return -1
+	}
+	return (ti - fi + 12) % 12
+}
+
+// dayGanZhiIndex 返回日干支在六十甲子中的序号，用于推算换旬。
+func dayGanZhiIndex(ganZhi string) int {
+	stems := []rune("甲乙丙丁戊己庚辛壬癸")
+	branches := []rune("子丑寅卯辰巳午未申酉戌亥")
+	rs := []rune(ganZhi)
+	if len(rs) != 2 {
+		return -1
+	}
+	for i := 0; i < 60; i++ {
+		if stems[i%10] == rs[0] && branches[i%12] == rs[1] {
+			return i
+		}
+	}
+	return -1
+}
+
+// dayPhrase 把天数换成「当日 / 约 N 日后」，避免出现「约 0 日后」。
+func dayPhrase(off int) string {
+	if off == 0 {
+		return "当日"
+	}
+	return fmt.Sprintf("约%d日后", off)
+}
+
+// yingQiFact 把「用神值日、冲、合、出空」换算成自起卦日起的天数，作为应期
+// 候选交给模型取舍。它只做确定性的日期换算，不替模型选哪一组，也不新增
+// 盘面之外的神煞或应期规则。
+func yingQiFact(p Payload) (schema.Fact, bool) {
+	if p.UseShen == nil || len(p.DayGanZhi) < 2 || len(p.XunKong) < 2 {
+		return schema.Fact{}, false
+	}
+	dayRunes := []rune(p.DayGanZhi)
+	dayZhi := dayRunes[len(dayRunes)-1]
+
+	names := make(map[string]bool, len(p.UseShen.Primary))
+	for _, name := range p.UseShen.Primary {
+		names[name] = true
+	}
+	if len(names) == 0 {
+		return schema.Fact{}, false
+	}
+
+	type target struct {
+		position int
+		name     string
+		zhi      rune
+		fu       bool
+	}
+	var targets []target
+	seen := make(map[int]bool)
+	for _, c := range p.UseShen.Candidates {
+		if !names[c.Name] {
+			continue
+		}
+		for _, pos := range c.Positions {
+			if seen[pos] {
+				continue
+			}
+			if line := findLine(p.Lines, pos); line != nil {
+				seen[pos] = true
+				zhi := []rune(line.Zhi)
+				if len(zhi) == 1 {
+					targets = append(targets, target{position: pos, name: c.Name, zhi: zhi[0]})
+				}
+			}
+		}
+		for _, pos := range c.FuPositions {
+			if seen[pos] {
+				continue
+			}
+			seen[pos] = true
+			targets = append(targets, target{position: pos, name: c.Name, fu: true})
+		}
+	}
+	if len(targets) == 0 {
+		return schema.Fact{}, false
+	}
+
+	var parts []string
+	for i, t := range targets {
+		if i >= 3 {
+			break
+		}
+		if t.fu {
+			parts = append(parts, fmt.Sprintf("用神%s伏于%s下，需按伏神出伏取应，日期不在此列", t.name, yaoLabel(t.position)))
+			continue
+		}
+		zhi := t.zhi
+		zhiName := string(zhi)
+		chong := branchOrder[(branchIndex(zhi)+6)%12]
+		he := branchHe[zhi]
+		off := branchOffset(dayZhi, zhi)
+		chongOff := branchOffset(dayZhi, chong)
+		heOff := branchOffset(dayZhi, he)
+		parts = append(parts, fmt.Sprintf(
+			"用神%s在%s（%s）：值%s日%s；冲%s日%s；合%s日%s",
+			t.name, yaoLabel(t.position), zhiName, zhiName, dayPhrase(off),
+			string(chong), dayPhrase(chongOff), string(he), dayPhrase(heOff)))
+	}
+
+	xun := "?"
+	if idx := dayGanZhiIndex(p.DayGanZhi); idx >= 0 {
+		xun = fmt.Sprintf("%d", 10-idx%10)
+	}
+
+	value := fmt.Sprintf("自日辰%s起算（当日为第0日）：%s；旬空%s、%s，约%s日后出空换旬。以上只是规则候选，取哪一组要结合用神旺衰、动静与所问之事。",
+		p.DayGanZhi, strings.Join(parts, "；"), p.XunKong[0], p.XunKong[1], xun)
+
+	return schema.Fact{
+		Key:    "liuyao.yingqi",
+		Label:  "应期参考",
+		Value:  value,
+		Weight: schema.WeightNormal,
+	}, true
 }
