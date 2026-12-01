@@ -731,6 +731,17 @@ function recordCurrentChart(chartData: ChartView) {
   })
 }
 
+function restoreArchiveChart(chartData: ChartView) {
+  upsertArchiveEntry(chartData, {
+    question: chartData.question,
+    status: 'pending',
+    mode: '',
+    model: '',
+    reading: '',
+    reading_error: ''
+  })
+}
+
 function saveCurrentReading() {
   const current = chart.value
   const text = reading.value.text.trim()
@@ -2224,6 +2235,7 @@ function formatTime(iso: string): string {
         :entries="archive"
         @open="openArchive"
         @followup="openArchive($event, true)"
+        @restore="restoreArchiveChart"
         @cast="startMethod('liuyao')"
         @home="navigate('home')"
         @delete="deleteArchiveEntry"

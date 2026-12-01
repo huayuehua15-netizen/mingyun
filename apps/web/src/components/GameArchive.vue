@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import type { ArchiveEntry, ArchiveStatus } from '../types'
+import type { ArchiveEntry, ArchiveStatus, ChartView } from '../types'
+import { fetchChart, fetchChartList } from '../api'
+import type { ChartSummary } from '../api'
 import GameArchiveDetail from './GameArchiveDetail.vue'
 
 const props = defineProps<{ entries: ArchiveEntry[] }>()
 const emit = defineEmits<{
   (e: 'open', entry: ArchiveEntry): void
   (e: 'followup', entry: ArchiveEntry): void
+  (e: 'restore', chart: ChartView): void
   (e: 'cast'): void
   (e: 'home'): void
   (e: 'delete', entry: ArchiveEntry): void
@@ -21,6 +24,49 @@ const filter = ref<FilterKey>('all')
 const selectedId = ref('')
 const pendingDeleteId = ref('')
 const confirmClear = ref(false)
+
+const serverOpen = ref(false)
+const serverLoading = ref(false)
+const serverError = ref('')
+const serverList = ref<ChartSummary[]>([])
+const restoringId = ref('')
+
+const serverItems = computed(() =>
+  serverList.value.filter((item) => !props.entries.some((entry) => entry.chart_id === item.chart_id))
+)
+
+async function toggleServer() {
+  if (serverOpen.value) {
+    serverOpen.value = false
+    return
+  }
+  serverOpen.value = true
+  if (serverList.value.length || serverLoading.value) return
+  serverLoading.value = true
+  serverError.value = ''
+  try {
+    const data = await fetchChartList(100)
+    serverList.value = data.items
+  } catch (e) {
+    serverError.value = e instanceof Error ? e.message : '本机盘面读取失败'
+  } finally {
+    serverLoading.value = false
+  }
+}
+
+async function restoreFromServer(item: ChartSummary) {
+  if (restoringId.value) return
+  restoringId.value = item.chart_id
+  serverError.value = ''
+  try {
+    const chart = await fetchChart(item.chart_id)
+    emit('restore', chart)
+  } catch (e) {
+    serverError.value = e instanceof Error ? e.message : '盘面读取失败'
+  } finally {
+    restoringId.value = ''
+  }
+}
 
 const PENDING_OPEN_KEY = 'mingyun.pending-open'
 
@@ -87,8 +133,8 @@ function statusClass(entry: ArchiveEntry): string {
   return 'is-ai'
 }
 
-function methodLabel(entry: ArchiveEntry): string {
-  switch (entry.method || entry.chart.method) {
+function methodName(method?: string): string {
+  switch (method) {
     case 'daliuren':
       return '大六壬'
     case 'ziwei':
@@ -102,6 +148,10 @@ function methodLabel(entry: ArchiveEntry): string {
     default:
       return '六爻'
   }
+}
+
+function methodLabel(entry: ArchiveEntry): string {
+  return methodName(entry.method || entry.chart.method)
 }
 
 function titleOf(entry: ArchiveEntry): string {
@@ -368,16 +418,220 @@ function requestClear() {
             卦历保存在浏览器 localStorage，最多保留 100 则；清空站点数据会一并移除。服务端保存盘面与所问之事，但不保存 AI 解读原文。
           </p>
         </div>
+
+        <div class="archive-aside-server">
+          <button class="text-btn" type="button" @click="toggleServer">
+            {{ serverOpen ? '收起补录' : '从服务端补录' }}
+          </button>
+          <div v-if="serverOpen" class="archive-server archive-server--aside">
+            <header>
+              <span class="side-kicker">本机服务端</span>
+              <b>{{ serverItems.length }} 盘可收入</b>
+            </header>
+            <p v-if="serverLoading" class="archive-server-hint">正在读取盘面…</p>
+            <p v-else-if="serverError" class="archive-server-hint is-error">{{ serverError }}</p>
+            <p v-else-if="!serverItems.length" class="archive-server-hint">没有可补录的盘面。</p>
+            <div v-else class="archive-server-list">
+              <button
+                v-for="item in serverItems"
+                :key="item.chart_id"
+                type="button"
+                :disabled="restoringId === item.chart_id"
+                @click="restoreFromServer(item)"
+              >
+                <span class="archive-server-method">{{ methodName(item.method) }}</span>
+                <b>{{ item.summary || item.question || '未记所问' }}</b>
+                <time>{{ formatTime(item.created_at) }}</time>
+                <i>{{ restoringId === item.chart_id ? '读取中' : '收入' }} →</i>
+              </button>
+            </div>
+          </div>
+        </div>
       </aside>
     </div>
 
     <div v-else class="archive-empty">
       <div class="archive-empty-seal">空</div>
-      <div>
+      <div class="archive-empty-main">
         <h2>尚无卦历</h2>
         <p>先问一事，选一种术数起盘。盘面与解读会自动收进这里。</p>
-        <button class="seal-btn seal-btn--small" @click="$emit('cast')">去起一盘 <i>→</i></button>
+        <div class="archive-empty-actions">
+          <button class="seal-btn seal-btn--small" @click="$emit('cast')">去起一盘 <i>→</i></button>
+          <button class="text-btn" type="button" @click="toggleServer">
+            {{ serverOpen ? '收起本机盘面' : '从本机服务端找回' }}
+          </button>
+        </div>
+
+        <div v-if="serverOpen" class="archive-server">
+          <header>
+            <span class="side-kicker">本机服务端</span>
+            <b>{{ serverItems.length }} 盘可收入</b>
+          </header>
+          <p v-if="serverLoading" class="archive-server-hint">正在读取盘面…</p>
+          <p v-else-if="serverError" class="archive-server-hint is-error">{{ serverError }}</p>
+          <p v-else-if="!serverItems.length" class="archive-server-hint">没有可找回的盘面。</p>
+          <div v-else class="archive-server-list">
+            <button
+              v-for="item in serverItems"
+              :key="item.chart_id"
+              type="button"
+              :disabled="restoringId === item.chart_id"
+              @click="restoreFromServer(item)"
+            >
+              <span class="archive-server-method">{{ methodName(item.method) }}</span>
+              <b>{{ item.summary || item.question || '未记所问' }}</b>
+              <time>{{ formatTime(item.created_at) }}</time>
+              <i>{{ restoringId === item.chart_id ? '读取中' : '收入' }} →</i>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+.archive-empty-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.archive-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.archive-server {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.archive-aside-server {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.archive-server--aside {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 0;
+}
+
+.archive-server--aside .archive-server-list {
+  max-height: 320px;
+}
+
+.archive-server--aside .archive-server-list button {
+  grid-template-columns: 44px minmax(0, 1fr) 36px;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.archive-server--aside .archive-server-list time {
+  display: none;
+}
+
+.archive-server header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.archive-server header b {
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+
+.archive-server-hint {
+  margin: 6px 0 0 !important;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.archive-server-hint.is-error {
+  color: var(--cinnabar);
+}
+
+.archive-server-list {
+  max-height: 250px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+
+.archive-server-list button {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto 42px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.archive-server-list button:hover {
+  background: var(--paper);
+}
+
+.archive-server-list button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.archive-server-method {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--rattan);
+}
+
+.archive-server-list b {
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archive-server-list time {
+  font-size: 10px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.archive-server-list i {
+  font-size: 10px;
+  font-style: normal;
+  color: var(--rattan);
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .archive-server-list button {
+    grid-template-columns: 46px minmax(0, 1fr) 38px;
+  }
+
+  .archive-server-list time {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .archive-view {
+    padding-bottom: 92px;
+  }
+}
+</style>

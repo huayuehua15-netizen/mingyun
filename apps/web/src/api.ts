@@ -173,6 +173,29 @@ export function castLiuYao(req: CastRequest): Promise<ChartView> {
   return castChart('liuyao', req)
 }
 
+export interface ChartSummary {
+  chart_id: string
+  method: CastMethod
+  question?: string
+  summary?: string
+  created_at: string
+}
+
+export interface ChartList {
+  items: ChartSummary[]
+  total: number
+  next_cursor?: string
+}
+
+export function fetchChartList(limit = 100): Promise<ChartList> {
+  const params = new URLSearchParams({ limit: String(limit) })
+  return request<ChartList>(`/api/v1/charts?${params.toString()}`)
+}
+
+export function fetchChart(chartId: string): Promise<ChartView> {
+  return request<ChartView>(`/api/v1/charts/${encodeURIComponent(chartId)}`)
+}
+
 export type InterpretMode = 'ai' | 'offline'
 
 export interface InterpretMeta {
