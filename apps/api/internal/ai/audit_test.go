@@ -146,6 +146,46 @@ func TestAuditReadingAllowsUncertainty(t *testing.T) {
 	}
 }
 
+func TestAppendAuditReminderKeepsOriginalMessages(t *testing.T) {
+	messages := []Message{{Role: "system", Content: "角色"}, {Role: "user", Content: "问题"}}
+	out := AppendAuditReminder(messages, []string{"出现盘面事实之外的干支：甲寅"})
+	if len(out) != len(messages)+1 {
+		t.Fatalf("提醒后消息数 = %d，期望 %d", len(out), len(messages)+1)
+	}
+	if out[0] != messages[0] || out[1] != messages[1] {
+		t.Fatal("追加提醒不应改写原消息")
+	}
+	if !strings.Contains(out[2].Content, "甲寅") || !strings.Contains(out[2].Content, "重写") {
+		t.Fatalf("提醒应包含具体越界项与重写要求，实际为 %s", out[2].Content)
+	}
+}
+
+func TestAuditReadingChecksLineLiuShen(t *testing.T) {
+	good := `## 盘面要点
+本卦泽火革，变卦泽雷随。初爻子孙勾陈，三爻父母腾蛇，四爻兄弟白虎。
+
+## 断语
+因为初爻子孙勾陈受月建生扶，所以下方有推动；世爻在四爻白虎，压力落在自身。
+
+## 应期与走向
+本月内观察。
+
+## 建议
+先观察。`
+	if issues := AuditReading(good, auditFixture()); len(issues) > 0 {
+		t.Fatalf("六神与爻位一致时不应被拦截: %v", issues)
+	}
+
+	bad := strings.Replace(good, "初爻子孙勾陈", "初爻子孙白虎", 1)
+	issues := AuditReading(bad, auditFixture())
+	if len(issues) == 0 {
+		t.Fatal("六神安错爻位时应被拦截")
+	}
+	if joined := strings.Join(issues, "；"); !strings.Contains(joined, "六神") {
+		t.Fatalf("拦截原因应指向六神，实际为 %s", joined)
+	}
+}
+
 func TestAuditReadingChecksUseShen(t *testing.T) {
 	chart := auditFixture()
 	chart.Facts = append(chart.Facts, schema.Fact{

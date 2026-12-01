@@ -150,30 +150,31 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		maxTokens = req.MaxTokens
 	}
 	// 紫微/大六壬的盘面事实比六爻长，默认 1800 tokens 容易在末段被截断。
+	// 放开篇幅后同步抬高地板，否则“写长”会先撞到 token 上限。
 	switch rec.Chart.Method {
 	case schema.MethodLiuYao:
-		if maxTokens < 2400 {
-			maxTokens = 2400
+		if maxTokens < 4200 {
+			maxTokens = 4200
 		}
 	case schema.MethodZiWei:
-		if maxTokens < 2400 {
-			maxTokens = 2400
+		if maxTokens < 4800 {
+			maxTokens = 4800
 		}
 	case schema.MethodDaLiuRen:
-		if maxTokens < 2200 {
-			maxTokens = 2200
+		if maxTokens < 4000 {
+			maxTokens = 4000
 		}
 	case schema.MethodQiMen:
-		if maxTokens < 2600 {
-			maxTokens = 2600
+		if maxTokens < 4600 {
+			maxTokens = 4600
 		}
 	case schema.MethodMeiHua:
-		if maxTokens < 2200 {
-			maxTokens = 2200
+		if maxTokens < 4000 {
+			maxTokens = 4000
 		}
 	case schema.MethodXiaoLiuRen:
-		if maxTokens < 1800 {
-			maxTokens = 1800
+		if maxTokens < 3200 {
+			maxTokens = 3200
 		}
 	}
 	if maxTokens > 8192 {
@@ -218,11 +219,25 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 
 	if issues := ai.AuditReading(routed.Text, rec.Chart); len(issues) > 0 {
 		log.Printf("interpret chart=%s audit rejected: %s", rec.ChartID, strings.Join(issues, "；"))
-		_ = writeSSE(w, flusher, "error", interpretError{
-			Code:    30002,
-			Message: "解读未通过盘面事实校验，已拦截。请重试，或稍后使用离线摘要。",
-		})
-		return
+		// 不让用户为模型的越界买单：带着具体问题重写一次，仍不过才拦截。
+		retry, retryErr := ai.StreamWithFallback(ctx, routed.Client, nil, ai.AppendAuditReminder(messages, issues), maxTokens)
+		if retryErr == nil && len(ai.AuditReading(retry.Text, rec.Chart)) == 0 {
+			log.Printf("interpret chart=%s audit repair ok", rec.ChartID)
+			routed.Text = retry.Text
+			routed.Usage = retry.Usage
+			routed.FinishReason = retry.FinishReason
+		} else {
+			if retryErr != nil {
+				log.Printf("interpret chart=%s audit repair failed: %v", rec.ChartID, retryErr)
+			} else {
+				log.Printf("interpret chart=%s audit repair still rejected: %s", rec.ChartID, strings.Join(ai.AuditReading(retry.Text, rec.Chart), "；"))
+			}
+			_ = writeSSE(w, flusher, "error", interpretError{
+				Code:    30002,
+				Message: "解读未通过盘面事实校验，已拦截。请重试，或稍后使用离线摘要。",
+			})
+			return
+		}
 	}
 
 	text := routed.Text

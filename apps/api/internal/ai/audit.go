@@ -9,9 +9,22 @@ import (
 	"github.com/huayuehua15-netizen/mingyun/paipan/schema"
 )
 
+// AppendAuditReminder 在原消息后追加一条 system 提醒，要求模型按校验问题重写。
+// 只列出问题类型与具体越界项，不把整段错误正文再喂回去，避免模型照抄。
+func AppendAuditReminder(messages []Message, issues []string) []Message {
+	out := make([]Message, 0, len(messages)+1)
+	out = append(out, messages...)
+	out = append(out, Message{
+		Role: "system",
+		Content: "上一版正文未通过盘面事实校验：" + strings.Join(issues, "；") +
+			"。请整篇重写四段：只允许使用盘面事实里出现过的卦名、干支、爻位、六亲、六神、神煞、宫位与数字；被指出的内容整句删掉，不得换一种说法保留；盘面没有的信息就不写，宁可收窄判断。格式、字数与结论先行的要求不变。",
+	})
+	return out
+}
+
 // AuditReading 是模型输出之后的硬校验。提示词负责约束，校验负责拦住
 // 仍然越界的内容：缺段、绝对化承诺、事实之外的卦名/干支、把静爻说成动爻、
-// 把六亲或世应安错爻位。校验不通过时，调用方不应把正文发给用户。
+// 把六亲、六神或世应安错爻位。校验不通过时，调用方不应把正文发给用户。
 func AuditReading(text string, chart schema.Chart) []string {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	if strings.TrimSpace(text) == "" {
@@ -228,6 +241,7 @@ func auditLiuYaoContent(text string, chart schema.Chart, requireSurname bool) []
 	lines := parseAuditLines(chart.Facts)
 	checkMovingLines(text, lines, add)
 	checkLineLiuQin(text, lines, add)
+	checkLineLiuShen(text, lines, add)
 	checkShiYing(text, factsText, add)
 	checkUseShen(text, chart.Facts, add)
 	checkSurnameAnswer(text, chart.Facts, requireSurname, add)
@@ -313,9 +327,10 @@ var shenShaTerms = []string{
 }
 
 type auditLine struct {
-	pos    int
-	liuQin string
-	moving bool
+	pos     int
+	liuQin  string
+	liuShen string
+	moving  bool
 }
 
 var yaoPositions = map[string]int{
@@ -333,6 +348,16 @@ var liuQinSet = map[string]bool{
 	"子孙": true,
 	"妻财": true,
 	"官鬼": true,
+}
+
+var liuShenSet = map[string]bool{
+	"青龙": true,
+	"朱雀": true,
+	"勾陈": true,
+	"螣蛇": true,
+	"腾蛇": true,
+	"白虎": true,
+	"玄武": true,
 }
 
 func factsBlob(facts []schema.Fact) string {
@@ -362,6 +387,9 @@ func parseAuditLines(facts []schema.Fact) map[int]auditLine {
 			if liuQinSet[token] {
 				line.liuQin = token
 			}
+			if liuShenSet[token] {
+				line.liuShen = token
+			}
 		}
 		out[pos] = line
 	}
@@ -377,7 +405,35 @@ var (
 	reYingYao   = regexp.MustCompile(`应(?:爻)?[在是落居]([初二三四五上])爻`)
 	reUseShenA  = regexp.MustCompile(`以(子孙|妻财|官鬼|父母|兄弟|世爻)为用神`)
 	reUseShenB  = regexp.MustCompile(`主?用神(?:为|是|取|：|:)\s*(子孙|妻财|官鬼|父母|兄弟|世爻)`)
+	reYaoToShen = regexp.MustCompile(`([初二三四五上])爻[^。；，、\n]{0,8}?(青龙|朱雀|勾陈|螣蛇|腾蛇|白虎|玄武)`)
+	reShenToYao = regexp.MustCompile(`(青龙|朱雀|勾陈|螣蛇|腾蛇|白虎|玄武)[^。；，、\n]{0,6}?([初二三四五上])爻`)
 )
+
+func checkLineLiuShen(text string, lines map[int]auditLine, add func(string, ...any)) {
+	verify := func(posLabel, shen string) {
+		pos := yaoPositions[posLabel+"爻"]
+		line, ok := lines[pos]
+		if !ok || line.liuShen == "" {
+			return
+		}
+		want := line.liuShen
+		if want == "腾蛇" {
+			want = "螣蛇"
+		}
+		if shen == "腾蛇" {
+			shen = "螣蛇"
+		}
+		if shen != want {
+			add("第%s爻六神写成%s，盘面是%s", posLabel, shen, want)
+		}
+	}
+	for _, m := range reYaoToShen.FindAllStringSubmatch(text, -1) {
+		verify(m[1], m[2])
+	}
+	for _, m := range reShenToYao.FindAllStringSubmatch(text, -1) {
+		verify(m[2], m[1])
+	}
+}
 
 func checkMovingLines(text string, lines map[int]auditLine, add func(string, ...any)) {
 	for _, match := range reMovingYao.FindAllStringSubmatch(text, -1) {

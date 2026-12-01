@@ -131,8 +131,8 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 	if req.MaxTokens > 0 {
 		maxTokens = req.MaxTokens
 	}
-	if maxTokens > 2048 {
-		maxTokens = 2048
+	if maxTokens > 3600 {
+		maxTokens = 3600
 	}
 
 	messages := ai.BuildFollowupMessages(rec.Chart, history, question, style)
@@ -169,11 +169,22 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 
 	if issues := ai.AuditFollowup(routed.Text, rec.Chart); len(issues) > 0 {
 		log.Printf("followup chart=%s audit rejected: %s", rec.ChartID, strings.Join(issues, "；"))
-		_ = writeSSE(w, flusher, "error", interpretError{
-			Code:    30002,
-			Message: "追问未通过盘面事实校验，已拦截。请换个问法，或重新解读这张盘。",
-		})
-		return
+		retry, retryErr := ai.StreamWithFallback(ctx, routed.Client, nil, ai.AppendAuditReminder(messages, issues), maxTokens)
+		if retryErr == nil && len(ai.AuditFollowup(retry.Text, rec.Chart)) == 0 {
+			log.Printf("followup chart=%s audit repair ok", rec.ChartID)
+			routed.Text = retry.Text
+			routed.Usage = retry.Usage
+			routed.FinishReason = retry.FinishReason
+		} else {
+			if retryErr != nil {
+				log.Printf("followup chart=%s audit repair failed: %v", rec.ChartID, retryErr)
+			}
+			_ = writeSSE(w, flusher, "error", interpretError{
+				Code:    30002,
+				Message: "追问未通过盘面事实校验，已拦截。请换个问法，或重新解读这张盘。",
+			})
+			return
+		}
 	}
 
 	text := routed.Text
