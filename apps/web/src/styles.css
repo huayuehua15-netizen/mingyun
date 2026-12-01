@@ -475,6 +475,33 @@ select:focus {
   border-bottom-color: var(--cinnabar);
 }
 
+.question-recall {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 9px;
+  color: var(--grey);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.question-recall button {
+  padding: 0 0 1px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.question-recall button:hover {
+  color: var(--cinnabar);
+  border-bottom-color: var(--cinnabar);
+}
+
 .mode-switch {
   display: flex;
   gap: 18px;

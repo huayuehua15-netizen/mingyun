@@ -118,6 +118,9 @@ const aiSettings = ref<AISettingsView | null>(null)
 const aiSettingsError = ref('')
 
 const question = ref('')
+// 起过盘再换术数时，把旧问题收在这里，给一个“恢复上一问”的入口。
+// 只存在当前页面内存里，不写 localStorage，刷新即散。
+const recoverableQuestion = ref('')
 const mode = ref<'coin' | 'manual'>('coin')
 const manualLines = ref<string[]>(['少阳', '少阳', '少阳', '少阳', '少阳', '少阳'])
 const lineOptions = ['少阳', '少阴', '老阳', '老阴']
@@ -770,6 +773,7 @@ function openArchive(entry: ArchiveEntry) {
   chart.value = entry.chart
   method.value = (entry.chart.method as CastMethod) || 'liuyao'
   question.value = entry.question || entry.chart.question || ''
+  recoverableQuestion.value = ''
   if (entry.chart.calendar) calendar.value = entry.chart.calendar
   reading.value = {
     status: entry.status === 'error' ? 'error' : entry.reading ? 'done' : 'idle',
@@ -906,7 +910,10 @@ function startMethod(next: CastMethod) {
   method.value = next
   if (next === 'daliuren' && !daliurenAt.value) daliurenAt.value = localDateTimeInput()
   if ((next === 'xiaoliuren' || next === 'qimen') && !quickAt.value) quickAt.value = localDateTimeInput()
-  if (chart.value && chart.value.method !== next) resetBoard()
+  if (chart.value && chart.value.method !== next) {
+    stashQuestionForNewCast()
+    resetBoard()
+  }
   navigate('cast')
   nextTick(() => questionEl.value?.focus())
 }
@@ -926,9 +933,11 @@ function onHomeStart(next?: CastMethod) {
 
 function switchMethod(next: CastMethod) {
   if (next === method.value) return
+  const hadChart = !!chart.value
   method.value = next
   if (next === 'daliuren' && !daliurenAt.value) daliurenAt.value = localDateTimeInput()
   if ((next === 'xiaoliuren' || next === 'qimen') && !quickAt.value) quickAt.value = localDateTimeInput()
+  if (hadChart) stashQuestionForNewCast()
   resetBoard()
   error.value = ''
 }
@@ -948,9 +957,32 @@ function setMeiHuaMode(next: 'time' | 'numbers') {
   meihuaMode.value = next
 }
 
+function stashQuestionForNewCast() {
+  if (!question.value.trim()) return
+  recoverableQuestion.value = question.value
+  question.value = ''
+}
+
+function restoreQuestion() {
+  if (!recoverableQuestion.value) return
+  question.value = recoverableQuestion.value
+  recoverableQuestion.value = ''
+  nextTick(() => questionEl.value?.focus())
+}
+
+function clearRecall() {
+  recoverableQuestion.value = ''
+}
+
+function pickPreset(preset: string) {
+  question.value = preset
+  recoverableQuestion.value = ''
+}
+
 function reset() {
   resetReading()
   question.value = ''
+  recoverableQuestion.value = ''
   chart.value = null
   tosses.value = []
   error.value = ''
@@ -1549,9 +1581,14 @@ function formatTime(iso: string): string {
                         : '例如：这次考试能否通过？'
             "
             @keydown.enter.prevent="onCast"
+            @input="clearRecall"
           />
+          <div v-if="recoverableQuestion" class="question-recall">
+            <span>另起一占，上一问已收起</span>
+            <button type="button" @click="restoreQuestion">恢复上一问</button>
+          </div>
           <div v-if="questionPresets.length && !question" class="question-presets" aria-label="常用问法">
-            <button v-for="preset in questionPresets" :key="preset" type="button" @click="question = preset">
+            <button v-for="preset in questionPresets" :key="preset" type="button" @click="pickPreset(preset)">
               {{ preset }}
             </button>
           </div>
