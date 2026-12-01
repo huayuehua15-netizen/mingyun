@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { ArchiveEntry, ArchiveStatus } from '../types'
 import GameArchiveDetail from './GameArchiveDetail.vue'
 
@@ -21,6 +21,20 @@ const filter = ref<FilterKey>('all')
 const selectedId = ref('')
 const pendingDeleteId = ref('')
 const confirmClear = ref(false)
+
+const PENDING_OPEN_KEY = 'mingyun.pending-open'
+
+onMounted(() => {
+  let chartId = ''
+  try {
+    chartId = window.sessionStorage.getItem(PENDING_OPEN_KEY) || ''
+    if (chartId) window.sessionStorage.removeItem(PENDING_OPEN_KEY)
+  } catch {
+    return
+  }
+  const entry = props.entries.find((item) => item.chart_id === chartId)
+  if (entry) emit('open', entry)
+})
 
 const filters: { key: FilterKey; label: string }[] = [
   { key: 'all', label: '全部' },

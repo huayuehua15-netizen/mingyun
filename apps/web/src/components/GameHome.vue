@@ -131,6 +131,17 @@ const methods = [
 
 const openCount = methods.filter((method) => method.open).length
 
+const PENDING_OPEN_KEY = 'mingyun.pending-open'
+
+function openRecent(entry: ArchiveEntry) {
+  try {
+    window.sessionStorage.setItem(PENDING_OPEN_KEY, entry.chart_id)
+  } catch {
+    // 存不了就直接进卦历，用户还能手动点开这一则。
+  }
+  window.location.hash = '#/archive'
+}
+
 function enterMethod(method: { key: string; open: boolean }) {
   if (method.open) emit('start', method.key)
 }
@@ -184,13 +195,22 @@ function enterMethod(method: { key: string; open: boolean }) {
           </button>
         </div>
 
-        <div class="side-note">
-          <span class="side-kicker">支线</span>
-          <p v-if="lastEntry">
-            最近一盘：<b>{{ lastEntry.title || lastEntry.gua_name || '未名盘' }}</b><br />
+        <button
+          v-if="lastEntry"
+          class="side-note side-note-link"
+          type="button"
+          @click="openRecent(lastEntry)"
+        >
+          <span class="side-kicker">支线 · 最近一盘</span>
+          <p>
+            <b>{{ lastEntry.title || lastEntry.gua_name || '未名盘' }}</b><br />
             {{ lastEntry.question || '未记所问' }}
+            <i class="side-note-arrow">→</i>
           </p>
-          <p v-else>每成一盘，会自动收入「卦历」，只存在这台机器上。</p>
+        </button>
+        <div v-else class="side-note">
+          <span class="side-kicker">支线</span>
+          <p>每成一盘，会自动收入「卦历」，只存在这台机器上。</p>
         </div>
       </aside>
     </div>
@@ -251,3 +271,39 @@ function enterMethod(method: { key: string; open: boolean }) {
     </section>
   </section>
 </template>
+
+<style scoped>
+.side-note-link {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-left: 2px solid var(--rattan);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.side-note-link:hover {
+  border-left-color: var(--cinnabar);
+  background: #f2ebdd;
+}
+
+.side-note-link:focus-visible {
+  outline: 1px solid var(--cinnabar);
+  outline-offset: 3px;
+}
+
+.side-note-arrow {
+  display: inline-block;
+  margin-left: 4px;
+  font-style: normal;
+  color: var(--rattan);
+  transition: transform 180ms ease, color 180ms ease;
+}
+
+.side-note-link:hover .side-note-arrow {
+  color: var(--cinnabar);
+  transform: translateX(3px);
+}
+</style>
