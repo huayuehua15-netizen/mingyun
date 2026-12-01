@@ -112,6 +112,8 @@ function stepDone(index: number): boolean {
   return index === 0 ? birthReady.value : !!chart.value
 }
 const archive = ref<ArchiveEntry[]>([])
+const archiveNotice = ref('')
+let archiveNoticeTimer: number | undefined
 const ARCHIVE_KEY = 'mingyun.archive.v1'
 const ARCHIVE_LIMIT = 100
 const aiSettings = ref<AISettingsView | null>(null)
@@ -786,6 +788,88 @@ function exportArchive() {
   a.download = `mingyun-history-${new Date().toISOString().slice(0, 10)}.json`
   a.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function showArchiveNotice(text: string) {
+  archiveNotice.value = text
+  if (archiveNoticeTimer) window.clearTimeout(archiveNoticeTimer)
+  archiveNoticeTimer = window.setTimeout(() => {
+    archiveNotice.value = ''
+  }, 8000)
+}
+
+async function importArchive(file: File) {
+  if (!/\.json$/i.test(file.name)) {
+    showArchiveNotice('请选择从「导出 JSON」得到的 .json 文件。')
+    return
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    showArchiveNotice('文件超过 2 MB，暂不支持导入。')
+    return
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(await file.text())
+  } catch {
+    showArchiveNotice('这个文件不是有效的 JSON，未改动卦历。')
+    return
+  }
+
+  const list = Array.isArray(parsed)
+    ? parsed
+    : parsed && typeof parsed === 'object' && Array.isArray((parsed as { entries?: unknown }).entries)
+      ? (parsed as { entries: unknown[] }).entries
+      : null
+  if (!list) {
+    showArchiveNotice('没有读到条目数组，请确认文件来自「导出 JSON」。')
+    return
+  }
+
+  let invalid = 0
+  const parsedEntries: ArchiveEntry[] = []
+  for (const item of list) {
+    try {
+      const entry = normalizeArchiveEntry(item)
+      if (entry) parsedEntries.push(entry)
+      else invalid += 1
+    } catch {
+      invalid += 1
+    }
+  }
+  if (!parsedEntries.length) {
+    showArchiveNotice('没有读到有效卦历条目，未改动卦历。')
+    return
+  }
+
+  const existingIds = new Set(archive.value.map((entry) => entry.chart_id))
+  const existingCount = archive.value.length
+  const seen = new Set<string>()
+  const added: ArchiveEntry[] = []
+  let skipped = 0
+  for (const entry of parsedEntries) {
+    if (existingIds.has(entry.chart_id) || seen.has(entry.chart_id)) {
+      skipped += 1
+      continue
+    }
+    seen.add(entry.chart_id)
+    added.push(entry)
+  }
+
+  if (!added.length) {
+    showArchiveNotice(`没有新条目可导入：${skipped} 则已存在或重复。`)
+    return
+  }
+
+  archive.value = [...added, ...archive.value].slice(0, ARCHIVE_LIMIT)
+  const trimmed = Math.max(0, existingCount + added.length - ARCHIVE_LIMIT)
+  persistArchive()
+
+  const parts = [`已导入 ${added.length} 则`]
+  if (skipped) parts.push(`跳过 ${skipped} 则重复`)
+  if (invalid) parts.push(`${invalid} 则格式不符`)
+  if (trimmed) parts.push(`超出上限的 ${trimmed} 则旧记录已移除`)
+  showArchiveNotice(`${parts.join('，')}。`)
 }
 
 function openArchive(entry: ArchiveEntry, focusFollowup = false) {
@@ -2233,9 +2317,11 @@ function formatTime(iso: string): string {
         v-else-if="view === 'archive'"
         key="archive"
         :entries="archive"
+        :notice="archiveNotice"
         @open="openArchive"
         @followup="openArchive($event, true)"
         @restore="restoreArchiveChart"
+        @import="importArchive"
         @cast="startMethod('liuyao')"
         @home="navigate('home')"
         @delete="deleteArchiveEntry"

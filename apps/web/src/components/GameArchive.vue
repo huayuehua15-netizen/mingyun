@@ -5,11 +5,12 @@ import { fetchChart, fetchChartList } from '../api'
 import type { ChartSummary } from '../api'
 import GameArchiveDetail from './GameArchiveDetail.vue'
 
-const props = defineProps<{ entries: ArchiveEntry[] }>()
+const props = defineProps<{ entries: ArchiveEntry[]; notice?: string }>()
 const emit = defineEmits<{
   (e: 'open', entry: ArchiveEntry): void
   (e: 'followup', entry: ArchiveEntry): void
   (e: 'restore', chart: ChartView): void
+  (e: 'import', file: File): void
   (e: 'cast'): void
   (e: 'home'): void
   (e: 'delete', entry: ArchiveEntry): void
@@ -30,6 +31,18 @@ const serverLoading = ref(false)
 const serverError = ref('')
 const serverList = ref<ChartSummary[]>([])
 const restoringId = ref('')
+const importInput = ref<HTMLInputElement | null>(null)
+
+function triggerImport() {
+  importInput.value?.click()
+}
+
+function onImportFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file) emit('import', file)
+  input.value = ''
+}
 
 const serverItems = computed(() =>
   serverList.value.filter((item) => !props.entries.some((entry) => entry.chart_id === item.chart_id))
@@ -301,6 +314,8 @@ function requestClear() {
       <div class="archive-count"><b>{{ entries.length }}</b><span>则</span></div>
     </header>
 
+    <p v-if="notice" class="archive-import-notice" role="status">{{ notice }}</p>
+
     <div v-if="entries.length" class="archive-body">
       <p class="archive-intro">
         每次起盘自动留档，完整盘面、关键事实与当时解读都收在这里；点一则展开详情。起盘时盘面会提交给本机 API，解读原文只留在这台浏览器。
@@ -401,6 +416,7 @@ function requestClear() {
         </div>
 
         <div class="archive-actions">
+          <button type="button" class="archive-tool" @click="triggerImport">导入 JSON</button>
           <button type="button" class="archive-tool" @click="$emit('export')">导出 JSON</button>
           <button
             type="button"
@@ -457,6 +473,7 @@ function requestClear() {
         <p>先问一事，选一种术数起盘。盘面与解读会自动收进这里。</p>
         <div class="archive-empty-actions">
           <button class="seal-btn seal-btn--small" @click="$emit('cast')">去起一盘 <i>→</i></button>
+          <button class="text-btn" type="button" @click="triggerImport">导入 JSON</button>
           <button class="text-btn" type="button" @click="toggleServer">
             {{ serverOpen ? '收起本机盘面' : '从本机服务端找回' }}
           </button>
@@ -487,10 +504,33 @@ function requestClear() {
         </div>
       </div>
     </div>
+
+    <input
+      ref="importInput"
+      class="archive-import-input"
+      type="file"
+      accept="application/json,.json"
+      @change="onImportFile"
+    />
   </section>
 </template>
 
 <style scoped>
+.archive-import-input {
+  display: none;
+}
+
+.archive-import-notice {
+  max-width: 720px;
+  margin: 0 auto 18px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--cinnabar);
+  background: var(--paper-2);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
 .archive-empty-main {
   flex: 1;
   min-width: 0;
