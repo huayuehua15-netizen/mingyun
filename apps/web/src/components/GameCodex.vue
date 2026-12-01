@@ -30,7 +30,7 @@ defineEmits<{
         <dl>
           <div><dt>起卦</dt><dd>铜钱六摇 / 手动录入</dd></div>
           <div><dt>断卦</dt><dd>用神 · 旺衰 · 动变 · 应期</dd></div>
-          <div><dt>输出</dt><dd>四段式解读，可离线兜底</dd></div>
+          <div><dt>输出</dt><dd>四段式解读，可离线兜底、可同盘追问</dd></div>
         </dl>
         <button class="codex-enter" @click="$emit('cast', 'liuyao')">进入卷一 <i>→</i></button>
       </article>
@@ -43,7 +43,7 @@ defineEmits<{
         <dl>
           <div><dt>起课</dt><dd>时间 · 月将 · 天地盘</dd></div>
           <div><dt>断课</dt><dd>三传 · 四课 · 天将</dd></div>
-          <div><dt>输出</dt><dd>四段式解读，可离线兜底</dd></div>
+          <div><dt>输出</dt><dd>四段式解读，可离线兜底、可同盘追问</dd></div>
         </dl>
         <button class="codex-enter" @click="$emit('cast', 'daliuren')">进入卷二 <i>→</i></button>
       </article>
@@ -56,7 +56,7 @@ defineEmits<{
         <dl>
           <div><dt>起盘</dt><dd>生辰 · 性别 · 十二宫</dd></div>
           <div><dt>读盘</dt><dd>星曜 · 四化 · 大限</dd></div>
-          <div><dt>输出</dt><dd>四段式解读，可同盘追问</dd></div>
+          <div><dt>输出</dt><dd>四段式解读，可离线兜底、可同盘追问</dd></div>
         </dl>
         <button class="codex-enter" @click="$emit('cast', 'ziwei')">进入卷三 <i>→</i></button>
       </article>
@@ -68,7 +68,7 @@ defineEmits<{
         <dl>
           <div><dt>起课</dt><dd>月日时 · 三宫落点</dd></div>
           <div><dt>断课</dt><dd>六宫属性 · 近期走向</dd></div>
-          <div><dt>输出</dt><dd>四段式解读，可同盘追问</dd></div>
+          <div><dt>输出</dt><dd>四段式解读，可离线兜底、可同盘追问</dd></div>
         </dl>
         <button class="codex-enter" @click="$emit('cast', 'xiaoliuren')">进入卷四 <i>→</i></button>
       </article>
@@ -81,7 +81,7 @@ defineEmits<{
         <dl>
           <div><dt>起卦</dt><dd>时间 / 报数 · 动爻</dd></div>
           <div><dt>断卦</dt><dd>本互变 · 体用生克</dd></div>
-          <div><dt>输出</dt><dd>四段式解读，可同盘追问</dd></div>
+          <div><dt>输出</dt><dd>四段式解读，可离线兜底、可同盘追问</dd></div>
         </dl>
         <button class="codex-enter" @click="$emit('cast', 'meihua')">进入卷五 <i>→</i></button>
       </article>
@@ -94,7 +94,7 @@ defineEmits<{
         <dl>
           <div><dt>起局</dt><dd>节气 · 三元 · 九宫</dd></div>
           <div><dt>断局</dt><dd>值符值使 · 用神宫 · 空亡马星</dd></div>
-          <div><dt>输出</dt><dd>四段式解读，可同盘追问</dd></div>
+          <div><dt>输出</dt><dd>四段式解读，可离线兜底、可同盘追问</dd></div>
         </dl>
         <button class="codex-enter" @click="$emit('cast', 'qimen')">进入卷六 <i>→</i></button>
       </article>

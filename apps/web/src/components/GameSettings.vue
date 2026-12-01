@@ -393,7 +393,7 @@ onMounted(() => {
           <div><dt>来源</dt><dd>{{ sourceLabel }}</dd></div>
           <div><dt>Key</dt><dd>{{ settings.has_key ? settings.key_hint : '未保存' }}<em v-if="settings.key_encrypted" class="settings-key-flag">AES-GCM</em></dd></div>
           <div><dt>温度</dt><dd>{{ settings.temperature }}</dd></div>
-          <div><dt>输出上限</dt><dd>{{ settings.max_tokens }}</dd></div>
+          <div><dt>基础输出上限</dt><dd>{{ settings.max_tokens }}</dd></div>
         </dl>
       </section>
 
@@ -495,9 +495,10 @@ onMounted(() => {
                 <input v-model.number="temperature" type="number" min="0" max="2" step="0.1" :disabled="fieldDisabled" />
               </label>
               <label class="settings-field settings-field--short">
-                <span>输出上限</span>
+                <span>基础输出上限</span>
                 <input v-model.number="maxTokens" type="number" min="200" max="8192" step="100" :disabled="fieldDisabled" />
               </label>
+              <p class="settings-field-note">实际解读按术数抬到 3200–4800 tokens，追问 3600；这里只设基础请求值。</p>
             </div>
 
             <p v-if="!writable" class="settings-locked" :class="{ 'settings-locked--fault': settings?.readonly_reason }">

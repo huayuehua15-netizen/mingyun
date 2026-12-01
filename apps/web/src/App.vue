@@ -333,6 +333,23 @@ const followupLockedText = computed(() => {
   return '首轮四段先落定，再开始追问。'
 })
 
+// 第一次追问时给三个顺着盘面问的入口；点一下填入，不替用户直接发送。
+const FOLLOWUP_PROMPTS: Record<CastMethod, string[]> = {
+  liuyao: ['用神为什么取这个？', '应期是怎么推出来的？', '世应关系怎么影响结果？'],
+  daliuren: ['三传为什么这样取？', '课体对所求之事意味着什么？', '应期落在哪一段？'],
+  ziwei: ['这张盘最该先看哪一宫？', '四化落在哪里，影响什么？', '命宫三方四正怎么联动？'],
+  xiaoliuren: ['三宫落点怎么串起来？', '近期最该防哪一步？', '这个结果的可信窗口有多长？'],
+  meihua: ['体用生克谁占上风？', '互卦提示了什么过程？', '变卦落在什么结果？'],
+  qimen: ['值符值使怎么影响这件事？', '用神落在哪一宫？', '近期应期怎么取？']
+}
+const followupPrompts = computed(() => FOLLOWUP_PROMPTS[method.value] ?? [])
+
+function pickFollowupPrompt(prompt: string) {
+  if (followupBusy.value) return
+  followupInput.value = prompt
+  nextTick(() => followupInputEl.value?.focus())
+}
+
 const GUAS = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻']
 const CN_NUMS = ['一', '二', '三', '四', '五', '六']
 const ORDER = [5, 4, 3, 2, 1, 0]
@@ -2136,6 +2153,18 @@ function formatTime(iso: string): string {
         </p>
 
         <div v-if="followupReady" class="followup-compose">
+          <div v-if="followupUsed === 0 && followupPrompts.length" class="followup-prompts">
+            <span>顺着这张{{ chartUnit }}问</span>
+            <button
+              v-for="prompt in followupPrompts"
+              :key="prompt"
+              type="button"
+              :disabled="followupBusy"
+              @click="pickFollowupPrompt(prompt)"
+            >
+              {{ prompt }}
+            </button>
+          </div>
           <textarea
             ref="followupInputEl"
             v-model="followupInput"

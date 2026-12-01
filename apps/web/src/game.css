@@ -2580,6 +2580,43 @@
   padding-top: 16px;
 }
 
+.followup-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 9px;
+  padding-bottom: 11px;
+}
+
+.followup-prompts span {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--grey);
+}
+
+.followup-prompts button {
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 140ms ease-out, color 140ms ease-out;
+}
+
+.followup-prompts button:hover:not(:disabled) {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+}
+
+.followup-prompts button:disabled {
+  color: var(--grey);
+  cursor: wait;
+}
+
 .followup-compose textarea {
   display: block;
   width: 100%;
@@ -3155,6 +3192,15 @@
 
 .settings-field--short {
   margin-bottom: 0;
+}
+
+.settings-field-note {
+  grid-column: 1 / -1;
+  margin: -2px 0 0;
+  font-size: 9.5px;
+  line-height: 1.7;
+  letter-spacing: 0.03em;
+  color: var(--grey);
 }
 
 .settings-actions {
