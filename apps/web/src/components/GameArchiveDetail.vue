@@ -10,6 +10,7 @@ const props = defineProps<{
 
 defineEmits<{
   (e: 'open', entry: ArchiveEntry): void
+  (e: 'followup', entry: ArchiveEntry): void
   (e: 'delete', entry: ArchiveEntry): void
 }>()
 
@@ -167,6 +168,15 @@ const followupRounds = computed(
       (turn) => turn.role === 'assistant' && turn.status === 'done'
     ).length
 )
+
+// 与起盘页的追问门槛保持一致：有 AI 首轮解读、未用满 6 轮，才把“继续追问”作为主操作。
+const canFollowup = computed(
+  () =>
+    statusOf(props.entry) === 'done' &&
+    props.entry.mode === 'ai' &&
+    !!props.entry.reading.trim() &&
+    followupRounds.value < 6
+)
 </script>
 
 <template>
@@ -184,8 +194,16 @@ const followupRounds = computed(
         <p>{{ entry.question || '未记所问之事' }}</p>
       </div>
       <div class="archive-detail-actions">
-        <button class="archive-open" type="button" @click="$emit('open', entry)">
-          翻回原盘 <i>→</i>
+        <button
+          v-if="canFollowup"
+          class="archive-open archive-open--primary"
+          type="button"
+          @click="$emit('followup', entry)"
+        >
+          继续追问 <i>→</i>
+        </button>
+        <button class="archive-open archive-open--quiet" type="button" @click="$emit('open', entry)">
+          翻回原盘
         </button>
         <button
           class="archive-delete"

@@ -1549,6 +1549,27 @@
   color: var(--cinnabar);
 }
 
+.archive-open--primary {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+}
+
+.archive-open--primary i {
+  color: inherit;
+}
+
+.archive-open--quiet {
+  border-color: transparent;
+  padding-right: 2px;
+  padding-left: 2px;
+  color: var(--ink-2);
+}
+
+.archive-open--quiet:hover {
+  border-color: transparent;
+  color: var(--cinnabar);
+}
+
 .archive-delete {
   padding: 8px 2px;
   border: 0;

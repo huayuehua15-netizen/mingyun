@@ -6,6 +6,7 @@ import GameArchiveDetail from './GameArchiveDetail.vue'
 const props = defineProps<{ entries: ArchiveEntry[] }>()
 const emit = defineEmits<{
   (e: 'open', entry: ArchiveEntry): void
+  (e: 'followup', entry: ArchiveEntry): void
   (e: 'cast'): void
   (e: 'home'): void
   (e: 'delete', entry: ArchiveEntry): void
@@ -276,6 +277,7 @@ function requestClear() {
               :entry="selectedEntry"
               :confirming-delete="pendingDeleteId === entry.chart_id"
               @open="$emit('open', $event)"
+              @followup="$emit('followup', $event)"
               @delete="requestDelete"
             />
           </div>

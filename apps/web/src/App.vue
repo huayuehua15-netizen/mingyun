@@ -295,6 +295,8 @@ const followupInput = ref('')
 const followupError = ref('')
 const followupBusy = ref(false)
 const followupThreadEl = ref<HTMLElement | null>(null)
+const followupPanelEl = ref<HTMLElement | null>(null)
+const followupInputEl = ref<HTMLTextAreaElement | null>(null)
 let followupAbort: AbortController | null = null
 let followupSeq = 0
 
@@ -758,7 +760,7 @@ function exportArchive() {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function openArchive(entry: ArchiveEntry) {
+function openArchive(entry: ArchiveEntry, focusFollowup = false) {
   if (!entry.chart) return
   readingAbort?.abort()
   readingAbort = null
@@ -788,7 +790,13 @@ function openArchive(entry: ArchiveEntry) {
   view.value = 'cast'
   window.history.replaceState(null, '', '#/cast')
   nextTick(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (!focusFollowup) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    // 从卦历「继续追问」进来时，直接落到同盘追问，不用再翻到页尾找输入框。
+    followupPanelEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    nextTick(() => followupInputEl.value?.focus())
   })
 }
 
@@ -2095,7 +2103,7 @@ function formatTime(iso: string): string {
       </p>
     </section>
 
-    <section v-if="chart" class="followup-panel">
+    <section v-if="chart" ref="followupPanelEl" class="followup-panel">
       <header class="followup-head">
         <span class="seal">问</span>
         <h2>同盘追问</h2>
@@ -2129,6 +2137,7 @@ function formatTime(iso: string): string {
 
         <div v-if="followupReady" class="followup-compose">
           <textarea
+            ref="followupInputEl"
             v-model="followupInput"
             rows="2"
             maxlength="200"
@@ -2185,6 +2194,7 @@ function formatTime(iso: string): string {
         key="archive"
         :entries="archive"
         @open="openArchive"
+        @followup="openArchive($event, true)"
         @cast="startMethod('liuyao')"
         @home="navigate('home')"
         @delete="deleteArchiveEntry"
