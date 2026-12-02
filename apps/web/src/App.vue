@@ -260,7 +260,7 @@ const landed = ref(false)
 const submitting = ref(false)
 
 const boardEl = ref<HTMLElement | null>(null)
-const questionEl = ref<HTMLInputElement | null>(null)
+const questionEl = ref<HTMLTextAreaElement | null>(null)
 const previewMode = ref(false)
 let replayAt = ''
 
@@ -1094,6 +1094,14 @@ function clearRecall() {
   recoverableQuestion.value = ''
 }
 
+function onQuestionKeydown(event: KeyboardEvent) {
+  if (event.isComposing) return
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+    event.preventDefault()
+    onCast()
+  }
+}
+
 function pickPreset(preset: string) {
   question.value = preset
   recoverableQuestion.value = ''
@@ -1682,10 +1690,11 @@ function formatTime(iso: string): string {
             所问之事
             <span>{{ method === 'ziwei' ? '可留空 · 只看命盘' : 'QUESTION' }}</span>
           </label>
-          <input
+          <textarea
             id="question"
             ref="questionEl"
             v-model="question"
+            rows="3"
             maxlength="200"
             :placeholder="
               method === 'ziwei'
@@ -1700,9 +1709,10 @@ function formatTime(iso: string): string {
                         ? '例如：这次面试结果如何？'
                         : '例如：这次考试能否通过？'
             "
-            @keydown.enter.prevent="onCast"
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            @keydown="onQuestionKeydown"
             @input="clearRecall"
-          />
+          ></textarea>
           <div v-if="recoverableQuestion" class="question-recall">
             <span>另起一占，上一问已收起</span>
             <button type="button" @click="restoreQuestion">恢复上一问</button>

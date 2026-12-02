@@ -429,7 +429,8 @@ select:focus {
   letter-spacing: 0.18em;
 }
 
-.ask input {
+.ask input,
+.ask textarea {
   width: 100%;
   padding: 7px 0 9px;
   background: transparent;
@@ -441,11 +442,23 @@ select:focus {
   transition: border-color 200ms ease-out;
 }
 
-.ask input:focus {
+.ask textarea {
+  display: block;
+  min-height: 88px;
+  max-height: 220px;
+  line-height: 1.6;
+  overflow-y: auto;
+  resize: none;
+  field-sizing: content;
+}
+
+.ask input:focus,
+.ask textarea:focus {
   border-bottom-color: var(--cinnabar);
 }
 
-.ask input::placeholder {
+.ask input::placeholder,
+.ask textarea::placeholder {
   color: var(--grey);
   font-size: 17px;
   letter-spacing: 0.06em;
