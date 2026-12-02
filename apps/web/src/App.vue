@@ -2062,12 +2062,12 @@ function formatTime(iso: string): string {
         </div>
 
         <div class="board-scroll">
-          <LiuYaoBoard v-if="liuyaoPayload" :payload="liuyaoPayload" :revealed="boardRevealed" />
-          <DaLiuRenBoard v-else-if="daLiuRenPayload" :payload="daLiuRenPayload" />
-          <ZiWeiBoard v-else-if="ziWeiPayload" :payload="ziWeiPayload" />
-          <XiaoLiuRenBoard v-else-if="xiaoLiuRenPayload" :payload="xiaoLiuRenPayload" />
-          <MeiHuaBoard v-else-if="meiHuaPayload" :payload="meiHuaPayload" />
-          <QiMenBoard v-else-if="qiMenPayload" :payload="qiMenPayload" />
+          <LiuYaoBoard v-if="liuyaoPayload" :key="chart.chart_id" :payload="liuyaoPayload" :revealed="boardRevealed" />
+          <DaLiuRenBoard v-else-if="daLiuRenPayload" :key="chart.chart_id" :payload="daLiuRenPayload" />
+          <ZiWeiBoard v-else-if="ziWeiPayload" :key="chart.chart_id" :payload="ziWeiPayload" />
+          <XiaoLiuRenBoard v-else-if="xiaoLiuRenPayload" :key="chart.chart_id" :payload="xiaoLiuRenPayload" />
+          <MeiHuaBoard v-else-if="meiHuaPayload" :key="chart.chart_id" :payload="meiHuaPayload" />
+          <QiMenBoard v-else-if="qiMenPayload" :key="chart.chart_id" :payload="qiMenPayload" />
         </div>
 
         <div v-if="liuyaoPayload && (chart.entropy || mode === 'coin')" class="entropy">

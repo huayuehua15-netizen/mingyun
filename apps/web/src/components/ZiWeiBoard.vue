@@ -43,11 +43,11 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
   <div class="zw-board">
     <div class="zw-ring">
       <article
-        v-for="cell in ring"
+        v-for="(cell, i) in ring"
         :key="cell.branch"
         class="zw-cell"
         :class="{ 'is-ming': cell.palace?.is_ming, 'is-shen': cell.palace?.is_shen }"
-        :style="{ gridRow: cell.row, gridColumn: cell.col }"
+        :style="{ gridRow: cell.row, gridColumn: cell.col, '--i': i }"
       >
         <div class="zw-cell-head">
           <span>{{ cell.branch }}</span>

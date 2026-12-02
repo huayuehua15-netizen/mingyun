@@ -61,6 +61,10 @@
 <img src="docs/preview/meihua-board.png" width="520" alt="梅花本卦、互卦、变卦与体用">
 <img src="docs/preview/qimen-board.png" width="520" alt="奇门九宫、星门神与近事用神">
 
+盘面落定：六爻从下往上逐爻写入、爻线自左向右画出，其余五术的宫格与三段按次序浮入；解读面板最后落定：
+
+<img src="docs/preview/board-motion.gif" width="520" alt="六爻盘面逐爻写入与解读落定">
+
 起盘成功即自动收入「卦历」，落一枚「录」印；解读完成后再补写解读与时间，给出再问 / 翻历史的下一步：
 
 <img src="docs/preview/case-seal.png" width="760" alt="起盘自动留档">

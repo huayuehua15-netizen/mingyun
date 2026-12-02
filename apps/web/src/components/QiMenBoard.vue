@@ -40,7 +40,7 @@ const examRef = computed(() => {
   <div class="qm-board">
     <div class="qm-grid">
       <article
-        v-for="cell in cells"
+        v-for="(cell, i) in cells"
         :key="cell.index"
         class="qm-cell"
         :class="{
@@ -53,7 +53,7 @@ const examRef = computed(() => {
           'is-edge-right': cell.col === 3,
           'is-edge-bottom': cell.row === 3
         }"
-        :style="{ gridRow: cell.row, gridColumn: cell.col }"
+        :style="{ gridRow: cell.row, gridColumn: cell.col, '--i': i }"
       >
         <div class="qm-cell-head">
           <span>{{ cell.name }}</span>

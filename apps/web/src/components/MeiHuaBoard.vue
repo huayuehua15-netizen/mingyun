@@ -29,7 +29,13 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
 <template>
   <div class="mh-board">
     <div class="mh-hexes">
-      <article v-for="col in columns" :key="col.key" class="mh-hex" :class="{ 'is-main': col.key === 'ben' }">
+      <article
+        v-for="(col, ci) in columns"
+        :key="col.key"
+        class="mh-hex"
+        :class="{ 'is-main': col.key === 'ben' }"
+        :style="{ '--i': ci }"
+      >
         <header>
           <span>{{ col.label }}</span>
           <em>{{ col.note }}</em>
@@ -37,10 +43,11 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
         <div class="mh-name">{{ col.hex.name }}</div>
         <div class="mh-lines">
           <div
-            v-for="line in displayLines(col.hex, col.key)"
+            v-for="(line, li) in displayLines(col.hex, col.key)"
             :key="line.position"
             class="mh-line-row"
             :class="{ 'is-moving': line.moving }"
+            :style="{ '--line': li }"
           >
             <span class="mh-pos">{{ line.position }}</span>
             <div class="mh-line" :class="line.yang ? 'is-yang' : 'is-yin'">

@@ -27,7 +27,7 @@ function isStage(index: number): boolean {
   <div class="xlr-board">
     <div class="xlr-path">
       <template v-for="(stage, i) in stages" :key="stage.label">
-        <article class="xlr-stage" :class="{ 'is-final': i === 2 }">
+        <article class="xlr-stage" :class="{ 'is-final': i === 2 }" :style="{ '--i': i }">
           <span>{{ stage.label }}</span>
           <b>{{ stage.palace.name }}</b>
           <em>{{ stage.palace.element }} · {{ stage.palace.deity }} · {{ stage.palace.direction }}</em>
@@ -38,10 +38,11 @@ function isStage(index: number): boolean {
 
     <div class="xlr-grid">
       <article
-        v-for="palace in payload.six_palaces"
+        v-for="(palace, i) in payload.six_palaces"
         :key="palace.index"
         class="xlr-cell"
         :class="{ 'is-final': isFinal(palace.index), 'is-stage': isStage(palace.index) }"
+        :style="{ '--i': i }"
       >
         <span class="xlr-index">0{{ palace.index + 1 }}</span>
         <b>{{ palace.name }}</b>

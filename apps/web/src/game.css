@@ -3862,3 +3862,210 @@
 .seal-btn:active::after {
   animation: ink-press 380ms ease-out;
 }
+
+/* ---------- 六术盘面落子层 ---------- */
+
+.board-panel,
+.reading-panel {
+  animation: board-frame-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.board-head .gua-block h2 {
+  animation: ink-rise 340ms 70ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.board-head .gua-change {
+  animation: ink-rise 340ms 130ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.board-meta {
+  animation: ink-rise 300ms 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dlr-cell,
+.qm-cell,
+.zw-cell,
+.xlr-cell {
+  animation: board-cell-in 340ms calc(var(--i, 0) * var(--step, 36ms)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dlr-cell {
+  --step: 30ms;
+}
+
+.qm-cell {
+  --step: 30ms;
+}
+
+.zw-cell {
+  --step: 26ms;
+}
+
+.xlr-cell {
+  --step: 42ms;
+}
+
+.dlr-center,
+.zw-center {
+  animation: ink-rise 380ms 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.qm-cell.is-center .qm-stars {
+  animation: stamp-in 360ms 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dlr-sheet,
+.qm-sheet,
+.zw-daxian,
+.xlr-foot,
+.dlr-foot,
+.zw-foot,
+.mh-foot {
+  animation: ink-rise 340ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dlr-sheet:nth-child(2),
+.qm-sheet:nth-child(2) {
+  animation-delay: 220ms;
+}
+
+.dlr-sheet li,
+.qm-sheet-body > span,
+.zw-daxian-track > span {
+  animation: ink-rise 280ms both;
+}
+
+.dlr-sheet li:nth-child(2),
+.qm-sheet-body > span:nth-child(2),
+.zw-daxian-track > span:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.dlr-sheet li:nth-child(3),
+.qm-sheet-body > span:nth-child(3),
+.zw-daxian-track > span:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.dlr-sheet li:nth-child(4),
+.qm-sheet-body > span:nth-child(4),
+.zw-daxian-track > span:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.zw-daxian-track > span:nth-child(n + 5) {
+  animation-delay: 200ms;
+}
+
+.xlr-stage {
+  animation: ink-rise 340ms calc(var(--i, 0) * 70ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.xlr-arrow {
+  animation: ink-rise 260ms 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mh-hex {
+  animation: ink-rise 340ms calc(var(--i, 0) * 70ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mh-line {
+  transform-origin: left center;
+  animation: board-line-grow 280ms calc(120ms + var(--line, 0) * 45ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mh-tiyong {
+  animation: paper-unroll 360ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.liuyao-row {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: board-row-in 320ms calc((var(--i, 1) - 1) * 42ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.liuyao-row rect:not(.badge),
+.liuyao-row line.ghost-line {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: board-line-draw 280ms calc(90ms + (var(--i, 1) - 1) * 42ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reading-head .seal {
+  animation: stamp-in 380ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reading-head h2 {
+  animation: ink-rise 320ms 50ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reading-ai-overview {
+  animation: ink-rise 360ms 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reading-block:nth-child(1) {
+  animation: ink-rise 340ms 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reading-block:nth-child(2) {
+  animation: ink-rise 340ms 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reading-disclaimer {
+  animation: ink-rise 300ms 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes board-frame-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes board-cell-in {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes board-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes board-line-grow {
+  from {
+    opacity: 0.2;
+    transform: scaleX(0.08);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes board-line-draw {
+  from {
+    opacity: 0.25;
+    transform: scaleX(0.02);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}

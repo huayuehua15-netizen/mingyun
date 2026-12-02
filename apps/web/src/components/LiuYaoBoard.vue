@@ -72,7 +72,12 @@ const fuShenAt = computed(() => {
     <text v-if="hasChange" class="col-title" :x="CHANGE_X + CHANGE_W / 2" y="36" text-anchor="middle">变卦</text>
     <line v-if="hasChange" x1="946" y1="56" x2="946" :y2="VB_H - 16" class="col-divider" />
 
-    <g v-for="row in rows" :key="row.position">
+    <g
+      v-for="row in rows"
+      :key="row.position"
+      class="liuyao-row"
+      :style="{ '--i': row.position }"
+    >
       <!-- 爻位 -->
       <text class="pos-num" :x="POS_X" :y="row.y + 5">{{ ['初', '二', '三', '四', '五', '上'][row.position - 1] }}</text>
 

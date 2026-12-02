@@ -31,11 +31,11 @@ const ring = computed(() =>
   <div class="dlr-board">
     <div class="dlr-ring">
       <article
-        v-for="cell in ring"
+        v-for="(cell, i) in ring"
         :key="cell.earth"
         class="dlr-cell"
         :class="{ 'has-sha': (cell.shen_sha || []).length }"
-        :style="{ gridRow: cell.row, gridColumn: cell.col }"
+        :style="{ gridRow: cell.row, gridColumn: cell.col, '--i': i }"
       >
         <span class="dlr-earth">{{ cell.earth }}</span>
         <b class="dlr-heaven">{{ cell.heaven }}</b>
