@@ -24,12 +24,28 @@ var fluffPhrases = []string{
 	"稳住心态",
 }
 
-// QualityIssues 返回空话命中的位置描述；空切片表示通过。
+// refusalPhrases 是“只拒答、不回答”的典型结尾。命中后让模型重写一次，
+// 要求先给方向、区间或条件；盘面没有直接给的细节可以按常理补充。
+var refusalPhrases = []string{
+	"盘面不足以判断",
+	"这张盘不足以判断",
+	"盘面不足以稳妥判断",
+	"无法判断",
+	"不能判断",
+	"盘面未提供",
+}
+
+// QualityIssues 返回空话或拒答命中的位置描述；空切片表示通过。
 func QualityIssues(text string) []string {
 	var issues []string
 	for _, phrase := range fluffPhrases {
 		if strings.Contains(text, phrase) {
 			issues = append(issues, "出现空话："+phrase)
+		}
+	}
+	for _, phrase := range refusalPhrases {
+		if strings.Contains(text, phrase) {
+			issues = append(issues, "出现拒答："+phrase)
 		}
 	}
 	return issues
@@ -43,7 +59,7 @@ func AppendQualityReminder(messages []Message, issues []string) []Message {
 	out = append(out, Message{
 		Role: "system",
 		Content: "上一版输出存在以下问题：" + strings.Join(issues, "；") +
-			"。请整篇重写：删掉这些空话，第一句直接回答所问并给出程度，应期落到具体窗口并写明取法（值日 / 冲 / 合 / 出空 / 宫位承接），其余仍按原来的格式与盘面事实约束。",
+			"。请整篇重写：删掉这些空话或拒答，第一句直接回答所问并给出程度；盘面不够具体时按「盘面判断 + 常理补充」作答，先给方向、区间或条件，不得只用「盘面不足 / 无法判断」收尾。应期落到具体窗口并写明取法（值日 / 冲 / 合 / 出空 / 宫位承接），其余仍按原来的格式与盘面事实约束。",
 	})
 	return out
 }

@@ -64,6 +64,9 @@ func TestBuildMessagesKeepsFactsAndEscapesQuestion(t *testing.T) {
 	if !strings.Contains(msgs[0].Content, "## 盘面要点") || !strings.Contains(msgs[0].Content, "## 建议") {
 		t.Fatal("system 提示词应包含四段标题")
 	}
+	if !strings.Contains(msgs[0].Content, "常理补充") {
+		t.Fatal("system 提示词应允许盘面之外的常理补充")
+	}
 	if !strings.Contains(msgs[1].Content, "本卦：泽火革") {
 		t.Fatal("user 消息应包含 facts")
 	}
@@ -94,6 +97,9 @@ func TestBuildFollowupMessagesUsesSameChartAndHistory(t *testing.T) {
 	}
 	if !strings.Contains(msgs[0].Content, "同一张盘内的追问") || strings.Contains(msgs[0].Content, "输出格式必须严格为以下四段") {
 		t.Fatal("追问 system 提示词不应要求四段格式")
+	}
+	if !strings.Contains(msgs[0].Content, "同一件事的不同侧面") || !strings.Contains(msgs[0].Content, "常理补充") {
+		t.Fatal("追问提示词应允许同一件事换角度继续回答，并允许常理补充")
 	}
 	if !strings.Contains(msgs[1].Content, "本卦：泽火革") || !strings.Contains(msgs[1].Content, "这次考试能否通过") {
 		t.Fatal("追问背景应包含同一张盘的事实与首轮问题")
