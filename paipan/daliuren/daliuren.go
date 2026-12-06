@@ -15,7 +15,7 @@ import (
 )
 
 // Version 大六壬引擎版本。
-const Version = "daliuren@0.1.0"
+const Version = "daliuren@0.1.1"
 
 // Input 起课输入。大六壬以时间起课，问题只参与后续解读。
 type Input struct {
@@ -98,6 +98,7 @@ func Cast(in Input, cal calendar.Context) (schema.Chart, error) {
 	school := map[string]string{
 		"sanchuan":        "jiuzongmen",
 		"shehai":          "count_ke",
+		"shehai_tie":      "meng_zhong_ji",
 		"fuyin_zhongmo":   "xing",
 		"fanyin_chuchuan": "yima",
 		"guiren":          "maoshen_daynight",
@@ -343,12 +344,16 @@ func selectKe(tian [12]calendar.Zhi, candidates []keCandidate, dayGan calendar.G
 	}
 
 	// 涉害：从所临地盘顺数回本家，计被地盘所克次数，取最深。
+	// 受克次数为主；只有次数相同才看孟仲季（孟浅、仲中、季深），
+	// 避免孟仲季的分值盖过真正的涉害深浅。
 	best := candidates[0]
-	bestScore := -1
-	for _, c := range candidates {
+	bestScore := sheHaiScore(tian, best.upper)
+	bestRank := sheHaiTieRank(best.upper)
+	for _, c := range candidates[1:] {
 		score := sheHaiScore(tian, c.upper)
-		if score > bestScore {
-			best, bestScore = c, score
+		rank := sheHaiTieRank(c.upper)
+		if score > bestScore || (score == bestScore && rank > bestRank) {
+			best, bestScore, bestRank = c, score, rank
 		}
 	}
 	return "涉害", "涉害课", best.upper
@@ -367,16 +372,19 @@ func sheHaiScore(tian [12]calendar.Zhi, upper calendar.Zhi) int {
 			break
 		}
 	}
-	// 孟仲季只作为同分时的次序：孟浅、仲中、季深。
-	switch home {
-	case int(calendar.ZhiYin), int(calendar.ZhiShen), int(calendar.ZhiSi), int(calendar.ZhiHai):
-		score += 0
-	case int(calendar.ZhiZi), int(calendar.ZhiWu), int(calendar.ZhiMao), int(calendar.ZhiYou):
-		score += 1
-	default:
-		score += 2
-	}
 	return score
+}
+
+// sheHaiTieRank 只用于受克次数相同的候选：孟浅、仲中、季深，取更深者。
+func sheHaiTieRank(z calendar.Zhi) int {
+	switch z {
+	case calendar.ZhiYin, calendar.ZhiShen, calendar.ZhiSi, calendar.ZhiHai:
+		return 0
+	case calendar.ZhiZi, calendar.ZhiWu, calendar.ZhiMao, calendar.ZhiYou:
+		return 1
+	default:
+		return 2
+	}
 }
 
 func yaoKe(sike []SiKe, dayGan calendar.Gan) (string, string, calendar.Zhi, bool) {

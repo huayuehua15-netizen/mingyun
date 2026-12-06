@@ -75,6 +75,35 @@ func TestCastSolarChart(t *testing.T) {
 	}
 }
 
+func TestHuoLingXingDirection(t *testing.T) {
+	cases := []struct {
+		name string
+		year calendar.Zhi
+		hour int
+		huo  calendar.Zhi
+		ling calendar.Zhi
+	}{
+		// 寅午戌年：火星丑起顺行，铃星卯起逆行。
+		{"午年子时", calendar.ZhiWu, 0, calendar.ZhiChou, calendar.ZhiMao},
+		{"午年巳时", calendar.ZhiWu, 5, calendar.ZhiWu, calendar.ZhiXu},
+		// 申子辰年：火星寅起顺行，铃星戌起逆行。
+		{"子年子时", calendar.ZhiZi, 0, calendar.ZhiYin, calendar.ZhiXu},
+		{"子年午时", calendar.ZhiZi, 6, calendar.ZhiShen, calendar.ZhiChen},
+		// 巳酉丑年：火星卯起顺行，铃星戌起逆行（戌→酉→申→未）。
+		{"丑年卯时", calendar.ZhiChou, 3, calendar.ZhiWu, calendar.ZhiWei},
+		// 亥卯未年：火星酉起顺行，铃星辰起逆行。
+		{"卯年亥时", calendar.ZhiMao, 11, calendar.ZhiShen, calendar.ZhiSi},
+	}
+	for _, tc := range cases {
+		if got := huoXing(tc.year, tc.hour); got != tc.huo {
+			t.Errorf("%s 火星 = %s，期望 %s", tc.name, got, tc.huo)
+		}
+		if got := lingXing(tc.year, tc.hour); got != tc.ling {
+			t.Errorf("%s 铃星 = %s，期望 %s", tc.name, got, tc.ling)
+		}
+	}
+}
+
 func TestZiweiPositionTable(t *testing.T) {
 	cases := []struct {
 		day, ju int

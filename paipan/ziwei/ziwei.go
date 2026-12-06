@@ -18,7 +18,7 @@ import (
 )
 
 // Version 紫微斗数引擎版本。
-const Version = "ziwei@0.1.0"
+const Version = "ziwei@0.1.1"
 
 // Input 生盘输入。BirthDate 为 YYYY-MM-DD，BirthTime 为 HH:MM 或 HH:MM:SS。
 type Input struct {
@@ -593,16 +593,17 @@ func huoXing(yearZhi calendar.Zhi, hour int) calendar.Zhi {
 func lingXing(yearZhi calendar.Zhi, hour int) calendar.Zhi {
 	base := 10
 	switch int(yearZhi) % 4 {
-	case 0: // 申子辰
+	case 0: // 申子辰：戌上起
 		base = 10
-	case 1: // 巳酉丑
+	case 1: // 巳酉丑：戌上起
 		base = 10
-	case 2: // 寅午戌
+	case 2: // 寅午戌：卯上起
 		base = 3
-	default: // 亥卯未
+	default: // 亥卯未：辰上起
 		base = 4
 	}
-	return calendar.Zhi(calendar.Mod(base+hour, 12))
+	// 铃星逆行：自起宫逆数至生时；火星才是顺行。
+	return calendar.Zhi(calendar.Mod(base-hour, 12))
 }
 
 func tianMa(yearZhi calendar.Zhi) calendar.Zhi {

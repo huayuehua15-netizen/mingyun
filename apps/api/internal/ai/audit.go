@@ -70,15 +70,20 @@ func auditMethodContent(text string, chart schema.Chart, requireSurname bool) []
 	case schema.MethodLiuYao:
 		return auditLiuYaoContent(text, chart, requireSurname)
 	case schema.MethodDaLiuRen:
-		return append(auditGenericContent(text, chart), auditDaLiuRenTerms(text, chart.Facts)...)
+		issues := append(auditGenericContent(text, chart), auditDaLiuRenTerms(text, chart.Facts)...)
+		return append(issues, auditDaLiuRenFactRoles(text, chart.Facts)...)
 	case schema.MethodZiWei:
-		return append(auditGenericContent(text, chart), auditZiWeiTerms(text, chart.Facts)...)
+		issues := append(auditGenericContent(text, chart), auditZiWeiTerms(text, chart.Facts)...)
+		return append(issues, auditZiWeiFactRoles(text, chart.Facts)...)
 	case schema.MethodXiaoLiuRen:
-		return append(auditGenericContent(text, chart), auditXiaoLiuRenTerms(text, chart.Facts)...)
+		issues := append(auditGenericContent(text, chart), auditXiaoLiuRenTerms(text, chart.Facts)...)
+		return append(issues, auditXiaoLiuRenFactRoles(text, chart.Facts)...)
 	case schema.MethodMeiHua:
-		return append(auditGenericContent(text, chart), auditMeiHuaTerms(text, chart.Facts)...)
+		issues := append(auditGenericContent(text, chart), auditMeiHuaTerms(text, chart.Facts)...)
+		return append(issues, auditMeiHuaFactRoles(text, chart.Facts)...)
 	case schema.MethodQiMen:
-		return append(auditGenericContent(text, chart), auditQiMenTerms(text, chart.Facts)...)
+		issues := append(auditGenericContent(text, chart), auditQiMenTerms(text, chart.Facts)...)
+		return append(issues, auditQiMenFactRoles(text, chart.Facts)...)
 	default:
 		return auditGenericContent(text, chart)
 	}
@@ -105,7 +110,10 @@ func auditGenericContent(text string, chart schema.Chart) []string {
 var daLiuRenGates = []string{"贼克", "比用", "涉害", "遥克", "昴星", "别责", "八专", "伏吟", "返吟"}
 
 func auditDaLiuRenTerms(text string, facts []schema.Fact) []string {
-	factsText := factsBlob(facts)
+	// 螣蛇/腾蛇是同一个天将的两种写法，先归一再去比对，避免因为字形差异
+	// 把合规输出拦下来。
+	factsText := normalizeTengSheText(factsBlob(facts))
+	text = normalizeTengSheText(text)
 	var issues []string
 	for _, gate := range daLiuRenGates {
 		if strings.Contains(text, gate) && !strings.Contains(factsText, gate) {
@@ -118,6 +126,10 @@ func auditDaLiuRenTerms(text string, facts []schema.Fact) []string {
 		}
 	}
 	return issues
+}
+
+func normalizeTengSheText(s string) string {
+	return strings.ReplaceAll(s, "腾蛇", "螣蛇")
 }
 
 var ziWeiStars = []string{
@@ -181,10 +193,11 @@ func auditMeiHuaTerms(text string, facts []schema.Fact) []string {
 
 var qiMenStars = []string{"天蓬", "天芮", "天冲", "天辅", "天禽", "天心", "天柱", "天任", "天英"}
 var qiMenDoors = []string{"休门", "生门", "伤门", "杜门", "景门", "死门", "惊门", "开门"}
-var qiMenGods = []string{"值符", "腾蛇", "太阴", "六合", "白虎", "玄武", "九地", "九天"}
+var qiMenGods = []string{"值符", "腾蛇", "螣蛇", "太阴", "六合", "白虎", "玄武", "九地", "九天"}
 
 func auditQiMenTerms(text string, facts []schema.Fact) []string {
-	factsText := factsBlob(facts)
+	factsText := normalizeTengSheText(factsBlob(facts))
+	text = normalizeTengSheText(text)
 	var issues []string
 	for _, term := range append(append(append([]string{}, qiMenStars...), qiMenDoors...), qiMenGods...) {
 		if strings.Contains(text, term) && !strings.Contains(factsText, term) {
@@ -246,6 +259,9 @@ func auditLiuYaoContent(text string, chart schema.Chart, requireSurname bool) []
 	checkUseShen(text, chart.Facts, add)
 	checkSurnameAnswer(text, chart.Facts, requireSurname, add)
 	checkShenSha(text, factsText, add)
+
+	// 关系型校验：爻位、旺衰、旬空、卦宫与用神落点必须与盘面一致。
+	issues = append(issues, auditLiuYaoFactRoles(text, chart.Facts)...)
 
 	return issues
 }

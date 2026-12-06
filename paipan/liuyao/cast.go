@@ -175,7 +175,7 @@ func Cast(in Input, cal calendar.Context) (schema.Chart, error) {
 			Zhi:      zhi.String(),
 			WuXing:   wu.String(),
 			LiuQin:   lq.String(),
-			Marks:    marksFor(zhi, monthZhi, dayZhi, kongA, kongB),
+			Marks:    marksFor(zhi, monthZhi, dayZhi, kongA, kongB, moving[pos-1]),
 			Shi:      pos == ben.ShiYao(),
 			Ying:     pos == ben.YingYao(),
 		}
@@ -271,15 +271,18 @@ func (in Input) lineKinds() ([6]LineKind, error) {
 	return out, nil
 }
 
-func marksFor(zhi, month, day, kongA, kongB calendar.Zhi) []string {
-	marks := make([]string, 0, 6)
+func marksFor(zhi, month, day, kongA, kongB calendar.Zhi, moving bool) []string {
+	marks := make([]string, 0, 8)
 	w, mw, dw := zhi.WuXing(), month.WuXing(), day.WuXing()
 
+	wangXiang := false
 	switch {
 	case w == mw:
 		marks = append(marks, "旺")
+		wangXiang = true
 	case mw.Generates(w):
 		marks = append(marks, "相")
+		wangXiang = true
 	case w.Generates(mw):
 		marks = append(marks, "休")
 	case w.Overcomes(mw):
@@ -296,7 +299,8 @@ func marksFor(zhi, month, day, kongA, kongB calendar.Zhi) []string {
 	case dw.Overcomes(w):
 		marks = append(marks, "日克")
 	}
-	if calendar.ZhiChong(day, zhi) {
+	chong := calendar.ZhiChong(day, zhi)
+	if chong {
 		marks = append(marks, "日冲")
 	}
 	if calendar.ZhiLiuHe(day, zhi) {
@@ -308,7 +312,32 @@ func marksFor(zhi, month, day, kongA, kongB calendar.Zhi) []string {
 	if zhi == kongA || zhi == kongB {
 		marks = append(marks, "旬空")
 	}
+	// 入墓：爻五行入日辰或月建之墓。土爻的墓库流派不一，本文档未定，
+	// 因此只标木火金水四行，避免把有争议的取法写成盘面事实。
+	if mu, ok := muKu(w); ok && (mu == month || mu == day) {
+		marks = append(marks, "入墓")
+	}
+	// 暗动：静爻被日辰冲且月建旺相（本文档 2.8 的默认口径）。
+	if !moving && chong && wangXiang {
+		marks = append(marks, "暗动")
+	}
 	return marks
+}
+
+// muKu 返回五行墓库：水墓辰、火墓戌、木墓未、金墓丑。土行未列。
+func muKu(w calendar.WuXing) (calendar.Zhi, bool) {
+	switch w {
+	case calendar.WuXingShui:
+		return calendar.ZhiChen, true
+	case calendar.WuXingHuo:
+		return calendar.ZhiXu, true
+	case calendar.WuXingMu:
+		return calendar.ZhiWei, true
+	case calendar.WuXingJin:
+		return calendar.ZhiChou, true
+	default:
+		return 0, false
+	}
 }
 
 func relationFor(original, changed calendar.WuXing) string {

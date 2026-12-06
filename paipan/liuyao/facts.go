@@ -87,6 +87,9 @@ func buildFacts(p Payload) []schema.Fact {
 			Anchor: "/payload/use_shen",
 			Weight: schema.WeightCore,
 		})
+		if fact, ok := useShenStateFact(p); ok {
+			facts = append(facts, fact)
+		}
 		if p.UseShen.Topic == TopicSurname {
 			if value := p.UseShen.SurnameFactValue(); value != "" {
 				facts = append(facts, schema.Fact{
@@ -144,6 +147,71 @@ func buildFacts(p Payload) []schema.Fact {
 // 服务端内存已丢失时重建完整事实清单。
 func BuildFacts(p Payload) []schema.Fact {
 	return buildFacts(p)
+}
+
+// useShenStateFact 把主用神所在爻的旺衰与状态单独列成一条事实。
+//
+// 模型最容易在这里出错：知道“用神是父母”，却把月建下的相、休、囚、死
+// 说反，或者把旬空、月破漏掉。事实里已有每爻的标记，但用神跨多爻时要先
+// 找到对应爻位再读，仍可能读错；这里直接把结果摘出来，模型只需引用。
+func useShenStateFact(p Payload) (schema.Fact, bool) {
+	if p.UseShen == nil || len(p.UseShen.Primary) == 0 {
+		return schema.Fact{}, false
+	}
+
+	parts := make([]string, 0, len(p.UseShen.Primary))
+	for _, name := range p.UseShen.Primary {
+		found := false
+		for _, c := range p.UseShen.Candidates {
+			if c.Name != name {
+				continue
+			}
+			for _, pos := range c.Positions {
+				line := findLine(p.Lines, pos)
+				if line == nil {
+					continue
+				}
+				found = true
+				state := "无旺衰标记"
+				if len(line.Marks) > 0 {
+					state = strings.Join(line.Marks, "、")
+				}
+				if line.Moving {
+					state += "、动"
+					if line.Change != nil {
+						state += "化" + line.Change.Gan + line.Change.Zhi + line.Change.WuXing + "·" + line.Change.LiuQin
+						if line.Change.Relation != "" {
+							state += "（" + line.Change.Relation + "）"
+						}
+					}
+				}
+				label := name
+				if name == "世爻" || name == "应爻" {
+					label += "（" + line.LiuQin + "）"
+				}
+				parts = append(parts, fmt.Sprintf("%s在%s（%s%s%s）：%s",
+					label, yaoLabel(pos), line.Gan, line.Zhi, line.WuXing, state))
+			}
+			for _, pos := range c.FuPositions {
+				found = true
+				parts = append(parts, fmt.Sprintf("%s伏于%s下，伏神未出，不能按明现论旺衰", name, yaoLabel(pos)))
+			}
+		}
+		if !found {
+			parts = append(parts, name+"不上卦")
+		}
+	}
+	if len(parts) == 0 {
+		return schema.Fact{}, false
+	}
+
+	return schema.Fact{
+		Key:    "liuyao.use_shen_state",
+		Label:  "用神旺衰",
+		Value:  "判定口径：旺相休囚死按月建，日生/日扶/日克/日冲/日合按日辰，旬空与月破照录。" + strings.Join(parts, "；"),
+		Anchor: "/payload/use_shen",
+		Weight: schema.WeightCore,
+	}, true
 }
 
 func findLine(lines []LinePayload, pos int) *LinePayload {

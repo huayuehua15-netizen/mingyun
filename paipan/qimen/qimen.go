@@ -519,19 +519,23 @@ func BuildFacts(p Payload) []schema.Fact {
 		},
 	}
 	for _, palace := range p.Palaces {
-		value := fmt.Sprintf("天盘%s / 地盘%s · %s · %s", palace.HeavenGan, palace.EarthGan, palace.Star, palace.Door)
+		parts := []string{fmt.Sprintf("天盘%s / 地盘%s", palace.HeavenGan, palace.EarthGan), palace.Star}
+		if palace.Door != "" {
+			parts = append(parts, palace.Door)
+		}
 		if palace.God != "" {
-			value += " · " + palace.God
+			parts = append(parts, palace.God)
 		}
 		if palace.MenPo {
-			value += " · 门迫"
+			parts = append(parts, "门迫")
 		}
 		if palace.Kong {
-			value += " · 空"
+			parts = append(parts, "空")
 		}
 		if palace.Horse {
-			value += " · 马"
+			parts = append(parts, "马")
 		}
+		value := strings.Join(parts, " · ")
 		facts = append(facts, schema.Fact{
 			Key:    fmt.Sprintf("qimen.palace.%d", palace.Index),
 			Label:  palace.Name,

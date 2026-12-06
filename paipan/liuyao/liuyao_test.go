@@ -299,6 +299,104 @@ func TestCastPureQian(t *testing.T) {
 	}
 }
 
+func TestUseShenStateFact(t *testing.T) {
+	cal := testCal(t)
+	chart, err := Cast(Input{
+		Mode:     ModeManual,
+		Lines:    []LineKind{YoungYang, YoungYang, YoungYang, YoungYang, YoungYang, YoungYang},
+		Question: "这次考试能否通过",
+	}, cal)
+	if err != nil {
+		t.Fatalf("排盘失败: %v", err)
+	}
+
+	var value string
+	for _, f := range chart.Facts {
+		if f.Label == "用神旺衰" {
+			value = f.Value
+			break
+		}
+	}
+	if value == "" {
+		t.Fatal("缺少用神旺衰事实")
+	}
+	if !strings.Contains(value, "父母在") {
+		t.Fatalf("用神旺衰应写出父母所在爻: %s", value)
+	}
+	if !strings.Contains(value, "旬空") || !strings.Contains(value, "日合") {
+		t.Fatalf("用神旺衰应带上旬空与日合等状态: %s", value)
+	}
+}
+
+func TestMarksAnDongAndRuMu(t *testing.T) {
+	// 天风姤：初丑、二亥、三酉、四午、五申、六戌。三爻酉金便于验证。
+	baseLines := []LineKind{YoungYin, YoungYang, YoungYang, YoungYang, YoungYang, YoungYang}
+	movingLines := []LineKind{YoungYin, YoungYang, OldYang, YoungYang, YoungYang, YoungYang}
+
+	cases := []struct {
+		name   string
+		lines  []LineKind
+		month  calendar.GanZhi
+		day    calendar.GanZhi
+		mark   string
+		absent bool
+	}{
+		{
+			name:  "静爻日冲月旺为暗动",
+			lines: baseLines,
+			month: calendar.MustGanZhi(calendar.GanYi, calendar.ZhiYou),
+			day:   calendar.MustGanZhi(calendar.GanDing, calendar.ZhiMao),
+			mark:  "暗动",
+		},
+		{
+			name:  "酉金遇丑为入墓",
+			lines: baseLines,
+			month: calendar.MustGanZhi(calendar.GanYi, calendar.ZhiYou),
+			day:   calendar.MustGanZhi(calendar.GanYi, calendar.ZhiChou),
+			mark:  "入墓",
+		},
+		{
+			name:   "动爻日冲不算暗动",
+			lines:  movingLines,
+			month:  calendar.MustGanZhi(calendar.GanYi, calendar.ZhiYou),
+			day:    calendar.MustGanZhi(calendar.GanDing, calendar.ZhiMao),
+			mark:   "暗动",
+			absent: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cal := calendar.Context{
+				Month:   tc.month,
+				Day:     tc.day,
+				XunKong: [2]calendar.Zhi{calendar.ZhiXu, calendar.ZhiHai},
+			}
+			chart, err := Cast(Input{Mode: ModeManual, Lines: tc.lines}, cal)
+			if err != nil {
+				t.Fatalf("排盘失败: %v", err)
+			}
+			p := chart.Payload.(Payload)
+			var third LinePayload
+			for _, line := range p.Lines {
+				if line.Position == 3 {
+					third = line
+					break
+				}
+			}
+			got := strings.Join(third.Marks, "、")
+			if tc.absent {
+				if strings.Contains(got, tc.mark) {
+					t.Fatalf("三爻不应出现 %s，实为 %s", tc.mark, got)
+				}
+				return
+			}
+			if !strings.Contains(got, tc.mark) {
+				t.Fatalf("三爻应出现 %s，实为 %s", tc.mark, got)
+			}
+		})
+	}
+}
+
 func TestCastMovingToGou(t *testing.T) {
 	cal := testCal(t)
 	chart, err := Cast(Input{

@@ -17,8 +17,8 @@ func buildFacts(p Payload) []schema.Fact {
 	facts := []schema.Fact{
 		{Key: "ziwei.year", Label: "生年", Value: p.YearGanZhi, Weight: schema.WeightCore},
 		{Key: "ziwei.lunar", Label: "农历生日", Value: p.LunarDate, Weight: schema.WeightCore},
-		{Key: "ziwei.ming_gong", Label: "命宫", Value: palaceFact(p, p.MingGong), Weight: schema.WeightCore},
-		{Key: "ziwei.shen_gong", Label: "身宫", Value: palaceFact(p, p.ShenGong), Weight: schema.WeightCore},
+		{Key: "ziwei.ming_gong", Label: "命宫", Value: palaceFact(p, p.MingGong, "命宫"), Weight: schema.WeightCore},
+		{Key: "ziwei.shen_gong", Label: "身宫", Value: palaceFact(p, p.ShenGong, "身宫"), Weight: schema.WeightCore},
 		{Key: "ziwei.wu_xing_ju", Label: "五行局", Value: p.WuXingJu, Weight: schema.WeightCore},
 		{Key: "ziwei.ziwei_pos", Label: "紫微位置", Value: p.ZiWeiPos.String() + "宫", Weight: schema.WeightCore},
 		{Key: "ziwei.tianfu_pos", Label: "天府位置", Value: p.TianFuPos.String() + "宫", Weight: schema.WeightCore},
@@ -28,7 +28,9 @@ func buildFacts(p Payload) []schema.Fact {
 	}
 
 	for i, palace := range p.Palaces {
-		value := fmt.Sprintf("%s · 主星 %s · 辅星 %s", palace.StemBranch, starText(palace.MajorStars), starText(palace.MinorStars))
+		// 宫位地支显式写出，避免模型把“丙子”这类干支读成别的宫位。
+		value := fmt.Sprintf("%s宫 · %s · 主星 %s · 辅星 %s",
+			palace.Branch, palace.StemBranch, starText(palace.MajorStars), starText(palace.MinorStars))
 		if palace.IsShen {
 			value += " · 身宫"
 		}
@@ -37,7 +39,7 @@ func buildFacts(p Payload) []schema.Fact {
 		}
 		facts = append(facts, schema.Fact{
 			Key:    fmt.Sprintf("ziwei.palace.%d", i),
-			Label:  palace.Name + "宫",
+			Label:  palaceLabel(palace.Name),
 			Value:  value,
 			Weight: schema.WeightNormal,
 			Anchor: fmt.Sprintf("/payload/palaces/%d", i),
@@ -47,17 +49,32 @@ func buildFacts(p Payload) []schema.Fact {
 	return facts
 }
 
-func palaceFact(p Payload, branch calendar.Zhi) string {
+// palaceLabel 统一宫位标签：命宫已经是“宫”字结尾，不再重复加“宫”。
+func palaceLabel(name string) string {
+	if strings.HasSuffix(name, "宫") {
+		return name
+	}
+	return name + "宫"
+}
+
+func palaceFact(p Payload, branch calendar.Zhi, role string) string {
 	for _, palace := range p.Palaces {
 		if palace.Branch == branch {
-			value := palace.Name + " · " + palace.StemBranch
+			extra := ""
+			if palace.Name != role {
+				extra = "，" + palace.Name
+			}
+			value := fmt.Sprintf("%s在%s宫（%s%s）", role, branch, palace.StemBranch, extra)
 			if len(palace.MajorStars) > 0 {
-				value += " · " + starText(palace.MajorStars)
+				value += " · 主星 " + starText(palace.MajorStars)
+			}
+			if len(palace.MinorStars) > 0 {
+				value += " · 辅星 " + starText(palace.MinorStars)
 			}
 			return value
 		}
 	}
-	return branch.String()
+	return branch.String() + "宫"
 }
 
 func starText(stars []Star) string {
