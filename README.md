@@ -16,8 +16,8 @@
 |---|---|
 | `paipan/calendar` 历法层（干支、节气、月将、旬空、真太阳时、子初换日） | ✅ |
 | `paipan/liuyao` 六爻（八宫、纳甲、六亲、六神、世应、伏神、旺衰、动变、通用取用神） | ✅ v0.2.0 |
-| `paipan/daliuren` 大六壬（天地盘、四课、三传九宗门、十二天将、六亲、神煞、课体） | ✅ v0.1.0 |
-| `paipan/ziwei` 紫微斗数（命身宫、五行局、十四主星、常用辅星、生年四化、十二宫、大限） | ✅ v0.1.0 |
+| `paipan/daliuren` 大六壬（天地盘、四课、三传九宗门、十二天将、六亲、神煞、课体） | ✅ v0.1.1 |
+| `paipan/ziwei` 紫微斗数（命身宫、五行局、十四主星、常用辅星、生年四化、十二宫、大限） | ✅ v0.1.1 |
 | `paipan/xiaoliuren` 小六壬（月日时起课、六宫属性、落宫与近事窗口） | ✅ v0.1.0 |
 | `paipan/meihua` 梅花易数（时间卦 / 报数卦、本互变、动爻、体用生克） | ✅ v0.1.0 |
 | `paipan/qimen` 奇门遁甲（节气定局、符头定元、地盘三奇六仪、值符值使、九星八门八神） | ✅ v0.1.0 |
@@ -25,12 +25,15 @@
 | HTTP API：六术排盘、盘面详情、列表、历法、能力清单、SSE 解读与同盘追问 | ✅ |
 | 模型中心：10 家预置服务商 + 自定义 OpenAI 兼容接口、连接测试、热切换、Key 脱敏 | ✅ |
 | `apps/web` 游戏化五场景（山门 / 案上起盘 / 卦历 / 六术 / 模型）、六卷行卷、六套盘面、自动留档、完整盘面与解读详情、同盘追问、SSE 解读 | ✅ |
-| 盘面与模型配置文件持久化（`data/charts.json`、`data/ai-settings.json`，Docker 命名卷 `mingyun-data`） | ✅ |
+| 盘面与模型配置文件持久化（`data/mingyun.db`、`data/ai-settings.json`，Docker 命名卷 `mingyun-data`） | ✅ |
 | AI 解读（OpenAI 兼容 SSE、按术数分流的提示词与校验、同一张盘内追问、离线兜底） | ✅ |
+| 解读缓存（同一盘面 + 同一问题 + 同一模型直接回放，不调用模型）与按天额度（可选） | ✅ |
 | Docker Compose（API + Nginx 静态站） | ✅ |
-| PostgreSQL / Redis 持久化、账号与额度 | ⏳ |
+| PostgreSQL / Redis 持久化、账号与多租户 | ⏳ |
 
-> 单机版的盘面与模型配置已经落盘，API 重启不会丢；但 `charts.json` 仍是整文件重写，几千条以上应换 SQLite/Postgres。多副本部署需要共享 `mingyun-data` 卷。
+> 盘面落 SQLite（`data/mingyun.db`，WAL 模式，单文件内置，不需要额外容器）。首次启动会自动把同目录下旧的 `data/charts.json` 幂等并入，旧文件原样保留可回滚；需要退回文件存储时设 `MINGYUN_STORE=file`。多副本部署仍需共享 `mingyun-data` 卷。
+
+> 对话记录、解读缓存与按天用量都在同一个 `mingyun.db` 里。额度默认**不限额**，只有配了 `MINGYUN_DAILY_INTERPRET` / `MINGYUN_DAILY_FOLLOWUP` 才生效；退回 `MINGYUN_STORE=file` 时三张表自动降级为「不记录、不缓存、不限额」，解读照常可用。
 
 **已知边界**：大六壬三传的涉害深浅、伏吟中末传、返吟无克取驿马、别责 / 八专采用通行简化取法，`school` 会记录流派开关；九宗门“每门 ≥15 例”的人工核对集尚未补齐。紫微已实现十四主星、常用辅星、生年四化和大限，流年与部分辅星表尚未展开；与专业软件 ≥200 例的逐字段对齐也仍在补测。小六壬只做月日时起课，小吉取木 / 六合存在流派差异，`school` 已记录；梅花采用通行 8×8 卦名表，体用以“动爻所在卦为用”，报数固定两组或三组；奇门采用拆补法、符头定元、天禽寄坤、九星顺时针、八门顺时针布、八神阳顺阴逆，不含超神接气置闰、十干克应、格局与用神体系。六术都能稳定出盘并完成四段解读，但不要把当前版本当作专业排盘软件的完全替代。
 
@@ -74,7 +77,7 @@
 <img src="docs/preview/six-methods-archive.png" width="760" alt="六术卦历列表">
 <img src="docs/preview/archive-motion.gif" width="520" alt="卦历纸页展开与错峰入场">
 
-同盘追问：首轮四段完成后，在盘面下方沿同一张盘继续问，不重新起盘。追问沿用原盘 facts 与已发生对话，仍做盘面事实硬校验；最多 6 轮，换问题会提示另起一卦/课/盘。追问记录写入同一条卦历：
+同盘追问：首轮四段完成后，在盘面下方沿同一张盘继续问，不重新起盘。追问沿用原盘 facts 与已发生对话，仍做盘面事实硬校验；最多 6 轮；同一事项换角度、补背景、重复追问都继续答，只有换对象或换另一件事才提示另起一盘。追问记录写入同一条卦历：
 
 <img src="docs/preview/followup.png" width="760" alt="同盘追问">
 <img src="docs/preview/followup-history.png" width="760" alt="卦历中的追问记录">
@@ -142,7 +145,7 @@ docker compose up --build
 需要 Go 1.25+、Node 22+。
 
 ```
-# 终端 1：API（默认把 charts.json / ai-settings.json 写到 ./data）
+# 终端 1：API（默认把 mingyun.db / ai-settings.json 写到 ./data）
 cd apps/api
 go run ./cmd/mingyun serve -addr :8080
 
@@ -157,6 +160,90 @@ Vite 默认把 `/api` 代理到 `http://localhost:8080`；需要换目标时：
 ```
 VITE_API_TARGET=http://localhost:18080 npm run dev
 ```
+
+### 打包 APP（Capacitor 套壳）
+
+网页端默认全部请求同源路径 `/api/v1/...`，由 Nginx 反代到 API，不需要配置。
+APP 里的页面来源固定是 `https://localhost`（`capacitor.config.ts` 的 `server.androidScheme: 'https'`），
+没有同源反代，所以后端地址有两个来源，**装好之后在设置页填的优先**：
+
+1. 设置页「接山门 · 后端地址」——存在手机本地，换后端不用重新出包，推荐；
+2. 构建期 `VITE_API_BASE`——适合已经确定域名的正式包。
+
+```
+cd apps/web
+npm run build              # 不设 VITE_API_BASE 也行，装好后在设置页填
+npx cap sync android
+```
+
+后端要放行 APP 的来源，否则浏览器层的 CORS 检查会拦掉请求：
+
+```
+MINGYUN_CORS_ORIGINS=https://localhost
+```
+
+不设 `MINGYUN_CORS_ORIGINS` 时 API 不写任何 CORS 头，网页端行为与以前完全一致。
+
+#### Android（已验证出包）
+
+环境：JDK 21（需要 `jlink`，JetBrains Runtime 缺这个会导致 `JdkImageTransform` 失败）、
+Android SDK Platform 35 + Build-Tools 35.0.0、Gradle 8.11.1、AGP 8.7.3。
+
+```
+cd apps/web
+npm run build
+npx cap sync android
+
+cd android
+# 签名信息走环境变量，密钥文件不进仓库
+export MINGYUN_KEYSTORE=~/.mingyun-keys/mingyun-release.jks
+export MINGYUN_KEYSTORE_PASSWORD=...
+export MINGYUN_KEY_ALIAS=mingyun
+export MINGYUN_KEY_PASSWORD=...
+./gradlew assembleRelease   # → app/build/outputs/apk/release/app-release.apk
+```
+
+没配 `MINGYUN_KEYSTORE` 时 `assembleRelease` 会产出未签名包，`assembleDebug` 用调试签名。
+国内网络把 `repo.maven.apache.org` / `dl.google.com` 换成阿里云镜像
+（`maven.aliyun.com/repository/{google,public,gradle-plugin}`），Gradle 分发包走
+`mirrors.cloud.tencent.com/gradle/`。
+
+##### 发布密钥（务必备份）
+
+正式包用的密钥放在仓库之外，**不要提交、不要丢**——同一个 `applicationId` 的升级包
+必须用同一把密钥签名，否则用户无法覆盖安装，应用商店也会拒收。
+
+密钥路径、别名与口令**只放在仓库外的密码管理器里，不要写进 README、脚本或提交记录**。
+下面的路径与变量名只是示例，口令请用自己的：
+
+```
+%USERPROFILE%\.mingyun-keys\mingyun-release.jks   # PKCS12
+alias: <你的别名>
+storepass/keypass: <你的口令>
+SHA-256: <用 keytool -list -v 查看并另行备份>
+```
+
+出包时这样指向它（PowerShell）：
+
+```powershell
+$env:MINGYUN_KEYSTORE="$env:USERPROFILE\.mingyun-keys\mingyun-release.jks"
+$env:MINGYUN_KEYSTORE_PASSWORD="<你的口令>"
+$env:MINGYUN_KEY_ALIAS="<你的别名>"
+$env:MINGYUN_KEY_PASSWORD="<你的口令>"
+cd apps/web/android; .\gradlew.bat assembleRelease
+```
+
+`release/` 下的成品包是 zipalign 后由 `apksigner` 签名的；若在没有 Gradle 环境时想重签
+一个已有 APK，先剥掉旧的 `META-INF/*.{RSA,SF,MF}`，再 `zipalign -p -f 4` + `apksigner sign`。
+
+首次上架前把上面这三项换成你自己生成的新密钥（`keytool -genkeypair -keystore ... -alias ... -validity 10950`），
+并把它备份到仓库之外的安全位置。
+
+#### iOS
+
+`npx cap add ios` 需要 macOS + Xcode。iOS 的 WKWebView 会缓冲 `fetch()` 的响应体，
+所以 `apps/web/src/api.ts` 在 iOS 原生环境下自动改用 `XMLHttpRequest` 的 `onprogress`
+读流式解读，网页端与 Android 仍走 `fetch`。
 
 ### 只跑 API / 命令行
 
@@ -284,7 +371,7 @@ curl -s -X POST localhost:8080/api/v1/settings/ai/test \
 curl -s -X DELETE localhost:8080/api/v1/settings/ai
 ```
 
-> 公开部署且配置了付费 Key 时，请给设置接口加 HTTPS、反代鉴权与限流；当前 API 没有账号体系。如果不想让网页改配置，设 `MINGYUN_MODEL_SETTINGS=off`。Key 目前明文存服务端文件，依赖 `0600` 与不回显，尚未做 AES 加密。
+> 公开部署且配置了付费 Key 时，请给设置接口加 HTTPS、反代鉴权与限流；当前 API 没有账号体系。如果不想让网页改配置，设 `MINGYUN_MODEL_SETTINGS=off`。网页保存的 Key 以 AES-256-GCM 密文落盘，页面只回显末四位；但加密密钥与 `data/ai-settings.key` 本身仍在同一台机器上，拿到数据目录的人仍可能解密，生产环境请配合磁盘权限与备份加密。
 
 ## 解读是怎么做的
 
@@ -293,12 +380,12 @@ curl -s -X DELETE localhost:8080/api/v1/settings/ai
 
 ![通用取用神事实](docs/preview/yongshen-facts.png)
 
-3. 提示词按术数分流。`SystemPromptFor(method)` 给六术各自独立的角色、断法框架和输出约束，避免六术共用一套六爻话术而串味；`FactsText` 在末尾写明“未列出的内容一律视为盘面未提供”。四段固定为：`盘面要点 / 断语 / 应期与走向 / 建议`。
+3. 提示词按术数分流。`SystemPromptFor(method)` 给六术各自独立的角色、断法框架和输出约束，避免六术共用一套六爻话术而串味；`FactsText` 在末尾写明“未列出的内容一律视为盘面未提供，不得补成盘面事实”。四段固定为：`盘面要点 / 断语 / 应期与走向 / 建议`。六术之后再追加共用的 `answerPolicy`：盘面判断必须带专名，盘面没有直接给的细节可以用「按常理」「从现实条件看」补充，但必须标明；用户问具体奖项、分数或名次时给区间、把握和条件，不能只回“盘面不足”。
 4. `POST /api/v1/charts/{id}/interpret` 用 SSE 返回 `meta / delta / usage / done / error`；前端用 `fetch` + `ReadableStream` 解析，逐字渲染。紫微允许不填问题，服务端会补默认的“看整体格局”问题；大六壬、小六壬、奇门要求先写明所问之事。
 5. 在线模型先完整生成，再由审计做盘面事实校验。六爻走原有卦名、爻位、六亲、六神、世应、动爻与用神校验；大六壬检查课体、三传与天将是否越界；紫微按“已知星曜 × 四化”确定性扫描；小六壬校验六宫名称；梅花用 64 卦名与八卦校验，防止说出本卦、互卦、变卦之外的卦；奇门校验九星、八门、八神、阴阳遁、三元、马星、空亡与门迫。六术共用绝对化措辞拦截；任一项不过先带着具体越界项重写一次，仍不过才整段拦截，不把编造内容流到浏览器。输出上限地板：六爻 4200 token，紫微 4800，大六壬 4000，奇门 4600，梅花 4000，小六壬 3200；仍受 8192 总上限约束。
 6. 没有模型时，同一路由返回分术数的离线摘要：六爻按卦面、大六壬按课体三传、紫微按命身与十二宫、小六壬按三宫落点、梅花按本互变与体用、奇门按局数与九宫值符值使，四段结构保留，但明确不判吉凶、不推应期。
-7. 追问走 `POST /api/v1/charts/{id}/messages`：不吃首轮四段格式，提示词改为“同一张盘内的追问”，仍注入完整 facts、首轮问题与最近对话；`AuditFollowup` 继续按原术数拦截编造内容。最多 6 轮；若换了问题或对象，提示另起一卦/课/盘。
-8. 前端把追问写入 `ArchiveEntry.followups`，刷新后仍在卦历详情里；服务端盘面已落 `data/charts.json`，重启后通常仍可直接追问；若盘面确实不存在，前端请求会带本地 `chart` 快照，服务端按 `chart.method` 从 payload 重建对应 facts 后再回答，六术均已覆盖。
+7. 追问走 `POST /api/v1/charts/{id}/messages`：不吃首轮四段格式，提示词改为“同一张盘内的追问”，仍注入完整 facts、首轮问题与最近对话；`AuditFollowup` 继续按原术数拦截编造内容。最多 6 轮；同一事项换角度、补背景、重复追问都继续答，只有换对象或换另一件事才提示另起一卦/课/盘。
+8. 前端把追问写入 `ArchiveEntry.followups`，刷新后仍在卦历详情里；服务端盘面与对话记录已落 `data/mingyun.db`，重启后通常仍可直接追问；若盘面确实不存在，前端请求会带本地 `chart` 快照，服务端按 `chart.method` 从 payload 重建对应 facts 后再回答，六术均已覆盖。
 
 ```
 curl -N -X POST "localhost:8080/api/v1/charts/{chart_id}/interpret" \
@@ -328,6 +415,7 @@ curl -N -X POST "localhost:8080/api/v1/charts/{chart_id}/interpret" \
 | POST | `/api/v1/settings/ai/test` | 30 秒超时连接测试，返回延迟与预览 |
 | POST | `/api/v1/charts/{id}/interpret` | SSE 首轮解读；紫微可不传问题，大六壬必须有问题 |
 | POST | `/api/v1/charts/{id}/messages` | SSE 同盘追问：`message` + 最近 `history`；服务端内存无此盘时可带本地 `chart` 快照重建 facts |
+| GET | `/api/v1/charts/{id}/messages` | 该盘在服务端保存的对话记录（首轮解读 + 追问），供换设备后还原 |
 
 排一张六爻盘：
 
@@ -382,7 +470,7 @@ curl -s -X POST localhost:8080/api/v1/charts/qimen/cast \
 | `paipan/schema/` | Chart / Fact / Method 契约 |
 | `apps/api/` | Go 服务：HTTP、熵源、AI、文件存储 |
 | `apps/api/internal/ai/` | OpenAI 兼容客户端、服务商预置、模型配置存储、提示词、离线摘要 |
-| `apps/api/internal/store/` | 内存 + `charts.json` 文件存储 |
+| `apps/api/internal/store/` | 盘面存储：SQLite（默认）+ 文件 `charts.json`（回退/迁移来源）+ 内存 |
 | `apps/web/` | Vue 3 前端、Nginx 镜像 |
 | `docs/` | 产品、架构、算法、API、AI、前端、部署、合规、路线图、模型中心 |
 
@@ -400,7 +488,7 @@ curl -s -X POST localhost:8080/api/v1/charts/qimen/cast \
 ## 路线图
 
 - M1：六爻排盘、API、前端、Docker、AI 解读（已完成）
-- M2：六爻全链路、模型中心与文件持久化（已完成）；Postgres、账号与额度、分享页
+- M2：六爻全链路、模型中心、SQLite 持久化、解读缓存与按天额度（已完成）；Postgres、账号体系、分享页
 - M3：大六壬（基础链路已提前落地，九宗门核对集与流派开关 UI 待补）
 - M4：紫微斗数（基础链路已提前落地，辅星/流年与 ≥200 例对齐待补）
 - M4.5：小六壬、梅花、奇门（基础链路已提前落地；奇门格局、十干克应与用神体系待补）
