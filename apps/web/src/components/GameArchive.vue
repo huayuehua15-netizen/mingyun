@@ -510,6 +510,28 @@ function requestClear() {
           </div>
         </div>
       </div>
+      <div class="archive-empty-mark" aria-hidden="true">
+        <span>卷未成</span>
+        <span>事未问</span>
+      </div>
+    </div>
+
+    <div v-if="!entries.length" class="archive-empty-notes">
+      <div>
+        <span>一</span>
+        <b>问进退</b>
+        <p>这件事，此刻该进还是该退？</p>
+      </div>
+      <div>
+        <span>二</span>
+        <b>问成败</b>
+        <p>这桩合作、这次考试，能否成？</p>
+      </div>
+      <div>
+        <span>三</span>
+        <b>问应期</b>
+        <p>若成，大约落在什么时候？</p>
+      </div>
     </div>
 
     <input

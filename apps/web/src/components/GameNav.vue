@@ -9,12 +9,15 @@ const items: { key: ViewName; glyph: string; label: string; hint: string }[] = [
   { key: 'settings', glyph: '机', label: '模型', hint: '模型接入与运行状态' }
 ]
 
-defineProps<{ current: ViewName; archiveCount: number }>()
+withDefaults(
+  defineProps<{ current: ViewName; archiveCount: number; variant?: 'top' | 'bottom' }>(),
+  { variant: 'bottom' }
+)
 defineEmits<{ (e: 'navigate', view: ViewName): void }>()
 </script>
 
 <template>
-  <nav class="game-nav" aria-label="主导航">
+  <nav class="game-nav" :class="`game-nav--${variant}`" aria-label="主导航">
     <button
       v-for="item in items"
       :key="item.key"

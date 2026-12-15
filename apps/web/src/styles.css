@@ -31,8 +31,61 @@ body {
   letter-spacing: 0.02em;
 }
 
+/*
+ * 原生壳（Android / iOS）里页面会铺到状态栏与手势条下面，需要按安全区内缩。
+ * Capacitor 默认给 <html> 加上 `capacitor-android` / `capacitor-ios` 类，
+ * 网页端不会有这几个类名，因此桌面浏览器的排版不受任何影响。
+ */
+.capacitor-android body,
+.capacitor-ios body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* 输入框获得焦点时 iOS 会自动放大页面，16px 以上可以避免。 */
+.capacitor-ios input,
+.capacitor-ios textarea,
+.capacitor-ios select {
+  font-size: 16px;
+}
+
+/* 原生壳里禁用长按选中与系统菜单，避免和长按起卦冲突。 */
+.capacitor-android,
+.capacitor-ios {
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.capacitor-android input,
+.capacitor-android textarea,
+.capacitor-ios input,
+.capacitor-ios textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 ::selection {
   background: rgba(158, 51, 39, 0.16);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c9bda9;
+  border: 2px solid var(--paper);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--rattan);
 }
 
 h1,
@@ -346,6 +399,13 @@ select:focus {
   line-height: 1.7;
 }
 
+.method-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
 .method-fields {
   display: flex;
   align-items: end;
@@ -361,6 +421,7 @@ select:focus {
 
 .method-fields label {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
@@ -427,6 +488,18 @@ select:focus {
   margin-left: 8px;
   color: var(--line);
   letter-spacing: 0.18em;
+}
+
+.ask label .question-count {
+  float: right;
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--grey);
+}
+
+.ask label .question-count.is-near {
+  color: var(--cinnabar);
 }
 
 .ask input,
@@ -838,6 +911,15 @@ select:focus {
   font-style: normal;
   font-size: 10px;
   color: var(--line);
+}
+
+.cast-cell.is-next {
+  background: rgba(158, 51, 39, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(158, 51, 39, 0.22);
+}
+
+.cast-cell.is-next .cell-foot {
+  color: var(--cinnabar);
 }
 
 .cast-cell.is-next .cell-head span {
@@ -1394,6 +1476,8 @@ select:focus {
 }
 
 .reading-block {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -1411,6 +1495,37 @@ select:focus {
   font-size: 12px;
   line-height: 2;
   color: var(--grey);
+}
+
+/* 离线摘要只给事实，断语栏会短一截；底部补一条接模型的入口，把空白收住。 */
+.reading-offline {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: auto;
+  padding-top: 15px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  line-height: 1.9;
+  color: var(--grey);
+}
+
+.reading-offline button {
+  padding: 0 0 1px;
+  border: 0;
+  border-bottom: 1px solid var(--cinnabar);
+  background: transparent;
+  color: var(--cinnabar);
+  font-family: inherit;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.reading-offline button:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
 }
 
 .blank-field {
@@ -1866,6 +1981,8 @@ select:focus {
 @media (max-width: 640px) {
   .method-tabs {
     overflow-x: auto;
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
   }
 
   .method-tab {

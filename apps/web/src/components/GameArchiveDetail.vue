@@ -272,7 +272,8 @@ const canFollowup = computed(
     <div v-if="liuyao" class="archive-lines">
       <header class="archive-lines-head">
         <h3>六爻盘</h3>
-        <em>自上而下 · 变爻单列</em>
+        <em class="archive-lines-note">自上而下 · 变爻单列</em>
+        <em class="archive-lines-scroll">左右滑动看变爻</em>
       </header>
       <div class="archive-line-table">
         <div class="archive-line-head">

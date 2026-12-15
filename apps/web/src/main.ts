@@ -3,5 +3,7 @@ import App from './App.vue'
 import './styles.css'
 import './reading.css'
 import './game.css'
+import './home.css'
+import './paper.css'
 
 createApp(App).mount('#app')

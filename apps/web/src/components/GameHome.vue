@@ -33,7 +33,7 @@ onMounted(() => {
         routeObserver?.disconnect()
       }
     },
-    { threshold: 0.18 }
+    { threshold: 0.12 }
   )
   routeObserver.observe(routeEl.value)
 })
@@ -54,6 +54,9 @@ const termLine = computed(() => {
   return `${c.prev_term.name}后 · ${c.month_general.zhi}将${c.month_general.name}`
 })
 
+const titleA = ['问', '一', '事']
+const titleB = ['开', '一', '盘']
+
 const methods = [
   {
     key: 'liuyao',
@@ -62,10 +65,7 @@ const methods = [
     glyph: '六',
     name: '六爻',
     desc: '铜钱 · 纳甲 · 动变',
-    state: '已开卷',
-    open: true,
-    steps: ['问事', '摇卦', '解卦'],
-    action: '入卷'
+    steps: ['问事', '摇卦', '解卦']
   },
   {
     key: 'daliuren',
@@ -74,10 +74,7 @@ const methods = [
     glyph: '壬',
     name: '大六壬',
     desc: '课体 · 三传 · 十二天将',
-    state: '已开卷',
-    open: true,
-    steps: ['起课', '传课', '断课'],
-    action: '入卷'
+    steps: ['起课', '传课', '断课']
   },
   {
     key: 'ziwei',
@@ -86,10 +83,7 @@ const methods = [
     glyph: '紫',
     name: '紫微斗数',
     desc: '星曜 · 十二宫 · 四化',
-    state: '已开卷',
-    open: true,
-    steps: ['安星', '布宫', '读盘'],
-    action: '入卷'
+    steps: ['安星', '布宫', '读盘']
   },
   {
     key: 'xiaoliuren',
@@ -98,10 +92,7 @@ const methods = [
     glyph: '小',
     name: '小六壬',
     desc: '月日时 · 六宫 · 近事',
-    state: '已开卷',
-    open: true,
-    steps: ['问事', '起课', '断课'],
-    action: '入卷'
+    steps: ['问事', '起课', '断课']
   },
   {
     key: 'meihua',
@@ -110,10 +101,7 @@ const methods = [
     glyph: '梅',
     name: '梅花易数',
     desc: '时间报数 · 体用 · 动爻',
-    state: '已开卷',
-    open: true,
-    steps: ['起卦', '成卦', '断卦'],
-    action: '入卷'
+    steps: ['起卦', '成卦', '断卦']
   },
   {
     key: 'qimen',
@@ -122,14 +110,9 @@ const methods = [
     glyph: '奇',
     name: '奇门遁甲',
     desc: '九宫 · 星门神 · 近期',
-    state: '已开卷',
-    open: true,
-    steps: ['定时', '起局', '断局'],
-    action: '入卷'
+    steps: ['定时', '起局', '断局']
   }
 ]
-
-const openCount = methods.filter((method) => method.open).length
 
 const PENDING_OPEN_KEY = 'mingyun.pending-open'
 
@@ -142,180 +125,152 @@ function openRecent(entry: ArchiveEntry) {
   window.location.hash = '#/archive'
 }
 
-function enterMethod(method: { key: string; open: boolean }) {
-  if (method.open) emit('start', method.key)
+function enterMethod(method: { key: string }) {
+  emit('start', method.key as 'liuyao' | 'daliuren' | 'ziwei' | 'xiaoliuren' | 'meihua' | 'qimen')
 }
 </script>
 
 <template>
-  <section class="home-view">
-    <div class="home-scene">
-      <InkScene />
-      <div class="home-copy">
-        <div class="chapter-line">
+  <section class="home-view mh-home">
+    <div class="mh-hero">
+      <div class="mh-copy">
+        <div class="chapter-line mh-kicker">
           <span>序</span>
           <i></i>
           <b>山门</b>
+          <em>MINGYUN · 六术</em>
         </div>
-        <h1><span>问一事</span><span>开一盘</span></h1>
-        <p class="home-lede">
-          六爻问事，大六壬起课，紫微斗数看命。<br />
-          小六壬、梅花、奇门补近期成败，六术共用一套盘面事实与模型解读。
+
+        <h1 class="mh-title" aria-label="问一事，开一盘">
+          <span class="mh-title-row" aria-hidden="true">
+            <i
+              v-for="(ch, idx) in titleA"
+              :key="`a-${idx}`"
+              :style="{ '--n': idx, '--row': 0 }"
+            >{{ ch }}</i>
+          </span>
+          <span class="mh-title-row is-second" aria-hidden="true">
+            <i
+              v-for="(ch, idx) in titleB"
+              :key="`b-${idx}`"
+              :style="{ '--n': idx, '--row': 1 }"
+            >{{ ch }}</i>
+          </span>
+        </h1>
+
+        <p class="mh-lede">
+          六爻问事，大六壬起课，紫微斗数看命。小六壬、梅花、奇门补近期成败——六术共用一套盘面事实，再由你接上的模型说人话。
         </p>
-        <div class="home-actions">
-          <button class="seal-btn" @click="$emit('start')">
-            {{ hasChart ? '继续解盘' : '入山问卦' }}
-            <i>→</i>
+
+        <div class="mh-actions">
+          <button class="mh-primary" type="button" @click="$emit('start')">
+            <span>{{ hasChart ? '继续解盘' : '入山问卦' }}</span>
+            <i aria-hidden="true">→</i>
           </button>
-          <button class="text-btn" @click="$emit('codex')">先读六术</button>
+          <button class="mh-quiet" type="button" @click="$emit('codex')">先读六术</button>
         </div>
-        <div class="home-stamp">
-          <span>心诚</span>
-          <span>则灵</span>
-          <i>命云</i>
-        </div>
+
+        <ul class="mh-meta" aria-label="平台特点">
+          <li>盘面由引擎计算</li>
+          <li>解读可换模型</li>
+          <li>记录只存本机</li>
+        </ul>
       </div>
 
-      <aside class="home-aside">
-        <div class="quest-board">
-          <header>
-            <span class="quest-kicker">今日</span>
-            <b>{{ dateLine }}</b>
-          </header>
-          <dl class="quest-grid">
-            <div><dt>节气</dt><dd>{{ termLine }}</dd></div>
-            <div><dt>旬空</dt><dd>{{ calendar?.xun_kong.join('、') || '—' }}</dd></div>
-            <div><dt>时辰</dt><dd>{{ calendar?.hour_gz || '—' }}时</dd></div>
-            <div><dt>真太阳时</dt><dd>{{ calendar?.true_solar_used ? '已校正' : '未校正' }}</dd></div>
-          </dl>
-          <button class="quest-link" @click="$emit('archive')">
-            <span>起卦历史</span>
-            <b>{{ archiveCount }}</b>
-            <i>→</i>
-          </button>
+      <figure class="mh-landscape">
+        <div class="mh-landscape-art">
+          <InkScene />
         </div>
+        <figcaption class="mh-caption">
+          <span>山门 · 一念既起</span>
+          <i aria-hidden="true"></i>
+          <em>不问不占，问则诚之</em>
+        </figcaption>
+      </figure>
+
+      <aside class="mh-almanac" aria-label="今日历法与最近一盘">
+        <header class="mh-almanac-head">
+          <span class="mh-almanac-kicker">今日</span>
+          <b>{{ dateLine }}</b>
+          <i class="mh-almanac-seal" aria-hidden="true">今</i>
+        </header>
+
+        <dl class="mh-almanac-grid">
+          <div><dt>节气</dt><dd>{{ termLine }}</dd></div>
+          <div><dt>旬空</dt><dd>{{ calendar?.xun_kong.join('、') || '—' }}</dd></div>
+          <div><dt>时辰</dt><dd>{{ calendar?.hour_gz || '—' }}时</dd></div>
+          <div><dt>真太阳时</dt><dd>{{ calendar?.true_solar_used ? '已校正' : '未校正' }}</dd></div>
+        </dl>
+
+        <button class="mh-almanac-link" type="button" @click="$emit('archive')">
+          <span>起卦历史</span>
+          <b>{{ archiveCount }}</b>
+          <i aria-hidden="true">→</i>
+        </button>
 
         <button
           v-if="lastEntry"
-          class="side-note side-note-link"
+          class="mh-recent"
           type="button"
           @click="openRecent(lastEntry)"
         >
-          <span class="side-kicker">支线 · 最近一盘</span>
-          <p>
-            <b>{{ lastEntry.title || lastEntry.gua_name || '未名盘' }}</b>
-            <i class="side-note-arrow">→</i>
-            <span class="side-note-question">{{ lastEntry.question || '未记所问' }}</span>
-          </p>
+          <span>最近一盘</span>
+          <strong>{{ lastEntry.title || lastEntry.gua_name || '未名盘' }}<i aria-hidden="true">→</i></strong>
+          <em>{{ lastEntry.question || '未记所问' }}</em>
         </button>
-        <div v-else class="side-note">
-          <span class="side-kicker">支线</span>
-          <p>每成一盘，会自动收入「卦历」，只存在这台机器上。</p>
-        </div>
+        <p v-else class="mh-recent is-empty">
+          <span>支线</span>
+          每成一盘自动收入「卦历」，只存在这台机器上。
+        </p>
       </aside>
     </div>
 
     <section
       ref="routeEl"
-      class="home-route"
+      class="mh-scrolls"
       :class="{ 'is-revealed': routeVisible }"
     >
-      <header class="section-head">
-        <span>行卷</span>
-        <i></i>
-        <em>一卷六爻，二卷大六壬，三卷紫微斗数，四至六卷为近期占</em>
-        <b class="route-progress">{{ openCount }}<span>/ {{ methods.length }}</span></b>
+      <header class="mh-section-head">
+        <div>
+          <span>行卷</span>
+          <i aria-hidden="true"></i>
+          <em>六术各成一卷，先问事，再看盘</em>
+        </div>
+        <b>六卷<span> · 六术俱开</span></b>
       </header>
 
-      <div class="route-track">
-        <div class="route-line" aria-hidden="true"></div>
+      <div class="mh-volumes">
         <button
           v-for="(m, i) in methods"
           :key="m.key"
-          class="route-stop"
-          :class="{ 'is-open': m.open, 'is-locked': !m.open }"
-          :style="{ '--delay': `${i * 120}ms` }"
-          :disabled="!m.open"
+          class="mh-volume"
+          type="button"
+          :style="{ '--i': i }"
           @click="enterMethod(m)"
         >
-          <span class="route-node"><i>{{ m.roman }}</i></span>
-          <div class="route-card">
-            <header class="route-card-head">
-              <span class="route-volume">{{ m.volume }}</span>
-              <em>{{ m.state }}</em>
-            </header>
-            <div class="route-title">
-              <span class="route-glyph">{{ m.glyph }}</span>
-              <div>
-                <h2>{{ m.name }}</h2>
-                <p>{{ m.desc }}</p>
-              </div>
-            </div>
-            <ul class="route-steps">
-              <li v-for="(step, i) in m.steps" :key="step">
-                <span>{{ String(i + 1).padStart(2, '0') }}</span>{{ step }}
-              </li>
-            </ul>
-            <footer class="route-card-foot">
-              <span>{{ m.action }}</span>
-              <i>{{ m.open ? '→' : '·' }}</i>
-            </footer>
-          </div>
+          <span class="mh-volume-no">{{ m.volume }}<i>{{ m.roman }}</i></span>
+          <span class="mh-volume-glyph" aria-hidden="true">{{ m.glyph }}</span>
+          <span class="mh-volume-name">{{ m.name }}</span>
+          <span class="mh-volume-desc">{{ m.desc }}</span>
+          <span class="mh-volume-steps">
+            <template v-for="(step, idx) in m.steps" :key="step">
+              <em v-if="idx" aria-hidden="true">·</em>
+              <i>{{ step }}</i>
+            </template>
+          </span>
+          <span class="mh-volume-foot">
+            <span>入卷</span>
+            <i aria-hidden="true">→</i>
+          </span>
         </button>
       </div>
 
-      <div class="route-foot">
-        <button class="text-btn" @click="$emit('archive')">查看历史记录 {{ archiveCount }}</button>
-        <button class="text-btn" @click="$emit('codex')">展开六术</button>
+      <div class="mh-scrolls-foot">
+        <button class="mh-quiet" type="button" @click="$emit('archive')">
+          查看历史记录<span class="mh-count">{{ archiveCount }}</span>
+        </button>
+        <button class="mh-quiet" type="button" @click="$emit('codex')">展开六术</button>
       </div>
     </section>
   </section>
 </template>
-
-<style scoped>
-.side-note-link {
-  display: block;
-  width: 100%;
-  border: 0;
-  border-left: 2px solid var(--rattan);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 180ms ease, background 180ms ease;
-  animation: ink-rise 380ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.side-note-link:hover {
-  border-left-color: var(--cinnabar);
-  background: #f2ebdd;
-}
-
-.side-note-link:focus-visible {
-  outline: 1px solid var(--cinnabar);
-  outline-offset: 3px;
-}
-
-.side-note-arrow {
-  display: inline-block;
-  margin-left: 4px;
-  font-style: normal;
-  color: var(--rattan);
-  transition: transform 180ms ease, color 180ms ease;
-}
-
-.side-note-question {
-  display: -webkit-box;
-  margin-top: 2px;
-  overflow: hidden;
-  font-size: 11.5px;
-  line-height: 1.7;
-  word-break: break-word;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.side-note-link:hover .side-note-arrow {
-  color: var(--cinnabar);
-  transform: translateX(3px);
-}
-</style>

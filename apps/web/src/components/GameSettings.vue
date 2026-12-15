@@ -9,6 +9,7 @@ import {
   testAIFallback,
   testAISettings
 } from '../api'
+import { currentAPIBase, setAPIBase } from '../api'
 import type { AISettingsInput, AISettingsView, AIProviderPreset, AITestResult } from '../api'
 
 const props = defineProps<{
@@ -41,6 +42,7 @@ const maxTokens = ref(1200)
 const customBase = ref(false)
 const showBase = ref(false)
 const showAdvanced = ref(false)
+const backupOpen = ref(false)
 
 // 备用线路：主线路 429 / 超时 / 5xx 时自动切过去，界面独立于主线路表单。
 const fbProvider = ref('')
@@ -105,6 +107,18 @@ const testTone = computed(() => {
 })
 
 const fallback = computed(() => settings.value?.fallback ?? null)
+
+watch(
+  () => fallback.value?.enabled,
+  (enabled) => {
+    if (enabled) backupOpen.value = true
+  },
+  { immediate: true }
+)
+
+function onBackupToggle(event: Event) {
+  backupOpen.value = (event.target as HTMLDetailsElement).open
+}
 const fbActivePreset = computed(() => presets.value.find((p) => p.id === fbProvider.value))
 const fbModelOptions = computed(() => fbActivePreset.value?.models ?? [])
 const fbCustomBase = computed(() => {
@@ -137,6 +151,37 @@ const fbSourceLabel = computed(() => {
   if (cur.source === 'env') return '环境变量'
   return '—'
 })
+
+// 后端地址：网页端走同源反代保持为空；APP 里必须填，否则请求会打到
+// https://localhost 上。改完直接 reload，比热替换 apiURL 的缓存简单可靠。
+const apiBaseInput = ref(currentAPIBase())
+const apiBaseEditing = ref(!currentAPIBase())
+const apiBaseError = ref('')
+const apiBaseNotice = ref('')
+
+function useSameOrigin() {
+  apiBaseError.value = ''
+  apiBaseNotice.value = ''
+  setAPIBase('')
+  apiBaseInput.value = ''
+  apiBaseEditing.value = false
+  window.location.reload()
+}
+
+function applyAPIBase() {
+  apiBaseError.value = ''
+  apiBaseNotice.value = ''
+  try {
+    setAPIBase(apiBaseInput.value)
+  } catch (e) {
+    apiBaseError.value = e instanceof Error ? e.message : '地址不合法'
+    return
+  }
+  apiBaseInput.value = currentAPIBase()
+  apiBaseEditing.value = !apiBaseInput.value
+  // 地址变了之后已有的 AI 配置、卦历都得按新后端重新拉一遍，直接刷新最稳。
+  window.location.reload()
+}
 
 function applySettings(next: AISettingsView) {
   settings.value = next
@@ -378,6 +423,56 @@ onMounted(() => {
     <div class="scene-body settings-body">
       <p v-if="error" class="settings-error">{{ error }}</p>
 
+      <section class="settings-section settings-endpoint-card">
+        <header class="settings-section-head">
+          <span>零 · 接山门</span>
+          <h2>后端地址</h2>
+          <p>网页版走同源反代，留空即可；装成 APP 后必须填服务端地址，否则连不上。</p>
+        </header>
+        <div class="settings-form">
+          <label class="settings-field">
+            <span>服务端根地址 <em>App 必填，网页版留空</em></span>
+            <input
+              v-if="apiBaseEditing"
+              v-model="apiBaseInput"
+              placeholder="https://api.example.com"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+            <code v-else>{{ apiBaseInput || '同源（当前页面所在域名）' }}</code>
+          </label>
+          <div class="settings-actions">
+            <button
+              v-if="!apiBaseEditing"
+              type="button"
+              class="settings-btn settings-btn--test"
+              @click="apiBaseEditing = true"
+            >
+              改
+            </button>
+            <button
+              v-if="apiBaseEditing"
+              type="button"
+              class="settings-btn settings-btn--save"
+              @click="applyAPIBase"
+            >
+              保存并重连
+            </button>
+            <button
+              v-if="apiBaseEditing && apiBaseInput"
+              type="button"
+              class="settings-btn settings-btn--ghost"
+              @click="useSameOrigin"
+            >
+              改回同源
+            </button>
+          </div>
+          <p v-if="apiBaseError" class="settings-error-line">{{ apiBaseError }}</p>
+          <p v-if="apiBaseNotice" class="settings-saved">{{ apiBaseNotice }}</p>
+        </div>
+      </section>
+
       <section v-if="settings" class="settings-current">
         <div class="settings-seal" :class="{ 'is-online': settings.enabled }">
           <b>{{ settings.enabled ? '启' : '止' }}</b>
@@ -432,7 +527,7 @@ onMounted(() => {
             <h2>Key 与模型名</h2>
             <p>Key 只提交给本机服务端，保存后不再回显。</p>
           </header>
-          <div class="settings-form">
+          <div class="settings-form settings-form--split">
             <label class="settings-field">
               <span>
                 API Key
@@ -542,7 +637,9 @@ onMounted(() => {
           </div>
           <p v-else class="settings-backup-empty">尚未设备用线路。主线路出问题时，页面上会直接报错，不会自动改走别家。</p>
 
-          <div class="settings-form">
+          <details class="settings-backup-details" :open="backupOpen" @toggle="onBackupToggle">
+            <summary>{{ fallback?.enabled ? '调整备用线路' : '配置备用线路（可选）' }}</summary>
+            <div class="settings-form settings-form--split">
             <div class="settings-backup-chips">
               <button
                 v-for="preset in presets"
@@ -635,7 +732,8 @@ onMounted(() => {
               <p v-if="fbTestResult.preview">“{{ fbTestResult.preview }}”</p>
             </div>
             <p v-if="fbNotice" class="settings-saved">{{ fbNotice }}</p>
-          </div>
+            </div>
+          </details>
         </section>
 
         <aside class="settings-note">

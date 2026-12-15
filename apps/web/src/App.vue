@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { castChart, castLiuYao, fetchAISettings, fetchCalendar, streamFollowup, streamInterpret } from './api'
-import type { AISettingsView, CastMethod, CastRequest, InterpretEvent } from './api'
+import { castChart, castLiuYao, fetchAISettings, fetchCalendar, fetchMessages, streamFollowup, streamInterpret } from './api'
+import type { AISettingsView, CastMethod, CastRequest, InterpretEvent, MessageView } from './api'
 import type { ArchiveEntry, CalendarContext, ChartPayload, ChartView, FollowupMessage, ViewName } from './types'
 import {
   isDaLiuRenPayload,
@@ -276,6 +276,8 @@ interface ReadingState {
   fallback: boolean
   /** 切换前的主线路模型，用于在页面上说明“原炉是谁”。 */
   primaryModel: string
+  /** 服务端命中了已有的解读缓存，本次没有调用模型。 */
+  cached: boolean
 }
 
 const reading = ref<ReadingState>({
@@ -286,7 +288,8 @@ const reading = ref<ReadingState>({
   text: '',
   error: '',
   fallback: false,
-  primaryModel: ''
+  primaryModel: '',
+  cached: false
 })
 let readingAbort: AbortController | null = null
 let readingSeq = 0
@@ -512,6 +515,12 @@ const castLabel = computed(() => {
 })
 
 const castDisabled = computed(() => shaking.value || submitting.value || !methodReady.value)
+
+const castStep = computed(() => {
+  if (chart.value) return 2
+  if (method.value === 'ziwei' ? birthReady.value : questionReady.value) return 1
+  return 0
+})
 
 function syncFromHash() {
   const next = window.location.hash.replace(/^#\/?/, '') as ViewName
@@ -897,10 +906,16 @@ function openArchive(entry: ArchiveEntry, focusFollowup = false) {
     text: entry.reading,
     error: entry.reading_error || '',
     fallback: false,
-    primaryModel: ''
+    primaryModel: '',
+    cached: false
   }
   view.value = 'cast'
   window.history.replaceState(null, '', '#/cast')
+  // 本地没有解读（换了浏览器、清了缓存、或从别的设备查看）时，
+  // 向服务端要这张盘的对话记录补回来。
+  if (!entry.reading && entry.status !== 'error') {
+    void hydrateFromServer(entry.chart.chart_id)
+  }
   nextTick(() => {
     if (!focusFollowup) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -910,6 +925,61 @@ function openArchive(entry: ArchiveEntry, focusFollowup = false) {
     followupPanelEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     nextTick(() => followupInputEl.value?.focus())
   })
+}
+
+/**
+ * 用服务端保存的对话记录补回本机缺失的解读与追问。
+ *
+ * 只在本地没有内容时调用，绝不覆盖本机已有的正文——本机是用户刚写下的
+ * 那一份，服务端可能因为写库失败而落后。老部署没有消息表时后端返回空
+ * 列表，这里什么也不做。
+ */
+async function hydrateFromServer(chartId: string) {
+  const seq = followupSeq
+  let list: MessageView[]
+  try {
+    list = (await fetchMessages(chartId)).items ?? []
+  } catch {
+    // 网络或存储不可用时保持本机现状，不打扰用户。
+    return
+  }
+  if (!list.length) return
+  // 期间用户可能已经切到别的盘，避免把旧盘内容写到新盘上。
+  if (chart.value?.chart_id !== chartId) return
+
+  const readingTurn = list.find((m) => m.role === 'assistant' && m.kind === 'reading')
+  if (readingTurn && !reading.value.text.trim()) {
+    reading.value = {
+      status: 'done',
+      mode: readingTurn.mode === 'ai' || readingTurn.mode === 'offline' ? readingTurn.mode : '',
+      model: readingTurn.model || '',
+      provider: readingTurn.provider || '',
+      text: readingTurn.content,
+      error: '',
+      fallback: false,
+      primaryModel: '',
+      cached: false
+    }
+    saveCurrentReading()
+  }
+
+  const turns: FollowupMessage[] = []
+  for (const m of list) {
+    if (m.kind !== 'followup') continue
+    turns.push({
+      id: m.message_id,
+      role: m.role,
+      content: m.content,
+      created_at: m.created_at || new Date().toISOString(),
+      model: m.model || undefined,
+      status: 'done'
+    })
+  }
+  if (turns.length && !followups.value.length) {
+    followups.value = turns
+    saveFollowups()
+    if (seq === followupSeq) nextTick(() => scrollFollowupThread())
+  }
 }
 
 async function loadAISettings() {
@@ -931,6 +1001,7 @@ onMounted(async () => {
   syncFromHash()
   window.addEventListener('hashchange', syncFromHash)
   void loadAISettings()
+  void bindAndroidBack()
 
   const params = new URLSearchParams(window.location.search)
   const presetMethod = params.get('method')
@@ -979,7 +1050,48 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('hashchange', syncFromHash)
+  void unbindAndroidBack()
 })
+
+/**
+ * Android 实体返回键默认行为是直接退出 App。这里接管成「先回山门，
+ * 已经在山门才允许退出」，避免用户在看盘时误触把 App 关掉。
+ * 只在原生壳里生效，网页端 `window.Capacitor.isNativePlatform()` 为假，直接跳过。
+ */
+let backHandler: { remove: () => Promise<void> } | null = null
+
+async function bindAndroidBack() {
+  const cap = typeof window === 'undefined' ? undefined : window.Capacitor
+  if (!cap?.isNativePlatform?.() || cap.getPlatform?.() !== 'android') return
+  try {
+    const { App: CapApp } = await import('@capacitor/app')
+    backHandler = await CapApp.addListener('backButton', ({ canGoBack }) => {
+      if (view.value !== 'home') {
+        navigate('home')
+        return
+      }
+      if (canGoBack) {
+        window.history.back()
+        return
+      }
+      void CapApp.exitApp()
+    })
+  } catch {
+    // 插件缺失时保持系统默认行为，不影响主流程。
+    backHandler = null
+  }
+}
+
+async function unbindAndroidBack() {
+  if (!backHandler) return
+  const handle = backHandler
+  backHandler = null
+  try {
+    await handle.remove()
+  } catch {
+    // 页面卸载阶段插件可能已经销毁，忽略。
+  }
+}
 
 function parseBacks(raw: string | null): number[][] | null {
   if (!raw) return null
@@ -1147,7 +1259,8 @@ function resetReading() {
     text: '',
     error: '',
     fallback: false,
-    primaryModel: ''
+    primaryModel: '',
+    cached: false
   }
 }
 
@@ -1167,7 +1280,8 @@ async function startReading() {
     text: '',
     error: '',
     fallback: false,
-    primaryModel: ''
+    primaryModel: '',
+    cached: false
   }
 
   try {
@@ -1182,6 +1296,7 @@ async function startReading() {
           r.model = ev.data.model
           r.provider = ev.data.provider
           r.fallback = !!ev.data.fallback
+          r.cached = !!ev.data.cached
           if (ev.data.fallback && ev.data.primary_model) r.primaryModel = ev.data.primary_model
           r.status = 'streaming'
         } else if (ev.event === 'delta') {
@@ -1625,12 +1740,13 @@ function formatTime(iso: string): string {
         命云
         <span>MINGYUN</span>
       </button>
+      <GameNav variant="top" :current="view" :archive-count="archive.length" @navigate="navigate" />
       <div class="game-hud">
         <span class="hud-cell"><em>历史</em><b>{{ archive.length }}</b></span>
-        <span v-if="calendar" class="hud-cell"><em>日</em><b>{{ calendar.day_gz }}</b></span>
-        <span class="hud-cell hud-cell--quiet"><em>六术</em><b>{{ methodLabel }}</b></span>
+        <span v-if="calendar" class="hud-cell"><em>今日</em><b>{{ calendar.day_gz }}日</b></span>
         <span
           class="hud-cell hud-cell--quiet hud-cell--model"
+          :class="{ 'is-online': aiSettings?.enabled }"
           :title="aiSettings?.enabled ? `${aiSettings.provider_name} · ${aiSettings.model}` : '未配置模型，解读走离线摘要'"
         >
           <em>模型</em><b>{{ aiSettings?.enabled ? '在线' : '离线' }}</b>
@@ -1661,7 +1777,7 @@ function formatTime(iso: string): string {
           </div>
           <div class="scene-steps" :aria-label="`${methodLabel}起盘进度`">
             <template v-for="(step, i) in methodMeta.steps" :key="step">
-              <span :class="{ 'is-done': stepDone(i) }">{{ step }}</span>
+              <span :class="{ 'is-done': stepDone(i), 'is-active': castStep === i }">{{ step }}</span>
               <i v-if="i < 2"></i>
             </template>
           </div>
@@ -1684,11 +1800,16 @@ function formatTime(iso: string): string {
         </button>
       </div>
 
-      <div class="cast-row" :class="{ 'is-simple': method !== 'liuyao' }">
+      <div class="cast-row" :key="method" :class="{ 'is-simple': method !== 'liuyao' }">
         <div class="ask">
           <label for="question">
             所问之事
             <span>{{ method === 'ziwei' ? '可留空 · 只看命盘' : 'QUESTION' }}</span>
+            <em
+              v-if="method !== 'ziwei'"
+              class="question-count"
+              :class="{ 'is-near': question.length > 180 }"
+            >{{ question.length }}/200</em>
           </label>
           <textarea
             id="question"
@@ -1779,30 +1900,32 @@ function formatTime(iso: string): string {
           <span>起卦方式</span>
           <p>时间起卦取年支、农历月日时；报数起卦取两组数。动爻只取一处，体用按动爻所在卦为用。</p>
         </div>
-        <div class="mode-switch">
-          <button class="mode-btn" :class="{ 'is-active': meihuaMode === 'time' }" @click="setMeiHuaMode('time')">
-            时间起卦
-          </button>
-          <button class="mode-btn" :class="{ 'is-active': meihuaMode === 'numbers' }" @click="setMeiHuaMode('numbers')">
-            报数起卦
-          </button>
-        </div>
-        <div v-if="meihuaMode === 'time'" class="method-fields">
-          <label>
-            <span>时刻</span>
-            <input v-model="quickAt" type="datetime-local" />
-          </label>
-          <button class="text-btn" type="button" @click="quickAt = localDateTimeInput()">用此刻</button>
-        </div>
-        <div v-else class="method-fields">
-          <label>
-            <span>上卦数</span>
-            <input v-model="meihuaA" type="number" min="1" max="999999" inputmode="numeric" />
-          </label>
-          <label>
-            <span>下卦数</span>
-            <input v-model="meihuaB" type="number" min="1" max="999999" inputmode="numeric" />
-          </label>
+        <div class="method-controls">
+          <div class="mode-switch">
+            <button class="mode-btn" :class="{ 'is-active': meihuaMode === 'time' }" @click="setMeiHuaMode('time')">
+              时间起卦
+            </button>
+            <button class="mode-btn" :class="{ 'is-active': meihuaMode === 'numbers' }" @click="setMeiHuaMode('numbers')">
+              报数起卦
+            </button>
+          </div>
+          <div v-if="meihuaMode === 'time'" class="method-fields">
+            <label>
+              <span>时刻</span>
+              <input v-model="quickAt" type="datetime-local" />
+            </label>
+            <button class="text-btn" type="button" @click="quickAt = localDateTimeInput()">用此刻</button>
+          </div>
+          <div v-else class="method-fields">
+            <label>
+              <span>上卦数</span>
+              <input v-model="meihuaA" type="number" min="1" max="999999" inputmode="numeric" />
+            </label>
+            <label>
+              <span>下卦数</span>
+              <input v-model="meihuaB" type="number" min="1" max="999999" inputmode="numeric" />
+            </label>
+          </div>
         </div>
       </div>
 
@@ -1907,7 +2030,7 @@ function formatTime(iso: string): string {
           </div>
           <div class="cell-foot" :class="{ 'is-dim': !t }">
             <template v-if="t">背{{ t.backs }} · {{ t.kind }} · {{ t.moving ? '动' : '静' }}</template>
-            <template v-else>待摇</template>
+            <template v-else>{{ !chart && i === tosses.length ? '下一爻' : '待摇' }}</template>
           </div>
         </div>
       </div>
@@ -2192,6 +2315,10 @@ function formatTime(iso: string): string {
             <button class="reading-retry" @click="startReading">重试</button>
           </div>
           <p v-else class="reading-note">暂无断语。</p>
+          <div v-if="reading.mode === 'offline'" class="reading-offline">
+            <span>离线摘要只列盘面事实，不给吉凶判断。接上模型后，这里才会按用神与旺衰写成断语。</span>
+            <button type="button" @click="navigate('settings')">去接一炉火 →</button>
+          </div>
         </article>
         <article class="reading-block">
           <h3><span class="num">三</span>{{ method === 'ziwei' ? '大限与建议' : '应期与建议' }}</h3>
@@ -2216,7 +2343,7 @@ function formatTime(iso: string): string {
           解读未完成，盘面事实仍以引擎计算为准。可稍后重试，或检查服务端模型配置。
         </template>
         <template v-else-if="reading.mode === 'ai'">
-          以上解读由 {{ reading.model }} 生成{{ reading.fallback ? '（主线路失败后切至备用线路）' : '' }}，并已通过盘面事实校验；仅供传统文化学习与娱乐参考，盘面事实以引擎计算为准。
+          以上解读由 {{ reading.model }} 生成{{ reading.fallback ? '（主线路失败后切至备用线路）' : '' }}{{ reading.cached ? '（复用先前同一盘面的解读，未重新调用模型）' : '' }}，并已通过盘面事实校验；仅供传统文化学习与娱乐参考，盘面事实以引擎计算为准。
         </template>
         <template v-else-if="reading.mode === 'offline'">
           以上为离线盘面摘要，只列事实，不含吉凶判断。配置模型后可获得完整四段解读。
@@ -2360,6 +2487,12 @@ function formatTime(iso: string): string {
       <span>仅供传统文化学习、研究与娱乐，不构成任何专业建议。</span>
     </footer>
 
-    <GameNav :current="view" :archive-count="archive.length" @navigate="navigate" />
+    <GameNav
+      variant="bottom"
+      :class="{ 'is-cast': view === 'cast' }"
+      :current="view"
+      :archive-count="archive.length"
+      @navigate="navigate"
+    />
   </div>
 </template>
