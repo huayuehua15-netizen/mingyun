@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 9 起默认禁止明文 HTTP。自建后端常见用法是先跑 http://192.168.x.x:8080，
+  所以这里放开 cleartext；正式对外请配 HTTPS 并在设置页填 https:// 地址。
+  注意：base-config 只管普通域名，不走系统信任的证书校验链（自签证书仍需自行处理）。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

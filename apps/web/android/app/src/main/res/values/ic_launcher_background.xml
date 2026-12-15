@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与网页纸色变量 paper 一致，保证启动图标和页面是同一张纸。 -->
+    <color name="ic_launcher_background">#EFE7D7</color>
+</resources>

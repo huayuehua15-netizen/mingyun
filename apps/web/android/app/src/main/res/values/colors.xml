@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与网页端变量对齐：paper #efe7d7 / cinnabar #9e3327 / ink #17130e -->
+    <color name="colorPrimary">#9E3327</color>
+    <color name="colorPrimaryDark">#7C2419</color>
+    <color name="colorAccent">#B08A4F</color>
+    <color name="splashBackground">#EFE7D7</color>
+</resources>

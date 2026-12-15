@@ -1,0 +1,85 @@
+apply plugin: 'com.android.application'
+
+// 发布签名从环境变量/本地属性读取，密钥文件不进仓库。
+// 用法（PowerShell）：
+//   $env:MINGYUN_KEYSTORE="C:\Users\you\.mingyun-keys\mingyun-release.jks"
+//   $env:MINGYUN_KEYSTORE_PASSWORD="..."
+//   $env:MINGYUN_KEY_ALIAS="mingyun"
+//   $env:MINGYUN_KEY_PASSWORD="..."
+// 也可以在 android/local.properties 里写同名小写属性（local.properties 已被 .gitignore 排除）。
+def signingProp = { String envName, String propName, String fallback ->
+    def fromEnv = System.getenv(envName)
+    if (fromEnv) return fromEnv
+    def fromProp = project.hasProperty(propName) ? project.property(propName) : null
+    if (fromProp) return fromProp
+    return fallback
+}
+
+def releaseStoreFile = signingProp('MINGYUN_KEYSTORE', 'mingyun.keystore', null)
+def hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists()
+
+android {
+    namespace "com.mingyun.app"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.mingyun.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword signingProp('MINGYUN_KEYSTORE_PASSWORD', 'mingyun.keystorePassword', '')
+                keyAlias signingProp('MINGYUN_KEY_ALIAS', 'mingyun.keyAlias', 'mingyun')
+                keyPassword signingProp('MINGYUN_KEY_PASSWORD', 'mingyun.keyPassword', '')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
