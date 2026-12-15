@@ -30,6 +30,8 @@ type Server struct {
 	aiClient   *ai.Client
 	aiFallback *ai.Client
 	aiConfig   *ai.SettingsStore
+	// quota 每日额度上限，默认全 0 表示不限额。
+	quota quotaPolicy
 }
 
 // New 构造 HTTP 处理器。测试与只读场景可以传入一个已构造好的模型客户端。
@@ -65,6 +67,7 @@ func newServer(version string, st store.ChartStore, es *entropy.Source) *Server 
 		store:   st,
 		entropy: es,
 		now:     time.Now,
+		quota:   quotaFromEnv(),
 	}
 }
 
@@ -79,6 +82,7 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /api/v1/charts/{id}", s.handleGetChart)
 	mux.HandleFunc("POST /api/v1/charts/{id}/interpret", s.handleInterpret)
 	mux.HandleFunc("POST /api/v1/charts/{id}/messages", s.handleFollowup)
+	mux.HandleFunc("GET /api/v1/charts/{id}/messages", s.handleListMessages)
 	mux.HandleFunc("GET /api/v1/settings/ai", s.handleGetAISettings)
 	mux.HandleFunc("PUT /api/v1/settings/ai", s.handleSaveAISettings)
 	mux.HandleFunc("DELETE /api/v1/settings/ai", s.handleClearAISettings)

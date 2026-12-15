@@ -101,17 +101,20 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		writeAPIError(w, r, &apiError{Status: http.StatusInternalServerError, Code: 20001, Message: "当前连接不支持流式输出"})
+	// 追问只占额度、不做缓存：同一句话在不同对话上下文里的答案本就不同，
+	// 缓存反而会给出与当前上下文脱节的回复。
+	limit := s.quota.limitFor(store.UsageFollowup)
+	if _, allowed := s.consumeQuota(r, store.UsageFollowup, limit); !allowed {
+		writeAPIError(w, r, &apiError{Status: http.StatusForbidden, Code: 10201, Message: "今日追问次数已用完，明天再来。"})
 		return
 	}
-	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache, no-transform")
-	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-Accel-Buffering", "no")
-	w.WriteHeader(http.StatusOK)
-	flusher.Flush()
+	releaseOnce := func() { s.releaseQuota(r, store.UsageFollowup, limit) }
+
+	if !startSSE(w, r) {
+		releaseOnce()
+		return
+	}
+	flusher, _ := w.(http.Flusher)
 
 	messageID := newChartID()
 	ctx := r.Context()
@@ -124,6 +127,7 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		ChartID:   rec.ChartID,
 	}
 	if err := writeSSE(w, flusher, "meta", meta); err != nil {
+		releaseOnce()
 		return
 	}
 
@@ -142,6 +146,7 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 	routed, err := ai.StreamWithFallback(ctx, client, fallback, messages, maxTokens)
 	if err != nil {
 		log.Printf("followup chart=%s error=%v primary_error=%v", rec.ChartID, err, routed.PrimaryError)
+		releaseOnce()
 		_ = writeSSE(w, flusher, "error", interpretError{Code: 30001, Message: interpretFailureText(err, routed.Fallback)})
 		return
 	}
@@ -153,6 +158,7 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		meta.Provider = routed.Client.Provider()
 		meta.Fallback = true
 		if err := writeSSE(w, flusher, "meta", meta); err != nil {
+			releaseOnce()
 			return
 		}
 	}
@@ -179,6 +185,7 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 			if retryErr != nil {
 				log.Printf("followup chart=%s audit repair failed: %v", rec.ChartID, retryErr)
 			}
+			releaseOnce()
 			_ = writeSSE(w, flusher, "error", interpretError{
 				Code:    30002,
 				Message: "追问未通过盘面事实校验，已拦截。请换个问法，或重新解读这张盘。",
@@ -209,6 +216,9 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		finish = "stop"
 	}
 	_ = writeSSE(w, flusher, "done", interpretDone{MessageID: messageID, FinishReason: finish})
+
+	s.recordTurn(store.KindFollowup, rec.ChartID, question, text,
+		"ai", meta.Model, meta.Provider, messageID, routed.Usage)
 }
 
 func normalizeFollowupHistory(in []followupTurn) ([]ai.DialogueTurn, int) {

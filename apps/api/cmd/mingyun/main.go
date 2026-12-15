@@ -59,8 +59,10 @@ func main() {
 			os.Exit(1)
 		}
 	case "migrate":
-		fmt.Fprintln(os.Stderr, "数据库迁移将在 M2 接入（goose + embed）。当前无数据库依赖。")
-		os.Exit(2)
+		if err := runMigrate(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "错误:", err)
+			os.Exit(1)
+		}
 	case "help", "-h", "--help":
 		usage()
 	default:
@@ -78,6 +80,7 @@ func usage() {
   mingyun calendar [参数]            计算历法上下文（干支、节气、月将、旬空）
   mingyun paipan [参数]              六术排盘，输出盘面 JSON
   mingyun serve [参数]               启动 HTTP 服务
+  mingyun migrate [参数]             把旧 charts.json 并入 SQLite 并报告结果
 
 历法参数（calendar / paipan 通用）:
   -date string        公历日期 YYYY-MM-DD，默认今天
@@ -356,6 +359,71 @@ func encodeJSON(v any) error {
 	return enc.Encode(v)
 }
 
+// runMigrate 把旧 charts.json 并入 SQLite，给运维一个显式入口。
+//
+// serve 启动时也会自动做同样的事，这个子命令的价值在于：可以单独跑、能看到
+// 详细统计、能在升级前先验证一次而不启动服务。
+func runMigrate(args []string) error {
+	fs := flag.NewFlagSet("migrate", flag.ContinueOnError)
+	dataDir := fs.String("data", "", "数据目录，默认取 MINGYUN_DATA_DIR 或 ./data")
+	from := fs.String("from", "", "旧盘面文件，默认 <data>/charts.json")
+	db := fs.String("db", "", "SQLite 路径，默认 <data>/mingyun.db")
+	dryRun := fs.Bool("dry-run", false, "只统计不写入")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	dir := strings.TrimSpace(*dataDir)
+	if dir == "" {
+		dir = strings.TrimSpace(os.Getenv("MINGYUN_DATA_DIR"))
+	}
+	if dir == "" {
+		dir = "data"
+	}
+	sourcePath := *from
+	if sourcePath == "" {
+		sourcePath = filepath.Join(dir, "charts.json")
+	}
+	dbPath := *db
+	if dbPath == "" {
+		dbPath = filepath.Join(dir, "mingyun.db")
+	}
+
+	if _, err := os.Stat(sourcePath); err != nil {
+		if os.IsNotExist(err) {
+			fmt.Printf("没有找到旧盘面文件 %s，无需迁移。\n", sourcePath)
+			return nil
+		}
+		return fmt.Errorf("检查旧盘面文件 %s: %w", sourcePath, err)
+	}
+
+	if *dryRun {
+		src, err := store.NewFile(sourcePath)
+		if err != nil {
+			return fmt.Errorf("读取旧盘面文件: %w", err)
+		}
+		_, total := src.List(store.ListOptions{})
+		fmt.Printf("预演：%s 含 %d 张盘，将并入 %s（未写入任何内容）。\n", sourcePath, total, dbPath)
+		return nil
+	}
+
+	sq, err := store.NewSQLite(dbPath)
+	if err != nil {
+		return fmt.Errorf("打开 SQLite %s: %w", dbPath, err)
+	}
+	defer func() { _ = sq.Close() }()
+
+	before := sq.Len()
+	stats, err := store.MigrateFromFile(sq, sourcePath)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("迁移完成：旧文件 %d 张盘，导入 %d 张，已存在跳过 %d 张；库内记录 %d → %d。\n",
+		stats.Total, stats.Imported, stats.Skipped, before, sq.Len())
+	fmt.Printf("旧文件保持原样：%s\n", sourcePath)
+	return nil
+}
+
 func runServe(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	addr := fs.String("addr", defaultAddr(), "监听地址，如 :8080")
@@ -385,14 +453,15 @@ func runServe(args []string) error {
 	if dataDir == "" {
 		dataDir = "data"
 	}
-	st, err := store.NewFile(filepath.Join(dataDir, "charts.json"))
+	// 盘面存 SQLite：charts.json 每写一次就全量重拍快照，盘面多了会拖垮
+	// 唯一的写锁。SQLite 只追加一行，且同样是单文件、零额外容器。
+	// MINGYUN_STORE=file 可退回旧的文件存储，方便回滚与对照。
+	charts, closeStore, storeDesc, err := openChartStore(dataDir)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "警告：盘面文件无法载入，本次退化为内存存储：%v\n", err)
+		return err
 	}
-	var charts store.ChartStore = store.NewMemory()
-	if st != nil {
-		charts = st
-	}
+	defer closeStore()
+
 	settings, err := ai.NewSettingsStoreWithSecret(filepath.Join(dataDir, "ai-settings.json"), aiCfg, []byte(os.Getenv("APP_SECRET")))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "警告：模型配置无法载入，网页设置转为只读，运行时回落到环境变量：%v\n", err)
@@ -407,11 +476,20 @@ func runServe(args []string) error {
 	if fb := settings.FallbackConfig(); fb.Enabled() {
 		fmt.Printf("备用线路已启用: provider=%s model=%s source=%s\n", fb.Provider(), fb.Model, settings.View().Fallback.Source)
 	}
-	fmt.Printf("数据目录: %s（盘面 charts.json，模型 ai-settings.json）\n", dataDir)
+	fmt.Printf("数据目录: %s（盘面 %s，模型 ai-settings.json）\n", dataDir, storeDesc)
+
+	// PC 端走 Nginx 同源，默认不开 CORS；只有显式配了来源（移动端直连、
+	// 本地调试）才加白名单，不配时中间件直接透传，行为与以前一致。
+	origins := splitList(os.Getenv("MINGYUN_CORS_ORIGINS"))
+	handler := httpapi.NewWithSettings(version, charts, es, settings)
+	if len(origins) > 0 {
+		handler = httpapi.WithCORS(handler, origins)
+		fmt.Printf("跨源白名单: %s\n", strings.Join(origins, ", "))
+	}
 
 	srv := &http.Server{
 		Addr:              *addr,
-		Handler:           httpapi.NewWithSettings(version, charts, es, settings),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -443,4 +521,44 @@ func defaultAddr() string {
 		return ":" + port
 	}
 	return ":8080"
+}
+
+// openChartStore 按 MINGYUN_STORE 选择盘面存储。
+//
+//   - sqlite（默认）：data/mingyun.db；首次启动时把 data/charts.json 里的旧盘面
+//     幂等导入，旧文件原样保留，不做删除也不做改名校验。
+//   - file：退回旧的文件存储，用于回滚或对照。
+//
+// 打开 SQLite 失败时退到文件存储、再退到内存，保持既有「服务总能起来」的
+// 行为——PC 端不会因为存储层故障打不开。
+func openChartStore(dataDir string) (store.ChartStore, func(), string, error) {
+	mode := strings.ToLower(strings.TrimSpace(os.Getenv("MINGYUN_STORE")))
+	legacyPath := filepath.Join(dataDir, "charts.json")
+
+	if mode != "file" {
+		dbPath := filepath.Join(dataDir, "mingyun.db")
+		sq, err := store.NewSQLite(dbPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "警告：SQLite 盘面库无法打开，退回文件存储：%v\n", err)
+		} else {
+			if stats, mErr := store.MigrateFromFile(sq, legacyPath); mErr != nil {
+				fmt.Fprintf(os.Stderr, "警告：旧盘面文件导入失败，已跳过（原文件保留）：%v\n", mErr)
+			} else if stats.Total > 0 {
+				fmt.Printf("旧盘面已并入 SQLite：导入 %d 条，已存在跳过 %d 条（共 %d 条）\n",
+					stats.Imported, stats.Skipped, stats.Total)
+			}
+			desc := "mingyun.db"
+			if n := sq.Len(); n > 0 {
+				desc = fmt.Sprintf("%s，%d 张盘", desc, n)
+			}
+			return sq, func() { _ = sq.Close() }, desc, nil
+		}
+	}
+
+	if st, err := store.NewFile(legacyPath); err == nil {
+		return st, func() {}, "charts.json", nil
+	} else {
+		fmt.Fprintf(os.Stderr, "警告：盘面文件无法载入，本次退化为内存存储：%v\n", err)
+	}
+	return store.NewMemory(), func() {}, "内存（重启即丢）", nil
 }

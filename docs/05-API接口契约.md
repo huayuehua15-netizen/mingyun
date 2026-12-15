@@ -249,7 +249,7 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 |---|---|---|
 | POST | `/charts/{id}/interpret` | 首轮解读，流式 |
 | POST | `/charts/{id}/messages` | 多轮追问，流式 |
-| GET | `/charts/{id}/messages?conversation_id=` | 拉取历史消息 |
+| GET | `/charts/{id}/messages` | 拉取该盘在服务端保存的对话记录（当前实现） |
 | POST | `/messages/{id}/feedback` | 1–5 星 + 原因 |
 
 请求体（首轮）：`question`、`style`（`plain` 白话 / `classic` 文言夹杂）、`tier_override`（仅管理员可指定）、`max_tokens`（可选，受服务端上限约束）。
@@ -270,24 +270,48 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 ```
 
 - `message` 必填，≤200 字；`history` 只带最近对话，服务端限最近 12 条、每条截断到 2500 字。
-- 当前实现只落地 `POST /charts/{id}/messages`；`GET /charts/{id}/messages`、反馈与重连缓冲仍在路线图。
 - 追问仍走同一套 SSE `meta / delta / usage / done / error`，但输出不要求四段标题；服务端用 `AuditFollowup` 做事实硬校验。
 - 轮次按成功完成的问答计：模型报错或审计拦截时，前端不把这一问计入 6 轮，可在原盘直接重试；服务端按 `history` 里的用户轮次校验，超过 6 轮返回 400。
+
+### 3.5 对话记录（`GET /charts/{id}/messages`）
+
+首轮解读与追问成功后，服务端把这一问一答写进 `messages` 表，供前端换设备或清缓存后还原。
+
+```json
+{
+  "chart_id": "…",
+  "items": [
+    { "message_id": "…", "role": "user", "kind": "reading", "content": "这次考试能否通过",
+      "created_at": "2026-12-02T07:20:11Z" },
+    { "message_id": "…", "role": "assistant", "kind": "reading", "content": "## 盘面要点 …",
+      "mode": "ai", "model": "deepseek-chat", "provider": "api.deepseek.com",
+      "prompt_tokens": 1200, "output_tokens": 800, "created_at": "2026-12-02T07:20:11Z" }
+  ]
+}
+```
+
+- 按写入顺序（`msg_seq` 自增）返回，`kind` 区分 `reading`（首轮解读）与 `followup`（追问）。
+- `assistant` 条目的 `message_id` 与 SSE `meta` 事件下发的是同一个，前端据此把本地记录与服务端记录对齐。
+- 只记录成功轮次：模型报错、鉴权失败或事实校验拦截的轮次不落库，因此不会出现半条对话。
+- 存储不支持消息表时（`MINGYUN_STORE=file` 的文件后端、内存后端）返回空 `items` 而**不是**报错，老部署行为不变。
+- 盘面不存在返回 10301。
 
 **SSE 事件契约**
 
 | event | data | 说明 |
 |---|---|---|
-| `meta` | `{message_id, model, provider}` | 流开始，前端建立占位消息 |
+| `meta` | `{message_id, model, provider, mode, chart_id}` | 流开始，前端建立占位消息 |
 | `meta`（第二次） | `{message_id, model, provider, fallback:true, primary_model}` | 仅在主线路失败、改由备用线路完成时补发；此时 `model / provider` 已是备用线路 |
 | `delta` | `{text}` | 增量文本，前端追加 |
 | `citation` | `{anchor, snippet}` | 一条结论锚点，用于盘面高亮 |
 | `usage` | `{prompt_tokens, completion_tokens}` | 结束时给出用量 |
-| `done` | `{message_id, finish_reason}` | 正常结束 |
+| `done` | `{message_id, finish_reason}` | 正常结束；`finish_reason` 为 `stop` / `offline` / `cache` |
 | `error` | `{code, message}` | 出错，连接随后关闭 |
 | `ping` | `{}` | 每 15s 一次，防中间设备断连 |
 
-自动降级的触发条件（首轮解读与追问一致）：主线路连接失败、超时、HTTP 408 / 429 / 5xx，或上游在流内返回 `error` 字段；满足且已配置备用线路时，**最多切一次**。401 / 403、其余 4xx、响应解析失败、浏览器主动断开都不切换。正文始终缓冲到事实校验通过后才下发，因此切换不会让浏览器看到两条线路的半截文字。两条线路都失败时返回 `30001`，文案为“主线路与备用线路都未接通，请检查模型设置后重试。”（都超时则为“…都响应超时…”）。
+命中解读缓存时，`meta` 会多带 `cached: true`，正文按正常节奏回放，`done.finish_reason` 为 `cache`；此时不调用模型、不消耗额度，`usage` 事件也不下发真实用量。
+
+> 自动降级的触发条件（首轮解读与追问一致）：主线路连接失败、超时、HTTP 408 / 429 / 5xx，或上游在流内返回 `error` 字段；满足且已配置备用线路时，**最多切一次**。401 / 403、其余 4xx、响应解析失败、浏览器主动断开都不切换。正文始终缓冲到事实校验通过后才下发，因此切换不会让浏览器看到两条线路的半截文字。两条线路都失败时返回 `30001`，文案为“主线路与备用线路都未接通，请检查模型设置后重试。”（都超时则为“…都响应超时…”）。
 
 客户端必须处理：网络中断后用 `Last-Event-ID` 重连，服务端从 `sse:{message_id}` 缓冲补发；重连超过 3 次则放弃并提示。
 
@@ -325,6 +349,13 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 |---|---|---|
 | GET | `/usage/quota` | 今日剩余、套餐余额、重置时间 |
 | GET | `/usage/records?from=&to=` | 自己的用量明细（不含金额，管理员视图另开） |
+
+这组接口尚未实现。当前实现的是**服务端内置的按天限流**，没有单独的查询接口：
+
+- 每次 `POST /charts/{id}/interpret` 与 `POST /charts/{id}/messages` 都会先在 `usage_daily(day, subject, kind)` 里 +1，超额返回 `403` + `10201`（解读与追问分开计数）。
+- `subject` 取 `Authorization`、其次 `X-Device-Id`、最后客户端 IP；`day` 按服务器本地时区。
+- 默认**不限额**，只有配置 `MINGYUN_DAILY_INTERPRET` / `MINGYUN_DAILY_FOLLOWUP` 才生效。
+- 生成失败会退还已占的额度；命中解读缓存不计次。
 
 ### 3.6 分享与计费
 

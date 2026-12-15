@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/ai"
+	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/store"
 	"github.com/huayuehua15-netizen/mingyun/paipan/schema"
 )
 
@@ -31,6 +32,8 @@ type interpretMeta struct {
 	// Fallback 为 true 表示这条 meta 是切换到备用线路后补发的，Model / Provider 已是备用线路的。
 	Fallback     bool   `json:"fallback,omitempty"`
 	PrimaryModel string `json:"primary_model,omitempty"`
+	// Cached 为 true 表示正文来自本地解读缓存，本次没有调用模型、没有消耗额度。
+	Cached bool `json:"cached,omitempty"`
 }
 
 type interpretDelta struct {
@@ -92,23 +95,16 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 	}
 	question := ai.SanitizeQuestion(rawQuestion)
 
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		writeAPIError(w, r, &apiError{Status: http.StatusInternalServerError, Code: 20001, Message: "当前连接不支持流式输出"})
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache, no-transform")
-	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-Accel-Buffering", "no")
-	w.WriteHeader(http.StatusOK)
-	flusher.Flush()
-
 	messageID := newChartID()
 	ctx := r.Context()
 	client, fallback := s.currentAIClients()
 
+	// 离线摘要由规则拼装，不调用模型，因此既不吃额度也不需要缓存。
 	if client == nil || !client.Enabled() {
+		if !startSSE(w, r) {
+			return
+		}
+		flusher, _ := w.(http.Flusher)
 		meta := interpretMeta{
 			MessageID: messageID,
 			Mode:      "offline",
@@ -131,6 +127,7 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		_ = writeSSE(w, flusher, "done", interpretDone{MessageID: messageID, FinishReason: "offline"})
+		s.recordTurn(store.KindReading, rec.ChartID, question, text, "offline", ai.OfflineModel, "local", messageID, ai.Usage{})
 		return
 	}
 
@@ -141,7 +138,49 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		Provider:  client.Provider(),
 		ChartID:   rec.ChartID,
 	}
+
+	// 同一张盘、同一个问题、同一份提示词与同一个模型，产出是确定的：
+	// 命中缓存就按原协议回放，既不调模型也不扣额度。这条路径放在额度检查
+	// 之前，所以重复解读不会把用户当天的次数耗光。
+	cacheKey := store.ReadingCacheKey(rec.SnapshotHash, question, style, ai.PromptVersion, client.Model())
+	if cached, ok := s.lookupReading(cacheKey); ok {
+		if !startSSE(w, r) {
+			return
+		}
+		flusher, _ := w.(http.Flusher)
+		meta.Model = cached.Model
+		meta.Provider = cached.Provider
+		meta.Cached = true
+		if err := writeSSE(w, flusher, "meta", meta); err != nil {
+			return
+		}
+		if !s.replayReading(w, flusher, ctx, cached.Content) {
+			return
+		}
+		_ = writeSSE(w, flusher, "done", interpretDone{MessageID: messageID, FinishReason: "cache"})
+		s.bumpReadingHit(cacheKey)
+		s.recordTurn(store.KindReading, rec.ChartID, question, cached.Content,
+			"ai", cached.Model, cached.Provider, messageID, ai.Usage{})
+		return
+	}
+
+	// 额度按「天 + 主体 + 类型」计数。默认不限额（见 quotaPolicy），
+	// 所以自部署用户不受影响；设了上限才在这里拦。
+	limit := s.quota.limitFor(store.UsageInterpret)
+	if _, allowed := s.consumeQuota(r, store.UsageInterpret, limit); !allowed {
+		writeAPIError(w, r, &apiError{Status: http.StatusForbidden, Code: 10201, Message: "今日解读次数已用完，明天再来。"})
+		return
+	}
+	// 从这一刻起额度已占用；后续任何失败都要退还，避免用户为失败买单。
+	releaseOnce := func() { s.releaseQuota(r, store.UsageInterpret, limit) }
+
+	if !startSSE(w, r) {
+		releaseOnce()
+		return
+	}
+	flusher, _ := w.(http.Flusher)
 	if err := writeSSE(w, flusher, "meta", meta); err != nil {
+		releaseOnce()
 		return
 	}
 
@@ -190,6 +229,7 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 	routed, err := ai.StreamWithFallback(ctx, client, fallback, messages, maxTokens)
 	if err != nil {
 		log.Printf("interpret chart=%s error=%v primary_error=%v", rec.ChartID, err, routed.PrimaryError)
+		releaseOnce()
 		_ = writeSSE(w, flusher, "error", interpretError{Code: 30001, Message: interpretFailureText(err, routed.Fallback)})
 		return
 	}
@@ -201,6 +241,7 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		meta.Provider = routed.Client.Provider()
 		meta.Fallback = true
 		if err := writeSSE(w, flusher, "meta", meta); err != nil {
+			releaseOnce()
 			return
 		}
 	}
@@ -232,6 +273,7 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 			} else {
 				log.Printf("interpret chart=%s audit repair still rejected: %s", rec.ChartID, strings.Join(ai.AuditReading(retry.Text, rec.Chart), "；"))
 			}
+			releaseOnce()
 			_ = writeSSE(w, flusher, "error", interpretError{
 				Code:    30002,
 				Message: "解读未通过盘面事实校验，已拦截。请重试，或稍后使用离线摘要。",
@@ -262,6 +304,25 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		finish = "stop"
 	}
 	_ = writeSSE(w, flusher, "done", interpretDone{MessageID: messageID, FinishReason: finish})
+
+	// 正文已经流到浏览器之后再落库与写缓存：写库失败不会影响这次解读，
+	// 只影响下次打开旧盘时能否从服务端还原、以及能否省下这一次模型调用。
+	s.recordTurn(store.KindReading, rec.ChartID, question, text,
+		"ai", meta.Model, meta.Provider, messageID, routed.Usage)
+	s.storeReading(cacheKey, store.Reading{
+		ChartID:       rec.ChartID,
+		Method:        string(rec.Chart.Method),
+		SnapshotHash:  rec.SnapshotHash,
+		Question:      question,
+		Style:         style,
+		PromptVersion: ai.PromptVersion,
+		Content:       text,
+		Mode:          "ai",
+		Model:         meta.Model,
+		Provider:      meta.Provider,
+		PromptTokens:  routed.Usage.PromptTokens,
+		OutputTokens:  routed.Usage.CompletionTokens,
+	})
 }
 
 // interpretFailureText 把主线路 / 备用线路的失败翻成可展示的话。

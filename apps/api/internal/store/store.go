@@ -22,6 +22,9 @@ type Record struct {
 	Chart     schema.Chart  `json:"chart"`
 	CreatedAt time.Time     `json:"created_at"`
 	Entropy   *entropy.Toss `json:"entropy,omitempty"`
+	// SnapshotHash 是盘面内容指纹，见 SnapshotHash。写入时留空则由存储侧补算，
+	// 这样内存与文件后端不需要改也能带上这个字段。
+	SnapshotHash string `json:"snapshot_hash,omitempty"`
 }
 
 // ListOptions 列表查询参数。
@@ -54,6 +57,9 @@ func NewMemory() *Memory {
 func (m *Memory) Save(rec Record) error {
 	if rec.ChartID == "" {
 		return fmt.Errorf("chart_id 不能为空")
+	}
+	if rec.SnapshotHash == "" {
+		rec.SnapshotHash = SnapshotHash(rec.Chart)
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
