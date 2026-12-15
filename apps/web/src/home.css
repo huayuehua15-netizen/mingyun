@@ -1034,8 +1034,14 @@
   }
 
   .mh-landscape {
+    display: flex;
+    flex-direction: column-reverse;
     margin-top: 4px;
     padding-top: 12px;
+  }
+
+  .mh-caption {
+    padding: 0 0 10px;
   }
 
   .mh-landscape-art {
