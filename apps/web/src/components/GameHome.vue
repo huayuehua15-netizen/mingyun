@@ -133,6 +133,7 @@ function enterMethod(method: { key: string }) {
 <template>
   <section class="home-view mh-home">
     <div class="mh-hero">
+      <span class="mh-watermark" aria-hidden="true">问</span>
       <div class="mh-copy">
         <div class="chapter-line mh-kicker">
           <span>序</span>
@@ -180,6 +181,10 @@ function enterMethod(method: { key: string }) {
       <figure class="mh-landscape">
         <div class="mh-landscape-art">
           <InkScene />
+          <div class="mh-inscription" aria-hidden="true">
+            <b>山门所见</b>
+            <i>命</i>
+          </div>
         </div>
         <figcaption class="mh-caption">
           <span>山门 · 一念既起</span>

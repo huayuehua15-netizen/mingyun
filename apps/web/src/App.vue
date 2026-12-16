@@ -1755,6 +1755,12 @@ function formatTime(iso: string): string {
       </div>
     </header>
 
+    <aside class="page-rail" aria-hidden="true">
+      <span>命云 · 六术排盘</span>
+      <i></i>
+      <b>观象</b>
+    </aside>
+
     <GameHome
         v-if="view === 'home'"
         key="home"
@@ -2263,6 +2269,16 @@ function formatTime(iso: string): string {
               </div>
             </li>
           </ol>
+        </div>
+        <div class="empty-ornament" aria-hidden="true">
+          <div class="empty-hexagram">
+            <i
+              v-for="n in 6"
+              :key="n"
+              :class="{ 'is-broken': n === 2 || n === 5 }"
+            ></i>
+          </div>
+          <span>静心 · 凝神 · 问事</span>
         </div>
       </div>
     </section>

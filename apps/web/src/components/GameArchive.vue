@@ -20,6 +20,18 @@ const emit = defineEmits<{
 
 type FilterKey = 'all' | 'ai' | 'offline' | 'pending' | 'error'
 
+// 空态底部的八卦纹样：lines 自上而下，1 为阳爻，0 为阴爻。
+const hexagrams = [
+  { name: '乾', lines: [1, 1, 1] },
+  { name: '兑', lines: [0, 1, 1] },
+  { name: '离', lines: [1, 0, 1] },
+  { name: '震', lines: [0, 0, 1] },
+  { name: '巽', lines: [1, 1, 0] },
+  { name: '坎', lines: [0, 1, 0] },
+  { name: '艮', lines: [1, 0, 0] },
+  { name: '坤', lines: [0, 0, 0] }
+] as const
+
 const query = ref('')
 const filter = ref<FilterKey>('all')
 const selectedId = ref('')
@@ -531,6 +543,25 @@ function requestClear() {
         <span>三</span>
         <b>问应期</b>
         <p>若成，大约落在什么时候？</p>
+      </div>
+    </div>
+
+    <div v-if="!entries.length" class="archive-empty-extra">
+      <div class="archive-empty-rules">
+        <span class="archive-empty-rules-title">凡例</span>
+        <ol>
+          <li><b>一</b>每起一盘，自动留一档；盘面与所问之事同存。</li>
+          <li><b>二</b>解读原文只留在这台浏览器；清站点数据即散。</li>
+          <li><b>三</b>服务端只存盘面与所问，不存解读原文。</li>
+        </ol>
+      </div>
+      <div class="archive-empty-bagua" aria-hidden="true">
+        <div v-for="(trigram, ti) in hexagrams" :key="trigram.name" class="bagua-col" :style="{ '--n': ti }">
+          <span class="bagua-bars">
+            <i v-for="(line, li) in trigram.lines" :key="li" :class="{ 'is-broken': line === 0 }"></i>
+          </span>
+          <em>{{ trigram.name }}</em>
+        </div>
       </div>
     </div>
 
