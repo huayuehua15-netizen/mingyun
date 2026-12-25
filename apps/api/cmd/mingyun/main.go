@@ -256,6 +256,11 @@ func runPaipan(args []string) error {
 		if dbErr != nil {
 			return dbErr
 		}
+		// ParseBirth 已把晚子时的 SolarTime 归到次日 23 点；若再用子初边界
+		// 构建历法，日柱会被二次推进一天，因此这里改用子正边界。
+		if birth.LateZi && db == calendar.ZiChu {
+			db = calendar.ZiZheng
+		}
 		cal, calErr := calendar.Build(calendar.Request{
 			At:          birth.SolarTime,
 			DayBoundary: db,

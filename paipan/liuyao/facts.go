@@ -68,6 +68,10 @@ func buildFacts(p Payload) []schema.Fact {
 		Weight: schema.WeightCore,
 	})
 
+	if fact, ok := shenShaFact(p); ok {
+		facts = append(facts, fact)
+	}
+
 	if fact, ok := yingQiFact(p); ok {
 		facts = append(facts, fact)
 	}
@@ -160,6 +164,10 @@ func useShenStateFact(p Payload) (schema.Fact, bool) {
 	}
 
 	parts := make([]string, 0, len(p.UseShen.Primary))
+	bestScore := 0
+	hasVisible := false
+	hasFu := false
+	hasMissing := false
 	for _, name := range p.UseShen.Primary {
 		found := false
 		for _, c := range p.UseShen.Candidates {
@@ -172,6 +180,10 @@ func useShenStateFact(p Payload) (schema.Fact, bool) {
 					continue
 				}
 				found = true
+				if score := lineSignalScore(line.Marks, line.Moving); !hasVisible || score > bestScore {
+					bestScore = score
+					hasVisible = true
+				}
 				state := "无旺衰标记"
 				if len(line.Marks) > 0 {
 					state = strings.Join(line.Marks, "、")
@@ -194,10 +206,12 @@ func useShenStateFact(p Payload) (schema.Fact, bool) {
 			}
 			for _, pos := range c.FuPositions {
 				found = true
+				hasFu = true
 				parts = append(parts, fmt.Sprintf("%s伏于%s下，伏神未出，不能按明现论旺衰", name, yaoLabel(pos)))
 			}
 		}
 		if !found {
+			hasMissing = true
 			parts = append(parts, name+"不上卦")
 		}
 	}
@@ -205,13 +219,59 @@ func useShenStateFact(p Payload) (schema.Fact, bool) {
 		return schema.Fact{}, false
 	}
 
+	tier := useShenSignalTier(bestScore, hasVisible, hasFu, hasMissing)
 	return schema.Fact{
 		Key:    "liuyao.use_shen_state",
 		Label:  "用神旺衰",
-		Value:  "判定口径：旺相休囚死按月建，日生/日扶/日克/日冲/日合按日辰，旬空与月破照录。" + strings.Join(parts, "；"),
+		Value:  "判定口径：旺相休囚死按月建，日生/日扶/日克/日冲/日合按日辰，旬空与月破照录。综合信号档位：" + tier + "。" + strings.Join(parts, "；"),
 		Anchor: "/payload/use_shen",
 		Weight: schema.WeightCore,
 	}, true
+}
+
+// lineSignalScore 把单爻的旺衰、日辰与空破标记折算成强弱分。
+// 取《增删卜易》的粗口径：月建旺相与日生扶为加分，月破、日克、旬空、入墓为减分。
+func lineSignalScore(marks []string, moving bool) int {
+	score := 0
+	for _, m := range marks {
+		switch m {
+		case "旺", "相":
+			score += 2
+		case "囚", "死":
+			score -= 2
+		case "日生", "日扶", "日合", "暗动":
+			score++
+		case "日克", "日冲", "旬空", "入墓":
+			score--
+		case "月破":
+			score -= 2
+		}
+	}
+	if moving {
+		score++ // 动爻事在人为，信号更明确
+	}
+	return score
+}
+
+// useShenSignalTier 汇总各用神爻位，给出强/中/弱一档的综合信号。
+func useShenSignalTier(bestScore int, hasVisible, hasFu, hasMissing bool) string {
+	switch {
+	case hasVisible:
+		switch {
+		case bestScore >= 2:
+			return "强"
+		case bestScore >= 0:
+			return "中"
+		default:
+			return "弱"
+		}
+	case hasFu:
+		return "弱（用神伏藏未出）"
+	case hasMissing:
+		return "弱（用神不上卦）"
+	default:
+		return "中"
+	}
 }
 
 func findLine(lines []LinePayload, pos int) *LinePayload {
@@ -326,17 +386,22 @@ func yingQiFact(p Payload) (schema.Fact, bool) {
 		fu       bool
 	}
 	var targets []target
-	seen := make(map[int]bool)
+	type targetKey struct {
+		position int
+		fu       bool
+	}
+	seen := make(map[targetKey]bool)
 	for _, c := range p.UseShen.Candidates {
 		if !names[c.Name] {
 			continue
 		}
 		for _, pos := range c.Positions {
-			if seen[pos] {
+			key := targetKey{position: pos}
+			if seen[key] {
 				continue
 			}
 			if line := findLine(p.Lines, pos); line != nil {
-				seen[pos] = true
+				seen[key] = true
 				zhi := []rune(line.Zhi)
 				if len(zhi) == 1 {
 					targets = append(targets, target{position: pos, name: c.Name, zhi: zhi[0]})
@@ -344,10 +409,11 @@ func yingQiFact(p Payload) (schema.Fact, bool) {
 			}
 		}
 		for _, pos := range c.FuPositions {
-			if seen[pos] {
+			key := targetKey{position: pos, fu: true}
+			if seen[key] {
 				continue
 			}
-			seen[pos] = true
+			seen[key] = true
 			targets = append(targets, target{position: pos, name: c.Name, fu: true})
 		}
 	}

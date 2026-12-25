@@ -21,6 +21,9 @@ type interpretRequest struct {
 	Question  string `json:"question"`
 	Style     string `json:"style"`
 	MaxTokens int    `json:"max_tokens"`
+	// Force 为 true 表示用户点了「重新解读」，跳过缓存并换角度重写，
+	// 成功后覆盖旧缓存。普通打开页面仍走缓存，避免重复扣费。
+	Force bool `json:"force"`
 }
 
 type interpretMeta struct {
@@ -61,6 +64,13 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, &apiError{Status: http.StatusNotFound, Code: 10301, Message: "盘面不存在"})
 		return
 	}
+	// 旧盘升级后可能缺少新加入的神煞/事实项；按 payload 重建一次完整 facts，
+	// 只影响本次提示词与校验，不改数据库里的原盘。重建失败则沿用原 facts。
+	if rec.Chart.Payload != nil {
+		if err := restoreChartFacts(&rec.Chart); err != nil {
+			log.Printf("interpret chart=%s refresh facts skipped: %v", rec.ChartID, err)
+		}
+	}
 
 	var req interpretRequest
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
@@ -89,8 +99,8 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, badRequest("请先填写所问之事", map[string]string{"question": "empty"}))
 		return
 	}
-	if utf8.RuneCountInString(rawQuestion) > 200 {
-		writeAPIError(w, r, badRequest("问题不得超过 200 字", map[string]string{"question": "too long"}))
+	if utf8.RuneCountInString(rawQuestion) > maxQuestionRunes {
+		writeAPIError(w, r, badRequest("问题不得超过 1000 字", map[string]string{"question": "too long"}))
 		return
 	}
 	question := ai.SanitizeQuestion(rawQuestion)
@@ -142,8 +152,9 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 	// 同一张盘、同一个问题、同一份提示词与同一个模型，产出是确定的：
 	// 命中缓存就按原协议回放，既不调模型也不扣额度。这条路径放在额度检查
 	// 之前，所以重复解读不会把用户当天的次数耗光。
-	cacheKey := store.ReadingCacheKey(rec.SnapshotHash, question, style, ai.PromptVersion, client.Model())
-	if cached, ok := s.lookupReading(cacheKey); ok {
+	cacheKey := readingCacheKeyFor(rec.SnapshotHash, question, style, ai.PromptVersion, client.Model(), rec.Chart)
+	cached, cacheHit := s.lookupReading(cacheKey)
+	if cacheHit && !req.Force {
 		if !startSSE(w, r) {
 			return
 		}
@@ -220,7 +231,18 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		maxTokens = 8192
 	}
 
-	messages := ai.BuildMessages(rec.Chart, question, style)
+	previous := ""
+	if req.Force && cacheHit {
+		previous = cached.Content
+	}
+	// 重新解读抬温重写：低温只会同义改写，抬到 0.9 并配合轮换的主视角，
+	// 让每一版在措辞和论证顺序上真正不同。模型与线路不变。
+	if req.Force {
+		client = client.RefreshVariant()
+		fallback = fallback.RefreshVariant()
+	}
+	prior := s.priorReadingDigests(rec.ChartID, previous)
+	messages := ai.BuildMessagesRefresh(rec.Chart, question, style, previous, prior)
 
 	// 先缓冲完整输出并做盘面事实校验，避免模型编造的卦名、动爻或干支
 	// 已经流到浏览器之后才被发现。校验通过后再按原 SSE 协议分片下发。
@@ -283,6 +305,29 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 	}
 
 	text := routed.Text
+
+	// 雷同拦截：仅对「重新解读」生效。抬温 + 轮换主视角后仍与上一版论证高度
+	// 重合，说明模型只是同义改写。再重写一次并换论证骨架；重写结果必须同时
+	// 「更不同」且「仍通过事实校验」才采用，否则保留上一版已通过校验的正文，
+	// 绝不为了求新把未校验的文本发给用户。
+	if req.Force && previous != "" {
+		if ratio := ai.SimilarityRatio(text, previous); ai.NeedsDivergenceRepair(ratio) {
+			log.Printf("interpret chart=%s divergence retry: 与上一版论证重合 %.0f%%", rec.ChartID, ratio*100)
+			retry, retryErr := ai.StreamWithFallback(ctx, routed.Client, nil, ai.AppendDivergenceReminder(messages, ratio), maxTokens)
+			if retryErr == nil && len(ai.AuditReading(retry.Text, rec.Chart)) == 0 &&
+				ai.SimilarityRatio(retry.Text, previous) < ratio {
+				log.Printf("interpret chart=%s divergence repaired", rec.ChartID)
+				text = retry.Text
+				routed.Usage = retry.Usage
+				routed.FinishReason = retry.FinishReason
+			} else if retryErr != nil {
+				log.Printf("interpret chart=%s divergence repair failed: %v", rec.ChartID, retryErr)
+			} else {
+				log.Printf("interpret chart=%s divergence repair kept original (still similar or audit fail)", rec.ChartID)
+			}
+		}
+	}
+
 	for _, chunk := range chunkRunes(text, 28) {
 		select {
 		case <-ctx.Done():

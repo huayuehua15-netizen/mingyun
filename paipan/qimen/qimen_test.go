@@ -1,6 +1,7 @@
 package qimen
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -65,6 +66,55 @@ func TestCastKnownChart(t *testing.T) {
 	}
 }
 
+func TestFactsExposeShiGanPalace(t *testing.T) {
+	cal := buildCal(t, "2026-11-27 06:41")
+	chart, err := Cast(Input{Question: "这次比赛能否进入决赛？"}, cal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := chart.Payload.(Payload)
+	found := ""
+	for _, f := range chart.Facts {
+		if f.Key == "qimen.shigan" {
+			found = f.Value
+		}
+	}
+	if found == "" {
+		t.Fatal("缺少时干落宫事实")
+	}
+	targetStem := string([]rune(p.HourGZ)[0])
+	if targetStem == "甲" {
+		targetStem = p.Instrument
+	}
+	wantPalace := ""
+	for _, palace := range p.Palaces {
+		if palace.HeavenGan.String() == targetStem {
+			wantPalace = palaceNames[palace.Index]
+			break
+		}
+	}
+	if wantPalace == "" || !strings.Contains(found, "时干"+targetStem) || !strings.Contains(found, wantPalace) {
+		t.Fatalf("时干落宫事实异常: %q，期望时干%s在%s", found, targetStem, wantPalace)
+	}
+}
+
+func TestShiGanPalaceCarriesSignalTier(t *testing.T) {
+	cal := buildCal(t, "2026-11-27 06:41")
+	chart, err := Cast(Input{Question: "这次比赛能否进入决赛？"}, cal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := ""
+	for _, f := range chart.Facts {
+		if f.Key == "qimen.shigan" {
+			found = f.Value
+		}
+	}
+	if !strings.Contains(found, "综合信号档位：") {
+		t.Fatalf("时干落宫事实应带综合信号档位: %q", found)
+	}
+}
+
 func TestAllStarsAndDoorsPresent(t *testing.T) {
 	cal := buildCal(t, "2026-11-27 06:41")
 	chart, err := Cast(Input{}, cal)
@@ -110,5 +160,41 @@ func TestYuanBoundary(t *testing.T) {
 		if err != nil || got != c.want {
 			t.Errorf("yuanOf(%s) = %d, %v; want %d", c.day, got, err, c.want)
 		}
+	}
+}
+
+func TestZhiFuCenterPalaceJiKun(t *testing.T) {
+	// 2024-01-04 03:30 CST：冬至上元阳遁一局，丁卯日壬寅时，旬首甲午辛，
+	// 值符天辅；时干壬在地盘中五宫，按“值符落中五寄坤二”应标在坤二宫，
+	// 且天盘值符星与八神值符都应实际落在坤二，而不是中五。
+	cal := buildCal(t, "2024-01-04 03:30")
+	chart, err := Cast(Input{}, cal)
+	if err != nil {
+		t.Fatalf("Cast: %v", err)
+	}
+	p := chart.Payload.(Payload)
+	if p.Dun != "阳遁" || p.Ju != 1 || p.Yuan != "上元" {
+		t.Fatalf("起局 = %s%d局 %s, want 阳遁1局 上元", p.Dun, p.Ju, p.Yuan)
+	}
+	if p.ZhiFu != "天辅" || p.ZhiFuPalace != 2 {
+		t.Fatalf("值符 = %s@%d, want 天辅@2", p.ZhiFu, p.ZhiFuPalace)
+	}
+	if !p.Palaces[1].IsZhiFu || p.Palaces[1].Star != "天辅" || p.Palaces[1].God != "值符" {
+		t.Fatalf("坤二宫应标值符并临天辅/值符神: %+v", p.Palaces[1])
+	}
+	if p.Palaces[4].IsZhiFu || p.Palaces[4].Star != "天禽" || p.Palaces[4].God != "" {
+		t.Fatalf("中五宫不应标值符或落八神: %+v", p.Palaces[4])
+	}
+	found := false
+	for _, f := range chart.Facts {
+		if f.Key == "qimen.zhifu" && f.Value == "天辅落坤二宫" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("fact qimen.zhifu 应为 天辅落坤二宫")
+	}
+	if p.School["qin"] != "ji_kun" {
+		t.Fatalf("school.qin = %q", p.School["qin"])
 	}
 }

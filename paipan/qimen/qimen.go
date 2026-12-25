@@ -167,6 +167,11 @@ func Cast(in Input, cal calendar.Context) (schema.Chart, error) {
 	if targetPalace == 0 {
 		return schema.Chart{}, fmt.Errorf("地盘找不到时干 %s", targetStem)
 	}
+	// 时干落中五宫时，值符寄坤二宫：中五不落门神，天盘值符星与八神实际都在坤二，
+	// 值符落宫、is_zhi_fu 标记与事实清单必须与之一致。
+	if targetPalace == 5 {
+		targetPalace = 2
+	}
 
 	stars, heaven := buildHeaven(earth, zhiFuHome, targetPalace)
 	zhiShiHome := zhiFuHome
@@ -591,6 +596,42 @@ func BuildFacts(p Payload) []schema.Fact {
 		Value:  strings.Join(refParts, "；"),
 		Weight: schema.WeightNormal,
 	})
+	if shiGanPalace >= 1 && shiGanPalace <= 9 {
+		for _, palace := range p.Palaces {
+			if palace.Index != shiGanPalace {
+				continue
+			}
+			parts := []string{
+				fmt.Sprintf("时干%s在%s", targetStem, palaceLabel(shiGanPalace)),
+				fmt.Sprintf("天盘%s / 地盘%s", palace.HeavenGan, palace.EarthGan),
+				palace.Star,
+			}
+			if palace.Door != "" {
+				parts = append(parts, palace.Door)
+			}
+			if palace.God != "" {
+				parts = append(parts, palace.God)
+			}
+			if palace.MenPo {
+				parts = append(parts, "门迫")
+			}
+			if palace.Kong {
+				parts = append(parts, "空")
+			}
+			if palace.Horse {
+				parts = append(parts, "马")
+			}
+			parts = append(parts, "综合信号档位："+qimenSignalTier(qimenPalaceScore(palace)))
+			facts = append(facts, schema.Fact{
+				Key:    "qimen.shigan",
+				Label:  "时干落宫",
+				Value:  strings.Join(parts, " · "),
+				Weight: schema.WeightCore,
+				Anchor: fmt.Sprintf("/payload/palaces/%d", palace.Index-1),
+			})
+			break
+		}
+	}
 
 	var po []string
 	for _, palace := range p.Palaces {
@@ -607,6 +648,61 @@ func BuildFacts(p Payload) []schema.Fact {
 		})
 	}
 	return facts
+}
+
+// qimenPalaceScore 把用神宫（时干落宫）的星门神奇仪与迫空马折成一个粗算分。
+// 口径取通行奇门的入门断法：吉门吉星吉神加力，三奇加力，门迫与旬空重扣分，
+// 马星主事有动感微加。这是给模型校准笃定度用的参考档，不替代星门神生克的细断。
+func qimenPalaceScore(p Palace) int {
+	score := 0
+	switch p.Door {
+	case "开门", "休门", "生门":
+		score += 2
+	case "景门":
+		score++
+	case "伤门", "杜门", "惊门":
+		score--
+	case "死门":
+		score -= 2
+	}
+	switch p.Star {
+	case "天辅", "天心", "天禽", "天任":
+		score++
+	case "天芮", "天柱", "天蓬":
+		score--
+	}
+	switch p.God {
+	case "值符", "六合", "太阴", "九天":
+		score++
+	case "白虎", "玄武", "腾蛇":
+		score--
+	}
+	switch p.HeavenGan {
+	case calendar.GanYi, calendar.GanBing, calendar.GanDing:
+		score++ // 天盘得三奇
+	}
+	if p.MenPo {
+		score -= 2
+	}
+	if p.Kong {
+		score -= 2
+	}
+	if p.Horse {
+		score++
+	}
+	return score
+}
+
+// qimenSignalTier 把粗算分折算成强/中/弱档位。
+func qimenSignalTier(score int) string {
+	switch {
+	case score >= 3:
+		return "强"
+	case score >= 0:
+		return "中"
+	default:
+		return "弱"
+	}
 }
 
 func palaceLabel(p int) string {

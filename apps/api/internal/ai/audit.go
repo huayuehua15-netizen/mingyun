@@ -17,7 +17,7 @@ func AppendAuditReminder(messages []Message, issues []string) []Message {
 	out = append(out, Message{
 		Role: "system",
 		Content: "上一版正文未通过盘面事实校验：" + strings.Join(issues, "；") +
-			"。请整篇重写四段：只允许使用盘面事实里出现过的卦名、干支、爻位、六亲、六神、神煞、宫位与数字；被指出的内容整句删掉，不得换一种说法保留；盘面没有的信息就不写，宁可收窄判断。格式、字数与结论先行的要求不变。",
+			"。请按原四段格式整篇重写：只允许使用盘面事实里出现过的卦名、干支、爻位、六亲、六神、神煞、宫位与数字；被指出的内容整句删掉，不得换一种说法保留；保留第一句结论和关键前提，盘面没有的细节按常识补充并标明「常理补充」。",
 	})
 	return out
 }
@@ -179,16 +179,58 @@ func auditMeiHuaTerms(text string, facts []schema.Fact) []string {
 	var issues []string
 	// 64 卦名复用六爻的卦名表；梅花只允许出现本卦、互卦、变卦。
 	for _, h := range liuyao.AllHexagrams() {
-		if strings.Contains(text, h.Name) && !strings.Contains(factsText, h.Name) {
-			issues = append(issues, "出现盘面事实之外的卦名："+h.Name)
+		if !strings.Contains(text, h.Name) || strings.Contains(factsText, h.Name) {
+			continue
 		}
+		// “离为火、震为雷、坤为地”既是八纯卦卦名，也是八卦取象句；
+		// 当上下文不是把它当本卦/互卦/变卦来断言、且该卦象在盘面已有时，放行。
+		if trigram, ok := pureTrigramHexagrams[h.Name]; ok &&
+			strings.Contains(factsText, trigram) && isTrigramSymbolism(text, h.Name) {
+			continue
+		}
+		issues = append(issues, "出现盘面事实之外的卦名："+h.Name)
 	}
-	for _, trigram := range []string{"乾", "兑", "离", "震", "巽", "坎", "艮", "坤"} {
-		if strings.Contains(text, trigram) && !strings.Contains(factsText, trigram) {
+	// 八卦单字（如「兑」「离」）经常出现在日常词里（兑现、离开、距离），
+	// 不能按单字全文匹配，否则会把正常措辞误判成编造卦象。只查带卦象语境
+	// 的写法，例如「兑卦」「兑金」「属兑」。
+	for _, m := range reMeiHuaTrigramTerm.FindAllStringSubmatch(text, -1) {
+		trigram := m[1]
+		if !strings.Contains(factsText, trigram) {
 			issues = append(issues, "出现盘面事实之外的八卦："+trigram)
 		}
 	}
 	return issues
+}
+
+var reMeiHuaTrigramTerm = regexp.MustCompile(`([乾兑离震巽坎艮坤])(?:卦|为|属|金|木|水|火|土|宫)`)
+
+// 八纯卦名与八卦单字的对应，用来区分“离为火”这类取象句和真正的卦名断言。
+var pureTrigramHexagrams = map[string]string{
+	"乾为天": "乾", "兑为泽": "兑", "离为火": "离", "震为雷": "震",
+	"巽为风": "巽", "坎为水": "坎", "艮为山": "艮", "坤为地": "坤",
+}
+
+// 卦名前紧贴着本卦/互卦/变卦等角色词（含“其实是”一类连接）时，
+// 说明模型是在断言卦名，不能按八卦取象放行。
+var reMeiHuaRolePrefix = regexp.MustCompile(`(?:本卦|互卦|变卦|之卦|主卦|成卦|卦名)(?:的)?(?:其实是|实为|就是|乃|为|是|即|作|：|:)?\s*$`)
+
+func isTrigramSymbolism(text, name string) bool {
+	for off := 0; off < len(text); {
+		idx := strings.Index(text[off:], name)
+		if idx < 0 {
+			break
+		}
+		pos := off + idx
+		head := []rune(text[:pos])
+		if len(head) > 12 {
+			head = head[len(head)-12:]
+		}
+		if reMeiHuaRolePrefix.MatchString(strings.TrimRight(string(head), " \t\n，,。；;")) {
+			return false
+		}
+		off = pos + len(name)
+	}
+	return true
 }
 
 var qiMenStars = []string{"天蓬", "天芮", "天冲", "天辅", "天禽", "天心", "天柱", "天任", "天英"}

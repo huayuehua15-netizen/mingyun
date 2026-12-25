@@ -1,0 +1,2626 @@
+/* ---------- 研习页：六术源流与图鉴 ----------
+ * 延续纸本、版心、朱砂与水墨山景的视觉体系；
+ * 不使用渐变、发光、模糊或 3D，靠双线、留白与位移建立层次。
+ */
+
+.academy-view {
+  position: relative;
+  min-height: calc(100vh - 240px);
+  padding-bottom: 24px;
+  animation: paper-page-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.academy-mark {
+  flex: none;
+}
+
+/* ---------- 卷首 ---------- */
+
+.academy-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 56px;
+  align-items: end;
+  padding: 34px 0 38px;
+  border-bottom: 3px double var(--ink);
+}
+
+.academy-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--cinnabar);
+}
+
+.academy-kicker::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+
+.academy-hero-copy h2 {
+  margin: 18px 0 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: clamp(40px, 4.4vw, 62px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.academy-hero-copy p {
+  max-width: 44em;
+  margin: 20px 0 0;
+  font-size: 13.5px;
+  line-height: 2;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+}
+
+.academy-hero-aside {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 16px 0 12px;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.academy-hero-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  border-right: 1px solid var(--line);
+  text-align: center;
+}
+
+.academy-hero-stat:last-of-type {
+  border-right: 0;
+}
+
+.academy-hero-stat b {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--cinnabar);
+}
+
+.academy-hero-stat span {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--grey);
+  white-space: nowrap;
+}
+
+.academy-hero-motto {
+  grid-column: 1 / -1;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-2);
+  text-align: center;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 11.5px;
+  letter-spacing: 0.28em;
+  color: var(--ink-2);
+}
+
+/* ---------- 六术切换 ---------- */
+
+.academy-method-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 30px;
+  border: 1px solid var(--line-strong);
+  background: var(--line);
+  box-shadow: 3px 3px 0 rgba(23, 19, 14, 0.045);
+}
+
+.academy-method-tab {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  min-height: 96px;
+  padding: 16px 14px 14px;
+  border: 0;
+  background: var(--paper-2);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 220ms ease-out;
+}
+
+.academy-method-tab::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--cinnabar);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.academy-method-tab:hover {
+  background: #fbf6ec;
+}
+
+.academy-method-tab:focus-visible {
+  z-index: 1;
+}
+
+.academy-method-tab.is-active {
+  background: var(--paper);
+}
+
+.academy-method-tab.is-active::before {
+  transform: scaleX(1);
+}
+
+.academy-tab-no {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--line-strong);
+}
+
+.academy-tab-glyph {
+  flex: none;
+  margin-top: 5px;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 25px;
+  font-style: normal;
+  line-height: 1;
+  color: var(--ink-3);
+  transition: color 220ms ease-out, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.academy-method-tab:hover .academy-tab-glyph {
+  color: var(--cinnabar);
+}
+
+.academy-method-tab.is-active .academy-tab-glyph {
+  color: var(--cinnabar);
+  transform: translateY(-1px);
+}
+
+.academy-tab-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.academy-tab-copy b {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.academy-tab-copy em {
+  font-size: 9.5px;
+  font-style: normal;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  color: var(--grey);
+}
+
+/* ---------- 本卷题头 ---------- */
+
+.academy-panel {
+  margin-top: 30px;
+  animation: academy-panel-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes academy-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.academy-method-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) 68px;
+  gap: 28px;
+  align-items: start;
+  padding: 28px 30px 28px 28px;
+  border: 1px solid var(--ink);
+  background: var(--paper-2);
+  box-shadow: var(--shadow-paper);
+}
+
+.academy-method-head::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--line-2);
+  pointer-events: none;
+}
+
+.academy-method-seal {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border: 1px solid var(--cinnabar);
+  background: var(--paper);
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 42px;
+  line-height: 1;
+  color: var(--cinnabar);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px rgba(158, 51, 39, 0.35);
+}
+
+.academy-method-main {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.academy-method-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: var(--cinnabar);
+}
+
+.academy-method-meta i {
+  width: 22px;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+.academy-method-main h2 {
+  margin: 10px 0 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: clamp(34px, 3.4vw, 46px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.academy-method-tagline {
+  margin: 8px 0 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: var(--cinnabar);
+}
+
+.academy-method-intro {
+  max-width: 46em;
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  line-height: 1.95;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+
+.academy-method-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.academy-method-stamp {
+  position: relative;
+  z-index: 1;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 68px;
+  min-height: 88px;
+  padding: 10px 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  text-align: center;
+}
+
+.academy-method-stamp span {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--grey);
+}
+
+.academy-method-stamp b {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+/* ---------- 按钮 ---------- */
+
+.academy-cta,
+.academy-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 18px;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: background-color 220ms ease-out, color 220ms ease-out, border-color 220ms ease-out,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.academy-cta {
+  border: 1px solid var(--cinnabar);
+  background: var(--cinnabar);
+  color: var(--paper-2);
+}
+
+.academy-cta i {
+  font-style: normal;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.academy-cta:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  transform: translateY(-1px);
+}
+
+.academy-cta:hover i {
+  transform: translateX(3px);
+}
+
+.academy-cta:active {
+  transform: translateY(0);
+}
+
+.academy-ghost {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-2);
+  letter-spacing: 0.08em;
+}
+
+.academy-ghost:hover {
+  border-color: var(--ink);
+  background: var(--paper-3);
+  color: var(--ink);
+}
+
+/* ---------- 正文与目录 ---------- */
+
+.academy-body {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+  margin-top: 36px;
+}
+
+.academy-toc {
+  position: sticky;
+  top: 24px;
+}
+
+.academy-toc-kicker {
+  display: block;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: var(--grey);
+}
+
+.academy-toc nav {
+  display: flex;
+  flex-direction: column;
+}
+
+.academy-toc nav button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-2);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: padding-left 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease-out;
+}
+
+.academy-toc nav button:hover {
+  padding-left: 4px;
+  color: var(--cinnabar);
+}
+
+.academy-toc nav button i {
+  flex: none;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1.65;
+  color: var(--cinnabar);
+}
+
+.academy-toc nav button span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.academy-toc nav button b {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.academy-toc nav button em {
+  font-size: 9.5px;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: var(--grey);
+}
+
+.academy-toc-note {
+  margin: 18px 0 0;
+  padding: 12px 12px 12px 11px;
+  border-left: 2px solid var(--cinnabar);
+  background: var(--paper-2);
+  font-size: 10.5px;
+  line-height: 1.85;
+  color: var(--ink-3);
+}
+
+.academy-main {
+  min-width: 0;
+}
+
+.academy-section {
+  scroll-margin-top: 24px;
+  padding-bottom: 42px;
+  margin-bottom: 42px;
+  border-bottom: 1px solid var(--line);
+}
+
+.academy-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.academy-section-no {
+  flex: none;
+  padding-top: 2px;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--cinnabar);
+}
+
+.academy-section-head > div {
+  min-width: 0;
+}
+
+.academy-section-head h3 {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: clamp(23px, 2.2vw, 29px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.academy-section-head p {
+  max-width: 52em;
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--grey);
+}
+
+/* ---------- 01 源流 ---------- */
+
+.academy-history {
+  max-width: 50em;
+}
+
+.academy-history p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 2.05;
+  letter-spacing: 0.025em;
+  color: var(--ink-2);
+}
+
+.academy-history p:last-child {
+  margin-bottom: 0;
+}
+
+.academy-timeline {
+  display: grid;
+  grid-template-columns: repeat(var(--steps, 4), minmax(0, 1fr));
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.academy-timeline li {
+  position: relative;
+  padding: 20px 22px 0 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.academy-timeline li + li {
+  padding-left: 22px;
+}
+
+.academy-timeline li::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 22px;
+  height: 5px;
+  background: var(--cinnabar);
+}
+
+.academy-timeline li + li::before {
+  left: 22px;
+}
+
+.academy-timeline-era {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--cinnabar);
+}
+
+.academy-timeline b {
+  display: block;
+  margin-top: 6px;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.academy-timeline p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.85;
+  color: var(--ink-3);
+}
+
+/* ---------- 02 核心概念 ---------- */
+
+.academy-concepts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.academy-concept {
+  position: relative;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  transition: border-color 220ms ease-out, transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms ease-out;
+}
+
+.academy-concept:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-paper);
+}
+
+.academy-concept > span {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--line-strong);
+}
+
+.academy-concept h4 {
+  margin: 0;
+  padding-right: 34px;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.academy-concept h4::after {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 1px;
+  margin-top: 10px;
+  background: var(--cinnabar);
+}
+
+.academy-concept p {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.95;
+  color: var(--ink-2);
+}
+
+/* ---------- 03 典籍与入门 ---------- */
+
+.academy-study-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.academy-classics,
+.academy-steps {
+  padding: 20px 22px 18px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.academy-classics > h4,
+.academy-steps > h4 {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink);
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.academy-classics ul,
+.academy-steps ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.academy-classics li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.academy-classics li:last-child {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.academy-classics li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.academy-classics b {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.academy-classics em {
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: var(--cinnabar);
+}
+
+.academy-classics p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink-3);
+}
+
+.academy-steps li {
+  display: flex;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.academy-steps li:last-child {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.academy-steps li > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--cinnabar);
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 12px;
+  color: var(--cinnabar);
+}
+
+.academy-steps b {
+  display: block;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.academy-steps p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink-3);
+}
+
+/* ---------- 04 本卷图鉴 ---------- */
+
+.academy-catalog-group + .academy-catalog-group {
+  margin-top: 34px;
+}
+
+.academy-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.academy-group-head h4 {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.academy-group-head p {
+  flex: 1 1 300px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--grey);
+}
+
+.academy-catalog-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.academy-catalog-grid.is-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.academy-catalog-grid.is-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.academy-catalog-grid.is-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.academy-catalog-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 128px;
+  padding: 16px 16px 15px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  transition: border-color 220ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease-out;
+}
+
+.academy-catalog-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-paper);
+}
+
+.academy-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.academy-card-glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--cinnabar);
+}
+
+.academy-card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.academy-card-title h5 {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.academy-card-title em {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0.03em;
+  line-height: 1.55;
+  color: var(--grey);
+}
+
+.academy-card-badge {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.academy-catalog-card.is-good .academy-card-badge {
+  border-color: rgba(158, 51, 39, 0.45);
+  color: var(--cinnabar);
+}
+
+.academy-catalog-card.is-bad .academy-card-badge {
+  border-color: var(--ink-3);
+  background: rgba(23, 19, 14, 0.04);
+  color: var(--ink);
+}
+
+.academy-catalog-card > p {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+
+/* ---------- 六十四卦图鉴 ---------- */
+
+.hex-primer {
+  margin-bottom: 16px;
+  padding: 14px 18px 15px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--cinnabar);
+  background: var(--paper);
+}
+
+.hex-primer-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.hex-primer-head span {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--cinnabar);
+}
+
+.hex-primer-head p {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--grey);
+}
+
+.hex-primer-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+  margin: 11px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hex-primer-list li {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.hex-primer-list b {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+
+.hex-primer-list span {
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+
+.hex-primer-list em {
+  font-style: normal;
+  color: var(--cinnabar);
+}
+
+.hex-toolbar {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.hex-search {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  background: var(--paper-2);
+  transition: border-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.hex-search:focus-within {
+  border-color: var(--cinnabar);
+  box-shadow: inset 0 0 0 1px var(--cinnabar);
+}
+
+.hex-search svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.hex-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.hex-search input::placeholder {
+  color: var(--grey);
+}
+
+.hex-search-clear {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.hex-search-clear:hover {
+  color: var(--cinnabar);
+}
+
+.hex-tool {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 220ms ease-out, color 220ms ease-out;
+}
+
+.hex-tool:hover {
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+.hex-palace-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.hex-palace-filter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 180ms ease-out, color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.hex-palace-filter button em {
+  font-size: 9px;
+  font-style: normal;
+  color: var(--grey);
+}
+
+.hex-palace-filter button:hover {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+}
+
+.hex-palace-filter button.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+.hex-palace-filter button.is-active em {
+  color: rgba(248, 243, 232, 0.72);
+}
+
+.hex-progress {
+  margin-top: 16px;
+}
+
+.hex-progress-copy {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--grey);
+}
+
+.hex-progress-copy b {
+  margin: 0 2px;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--cinnabar);
+}
+
+.hex-progress-copy button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 10.5px;
+  color: var(--grey);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.hex-progress-copy button:hover {
+  color: var(--cinnabar);
+}
+
+.hex-progress-track {
+  height: 3px;
+  margin-top: 7px;
+  background: var(--line-2);
+  overflow: hidden;
+}
+
+.hex-progress-track i {
+  display: block;
+  height: 100%;
+  background: var(--cinnabar);
+  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hex-result-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--grey);
+}
+
+.hex-result-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.hex-result-line b {
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cinnabar);
+}
+
+.hex-result-line button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  color: var(--cinnabar);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.hex-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  margin-top: 24px;
+}
+
+.hex-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.hex-group-head > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: none;
+}
+
+.hex-group-head h4 {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.hex-group-head span {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--cinnabar);
+}
+
+.hex-group-head p {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--grey);
+  text-align: right;
+}
+
+.hex-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.hex-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 220ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease-out, background-color 220ms ease-out;
+}
+
+.hex-card:hover {
+  border-color: var(--ink);
+  background: #fbf6ec;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-paper);
+}
+
+.hex-card:active {
+  transform: translateY(0);
+}
+
+.hex-card.is-read {
+  border-left: 2px solid var(--cinnabar);
+}
+
+.hex-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hex-card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.hex-card-title h5 {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.hex-card-title em {
+  display: block;
+  margin-top: 4px;
+  font-size: 9.5px;
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--grey);
+}
+
+.hex-read-mark {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid rgba(158, 51, 39, 0.45);
+  font-size: 8.5px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: var(--cinnabar);
+  white-space: nowrap;
+}
+
+.hex-card-meaning {
+  display: -webkit-box;
+  margin: 12px 0 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--ink-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.hex-card-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-2);
+}
+
+.hex-card-meaning + .hex-card-foot {
+  margin-top: 12px;
+}
+
+.hex-card-foot span {
+  padding: 1px 6px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.hex-card-foot i {
+  margin-left: auto;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--grey);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease-out;
+}
+
+.hex-card:hover .hex-card-foot i {
+  color: var(--cinnabar);
+  transform: translateX(3px);
+}
+
+.hex-card:hover .hex-figure {
+  color: var(--cinnabar);
+}
+
+.hex-empty {
+  padding: 38px 24px;
+  border: 1px dashed var(--line-strong);
+  background: var(--paper-2);
+  text-align: center;
+}
+
+.hex-empty b {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.hex-empty p {
+  margin: 8px 0 16px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--grey);
+}
+
+.hex-empty button {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.hex-empty button:hover {
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+/* ---------- 卦象图形 ---------- */
+
+.hex-figure {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 38px;
+  color: var(--ink);
+  transition: color 220ms ease-out;
+}
+
+.hex-line {
+  display: flex;
+  gap: 5px;
+  height: 4px;
+}
+
+.hex-line i {
+  flex: 1;
+  display: block;
+  background: currentColor;
+}
+
+.hex-figure.is-large {
+  width: 132px;
+  gap: 10px;
+  color: var(--ink);
+}
+
+.hex-figure.is-large .hex-line {
+  height: 12px;
+  gap: 16px;
+}
+
+/* ---------- 读法说明与卷末 ---------- */
+
+.academy-caution {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--ink);
+  background: var(--paper-2);
+  box-shadow: 3px 3px 0 rgba(23, 19, 14, 0.055);
+}
+
+.academy-caution > span {
+  justify-self: center;
+  padding: 6px 4px;
+  border: 1px solid rgba(158, 51, 39, 0.5);
+  writing-mode: vertical-rl;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  color: var(--cinnabar);
+}
+
+.academy-caution p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--ink-2);
+}
+
+.academy-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  margin-top: 26px;
+  padding: 26px 28px;
+  border-top: 3px double var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background: var(--paper-3);
+}
+
+.academy-next > div:first-child {
+  min-width: 0;
+}
+
+.academy-next > div > span {
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  color: var(--cinnabar);
+}
+
+.academy-next h3 {
+  margin: 8px 0 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.academy-next p {
+  margin: 7px 0 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink-3);
+}
+
+.academy-next-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.academy-footnote {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  line-height: 1.8;
+  letter-spacing: 0.04em;
+  color: var(--grey);
+}
+
+/* ---------- 卦象详情弹层 ---------- */
+
+.hex-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(23, 19, 14, 0.48);
+}
+
+.hex-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(780px, 100%);
+  max-height: min(88vh, 820px);
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  background: var(--paper-2);
+  box-shadow: 8px 8px 0 rgba(23, 19, 14, 0.18);
+}
+
+.hex-dialog-bar {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 14px 0;
+}
+
+.hex-dialog-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 30px 24px;
+}
+
+.hex-dialog-close {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 200ms ease-out, color 200ms ease-out, background-color 200ms ease-out;
+}
+
+.hex-dialog-close:hover {
+  border-color: var(--cinnabar);
+  background: var(--paper-2);
+  color: var(--cinnabar);
+}
+
+.hex-dialog-head {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 26px;
+  align-items: center;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.hex-dialog-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.hex-dialog-trigrams {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0.03em;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+.hex-dialog-trigrams b {
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hex-dialog-title {
+  min-width: 0;
+}
+
+.hex-dialog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hex-dialog-tags span {
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  font-size: 9.5px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.hex-dialog-title h2 {
+  margin: 12px 0 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.hex-dialog-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 0;
+  margin-top: 12px;
+}
+
+.hex-dialog-keywords span {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  color: var(--cinnabar);
+}
+
+.hex-dialog-keywords span + span::before {
+  content: "·";
+  margin: 0 10px;
+  color: var(--line-strong);
+}
+
+.hex-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 0 20px;
+}
+
+.hex-dialog-structure {
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.hex-dialog-structure .hex-dialog-label {
+  color: var(--ink-3);
+}
+
+.hex-dialog-structure p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.92;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+
+.hex-dialog-block {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 18px;
+  align-items: baseline;
+}
+
+.hex-dialog-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--grey);
+}
+
+.hex-dialog-block blockquote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--cinnabar);
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 17px;
+  line-height: 1.85;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.hex-dialog-block p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.95;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+
+.hex-dialog-advice {
+  padding-top: 14px;
+  border-top: 1px solid var(--line-2);
+}
+
+.hex-dialog-advice p {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--cinnabar);
+}
+
+.hex-dialog-copy {
+  min-width: 0;
+}
+
+.hex-dialog-block .hex-dialog-gloss {
+  margin: 10px 0 0;
+  padding-left: 16px;
+  font-size: 13px;
+  line-height: 1.9;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+
+.hex-dialog-gloss b {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 5px;
+  border: 1px solid rgba(158, 51, 39, 0.42);
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.1em;
+  color: var(--cinnabar);
+  vertical-align: 1px;
+}
+
+.hex-dialog-block blockquote.is-image {
+  font-size: 16px;
+  border-left-color: var(--ink);
+}
+
+.hex-dialog-label--stack span {
+  display: block;
+}
+
+.hex-dialog-label--stack em {
+  display: block;
+  margin-top: 5px;
+  font-style: normal;
+  font-size: 9.5px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  color: var(--grey);
+}
+
+.hex-dialog-lines-block {
+  align-items: start;
+}
+
+.hex-dialog-lines {
+  min-width: 0;
+}
+
+.hex-dialog-block .hex-dialog-lines-hint {
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-2);
+  background: var(--paper);
+  font-size: 11px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  color: var(--grey);
+}
+
+.hex-line-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-strong);
+}
+
+.hex-line-item {
+  margin: 0 -8px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.hex-line-item.is-shi {
+  background: rgba(158, 51, 39, 0.035);
+}
+
+.hex-line-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.hex-line-glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  width: 24px;
+  height: 10px;
+  color: var(--ink);
+}
+
+.hex-line-glyph i {
+  display: block;
+  flex: 1;
+  height: 4px;
+  background: currentColor;
+}
+
+.hex-line-item.is-shi .hex-line-glyph {
+  color: var(--cinnabar);
+}
+
+.hex-line-head b {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.hex-line-pos {
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: var(--grey);
+}
+
+.hex-line-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.hex-line-badge.is-shi {
+  background: var(--cinnabar);
+  color: var(--paper-2);
+}
+
+.hex-line-badge.is-ying {
+  border: 1px solid var(--ink);
+  color: var(--ink);
+}
+
+.hex-dialog-block .hex-line-text {
+  margin: 6px 0 0 32px;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 15px;
+  line-height: 1.8;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.hex-dialog-block .hex-line-note {
+  margin: 4px 0 0 32px;
+  font-size: 12.5px;
+  line-height: 1.85;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+}
+
+.hex-line-extra {
+  margin-top: 12px;
+  padding: 12px 10px;
+  border: 1px dashed var(--line-strong);
+  background: var(--paper);
+}
+
+.hex-line-extra .hex-line-text,
+.hex-line-extra .hex-line-note {
+  margin-left: 32px;
+}
+
+.hex-dialog-tip {
+  padding: 13px 15px;
+  border-left: 2px solid var(--cinnabar);
+  background: var(--paper);
+}
+
+.hex-dialog-tip span {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--cinnabar);
+}
+
+.hex-dialog-tip p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.9;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+}
+
+.hex-dialog-disclaimer {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+  font-size: 10px;
+  line-height: 1.8;
+  letter-spacing: 0.03em;
+  color: var(--grey);
+}
+
+.hex-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.hex-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 104px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hex-step.is-next {
+  text-align: right;
+}
+
+.hex-step span {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--grey);
+}
+
+.hex-step em {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 14px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.hex-step:hover em {
+  color: var(--cinnabar);
+}
+
+.hex-dialog-progress {
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--grey);
+}
+
+.hex-modal-enter-active,
+.hex-modal-leave-active {
+  transition: opacity 200ms ease-out;
+}
+
+.hex-modal-enter-active .hex-dialog,
+.hex-modal-leave-active .hex-dialog {
+  transition: opacity 200ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hex-modal-enter-from,
+.hex-modal-leave-to {
+  opacity: 0;
+}
+
+.hex-modal-enter-from .hex-dialog,
+.hex-modal-leave-to .hex-dialog {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+/* ---------- 六术卷目：通往研习页的入口 ---------- */
+
+.codex-intro-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  margin-bottom: 26px;
+}
+
+.codex-intro-row .codex-intro {
+  margin: 0;
+}
+
+.codex-learn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: transparent;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color 220ms ease-out, border-color 220ms ease-out;
+}
+
+.codex-learn span {
+  padding: 1px 6px;
+  border: 1px solid rgba(158, 51, 39, 0.45);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--cinnabar);
+}
+
+.codex-learn i {
+  font-style: normal;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.codex-learn:hover {
+  border-bottom-color: var(--cinnabar);
+  color: var(--cinnabar);
+}
+
+.codex-learn:hover i {
+  transform: translateX(3px);
+}
+
+/* ---------- 六个导航项的适配 ---------- */
+
+/* 桌面顶栏改为“两侧等宽 + 中间自适应导航”的三栏网格：
+   六项导航保持居中，但在任何宽度都不会压到品牌与右侧状态。 */
+@media (min-width: 901px) {
+  .game-topbar {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .game-nav--top {
+    position: static;
+    left: auto;
+    transform: none;
+    margin: 0;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1160px) {
+  .game-topbar {
+    gap: 10px;
+  }
+
+  .game-nav--top .game-nav-item {
+    gap: 5px;
+    padding: 0 8px;
+  }
+
+  .game-hud .hud-cell {
+    padding: 0 9px;
+  }
+
+  .game-hud a {
+    margin-left: 9px;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1000px) {
+  .game-hud .hud-cell:first-child {
+    display: none;
+  }
+}
+
+@media (min-width: 1241px) and (max-width: 1339px) {
+  .game-nav--top .game-nav-item {
+    gap: 6px;
+    padding: 0 11px;
+  }
+
+  .game-hud .hud-cell {
+    padding: 0 10px;
+  }
+
+  .game-hud a {
+    margin-left: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .game-nav {
+    gap: 0;
+    padding: 4px;
+  }
+
+  .game-nav-item {
+    width: 56px;
+  }
+}
+
+@media (max-width: 360px) {
+  .game-nav-item {
+    width: 50px;
+  }
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 1160px) {
+  .academy-body {
+    grid-template-columns: 166px minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .hex-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .academy-catalog-grid.is-cols-4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .academy-hero {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    align-items: start;
+  }
+
+  .academy-hero-aside {
+    max-width: 420px;
+  }
+
+  .academy-method-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .academy-method-stamp {
+    display: none;
+  }
+
+  .academy-method-head {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 20px;
+    padding: 22px 20px;
+  }
+
+  .academy-method-seal {
+    width: 64px;
+    height: 64px;
+    font-size: 32px;
+  }
+
+  .academy-body {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .academy-toc {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 26px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+  }
+
+  .academy-toc-kicker {
+    padding: 0 8px 0 0;
+    border: 0;
+    border-right: 1px solid var(--line);
+  }
+
+  .academy-toc nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .academy-toc nav button {
+    width: auto;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .academy-toc nav button:hover {
+    padding-left: 10px;
+    border-color: var(--cinnabar);
+  }
+
+  .academy-toc nav button i {
+    font-size: 9.5px;
+  }
+
+  .academy-toc nav button span {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+  }
+
+  .academy-toc nav button em {
+    display: none;
+  }
+
+  .academy-toc-note {
+    display: none;
+  }
+
+  .academy-study-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .academy-timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 24px;
+  }
+
+  .academy-timeline li:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .academy-timeline li:nth-child(even) {
+    padding-left: 22px;
+  }
+
+  .academy-timeline li:nth-child(odd)::before {
+    left: 0;
+  }
+
+  .academy-timeline li:nth-child(even)::before {
+    left: 22px;
+  }
+
+  .academy-catalog-grid.is-cols-4,
+  .academy-catalog-grid.is-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hex-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .academy-view {
+    padding-bottom: 8px;
+  }
+
+  .academy-hero {
+    padding: 24px 0 28px;
+  }
+
+  .academy-hero-copy h2 {
+    font-size: clamp(34px, 8.4vw, 46px);
+  }
+
+  .academy-method-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 22px;
+  }
+
+  .academy-method-tab {
+    min-height: 86px;
+    padding: 13px 12px 12px;
+  }
+
+  .academy-tab-no {
+    top: 8px;
+    right: 8px;
+  }
+
+  .academy-tab-glyph {
+    font-size: 22px;
+  }
+
+  .academy-tab-copy b {
+    font-size: 14px;
+  }
+
+  .academy-tab-copy em {
+    font-size: 9px;
+  }
+
+  .academy-panel {
+    margin-top: 20px;
+  }
+
+  .academy-method-head {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 18px 16px;
+  }
+
+  .academy-method-seal {
+    width: 52px;
+    height: 52px;
+    font-size: 26px;
+  }
+
+  .academy-method-main h2 {
+    font-size: 32px;
+  }
+
+  .academy-method-intro {
+    font-size: 13px;
+  }
+
+  .academy-section {
+    padding-bottom: 30px;
+    margin-bottom: 30px;
+  }
+
+  .academy-concepts {
+    grid-template-columns: 1fr;
+  }
+
+  .academy-classics,
+  .academy-steps {
+    padding: 18px 16px 16px;
+  }
+
+  .codex-intro-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .codex-learn {
+    padding: 4px 0;
+  }
+
+  .hex-primer {
+    padding: 12px 14px 14px;
+  }
+
+  .hex-primer-list {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .hex-primer-list li {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .hex-toolbar {
+    flex-direction: column;
+  }
+
+  .hex-search {
+    height: 42px;
+  }
+
+  .hex-tool {
+    height: 40px;
+  }
+
+  .hex-palace-filter button {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+
+  .hex-group-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .hex-group-head p {
+    text-align: left;
+  }
+
+  .academy-caution {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .academy-caution > span {
+    justify-self: start;
+    padding: 3px 10px;
+    writing-mode: horizontal-tb;
+    letter-spacing: 0.2em;
+  }
+
+  .academy-next {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 22px 18px;
+  }
+
+  .academy-next-actions {
+    width: 100%;
+  }
+
+  .academy-next-actions .academy-cta,
+  .academy-next-actions .academy-ghost {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .academy-catalog-grid.is-cols-4,
+  .academy-catalog-grid.is-cols-3,
+  .academy-catalog-grid.is-cols-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .academy-timeline {
+    grid-template-columns: 1fr;
+    row-gap: 22px;
+  }
+
+  .academy-timeline li,
+  .academy-timeline li:nth-child(even) {
+    padding-left: 0;
+  }
+
+  .academy-timeline li::before,
+  .academy-timeline li:nth-child(even)::before {
+    left: 0;
+  }
+
+  .hex-modal {
+    align-items: flex-end;
+    padding: 12px 0 0;
+  }
+
+  .hex-dialog {
+    width: 100%;
+    max-height: 92vh;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    box-shadow: none;
+  }
+
+  .hex-dialog-bar {
+    padding: 10px 10px 0;
+  }
+
+  .hex-dialog-scroll {
+    padding: 8px 18px 18px;
+  }
+
+  .hex-dialog-close {
+    width: 30px;
+    height: 30px;
+  }
+
+  .hex-dialog-head {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .hex-dialog-figure {
+    flex-direction: row;
+    justify-content: center;
+    gap: 22px;
+    padding: 16px 12px;
+  }
+
+  .hex-dialog-trigrams {
+    text-align: left;
+  }
+
+  .hex-dialog-block {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .hex-dialog-block blockquote {
+    font-size: 16px;
+  }
+
+  .hex-dialog-block .hex-line-text,
+  .hex-dialog-block .hex-line-note,
+  .hex-line-extra .hex-line-text,
+  .hex-line-extra .hex-line-note {
+    margin-left: 0;
+  }
+
+  .hex-line-item {
+    margin: 0;
+    padding: 12px 0;
+  }
+
+  .hex-step {
+    min-width: 84px;
+  }
+}
+
+@media (max-width: 560px) {
+  .hex-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .academy-view,
+  .academy-panel,
+  .hex-modal-enter-active,
+  .hex-modal-leave-active,
+  .hex-modal-enter-active .hex-dialog,
+  .hex-modal-leave-active .hex-dialog {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .academy-method-tab,
+  .academy-method-tab::before,
+  .academy-concept,
+  .academy-catalog-card,
+  .hex-card,
+  .academy-toc nav button,
+  .academy-cta,
+  .codex-learn {
+    transition: none !important;
+  }
+
+  .academy-method-tab:hover .academy-tab-glyph,
+  .academy-concept:hover,
+  .academy-catalog-card:hover,
+  .hex-card:hover,
+  .academy-cta:hover {
+    transform: none;
+  }
+}

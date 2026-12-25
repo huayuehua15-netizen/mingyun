@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -411,8 +412,12 @@ func TestSettingsStoreFallbackRoundTrip(t *testing.T) {
 	if file.Fallback.Model != "kimi-k2" || file.Fallback.APIKey != "" {
 		t.Fatalf("备用线路块 = %+v", file.Fallback)
 	}
-	if mode, _ := os.Stat(path); mode.Mode().Perm() != 0o600 {
-		t.Fatalf("文件权限 = %v，应为 0600", mode.Mode().Perm())
+	// Windows 的 ACL 映射不到 POSIX 权限位，Go 的 chmod 只影响只读位，
+	// 权限断言只在类 Unix 平台执行。
+	if runtime.GOOS != "windows" {
+		if fi, err := os.Stat(path); err != nil || fi.Mode().Perm() != 0o600 {
+			t.Fatalf("文件权限应为 0600（err=%v）", err)
+		}
 	}
 
 	view := store.View()

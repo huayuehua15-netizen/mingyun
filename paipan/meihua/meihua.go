@@ -163,11 +163,15 @@ func Cast(in Input, cal calendar.Context) (schema.Chart, error) {
 	yong := Trigram{Name: trigrams[yongIndex].Name, Element: trigrams[yongIndex].Element}
 	relation := elementRelation(ti.Element, yong.Element)
 
-	changedTrigram := lower
+	// 变卦关系取变卦中动爻所在那一卦（用卦之变）的五行，不能沿用原卦五行。
+	var changedYongLines [3]bool
 	if movingLine > 3 {
-		changedTrigram = upper
+		changedYongLines = [3]bool{bianLines[3], bianLines[4], bianLines[5]}
+	} else {
+		changedYongLines = [3]bool{bianLines[0], bianLines[1], bianLines[2]}
 	}
-	changedRelation := changedRelationText(ti.Element, trigrams[changedTrigram].Element)
+	changedYong := trigramIndexFromLines(changedYongLines)
+	changedRelation := changedRelationText(ti.Element, trigrams[changedYong].Element)
 
 	school := map[string]string{
 		"qigua":     string(mode),

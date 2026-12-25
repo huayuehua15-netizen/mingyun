@@ -67,6 +67,11 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		}
 		req.Chart.ChartID = id
 		rec = store.Record{ChartID: id, Chart: *req.Chart}
+	} else if rec.Chart.Payload != nil {
+		// 旧盘缺少后加的神煞等事实时，在本次追问前按 payload 重建；失败则沿用原 facts。
+		if err := restoreChartFacts(&rec.Chart); err != nil {
+			log.Printf("followup chart=%s refresh facts skipped: %v", rec.ChartID, err)
+		}
 	}
 
 	style := strings.TrimSpace(req.Style)
@@ -83,8 +88,8 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, badRequest("请先填写追问", map[string]string{"message": "empty"}))
 		return
 	}
-	if utf8.RuneCountInString(rawQuestion) > 200 {
-		writeAPIError(w, r, badRequest("追问不得超过 200 字", map[string]string{"message": "too long"}))
+	if utf8.RuneCountInString(rawQuestion) > maxQuestionRunes {
+		writeAPIError(w, r, badRequest("追问不得超过 1000 字", map[string]string{"message": "too long"}))
 		return
 	}
 	question := ai.SanitizeQuestion(rawQuestion)
@@ -135,8 +140,14 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 	if req.MaxTokens > 0 {
 		maxTokens = req.MaxTokens
 	}
-	if maxTokens > 3600 {
-		maxTokens = 3600
+	// 追问也可能一次问多个方面（性格、工作、财运、感情、应期），默认 1800
+	// tokens 会在后半段被截断，表现成“说一半/只给结论不给依据”。抬高地板，
+	// 同时保留 4200 上限，避免模型借追问写成整篇新解读。
+	if maxTokens < 3000 {
+		maxTokens = 3000
+	}
+	if maxTokens > 4200 {
+		maxTokens = 4200
 	}
 
 	messages := ai.BuildFollowupMessages(rec.Chart, history, question, style)

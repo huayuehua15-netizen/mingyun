@@ -64,12 +64,27 @@ type topicRule struct {
 
 var topicRules = []topicRule{
 	{
+		Topic: TopicCareer, Label: "事业官运", RuleID: "YS-02",
+		Keywords:  []string{"工作", "事业", "升职", "升迁", "职位", "官运", "求职", "面试", "跳槽", "创业", "录用", "岗位", "职称", "编制", "晋升", "实习", "校招", "社招", "投递", "简历", "offer", "入职", "离职", "转正", "试用期", "应聘", "招聘", "网申"},
+		Primary:   []string{"官鬼"},
+		Secondary: []string{"父母"},
+		Taboo:     []string{"子孙"},
+		Rationale: "占事业以官鬼为职位与权责，父母为文书与单位；子孙克官，不作主用。",
+	},
+	{
 		Topic: TopicExam, Label: "考试学业", RuleID: "YS-03",
-		Keywords:  []string{"考试", "考学", "成绩", "分数", "录取", "升学", "考研", "高考", "中考", "证书", "论文", "答辩", "笔试"},
+		Keywords:  []string{"考试", "考学", "成绩", "分数", "录取", "升学", "考研", "高考", "中考", "证书", "论文", "答辩", "笔试", "考公", "考编", "公考", "省考", "国考"},
 		Primary:   []string{"父母"},
 		Secondary: []string{"官鬼"},
 		Taboo:     []string{"子孙"},
 		Rationale: "占考试以父母为文书成绩，官鬼为名次与录取；子孙克官，不作主用。",
+	},
+	{
+		Topic: TopicRelationship, Label: "感情婚姻", RuleID: "YS-04",
+		Keywords:  []string{"感情", "婚姻", "婚恋", "恋爱", "对象", "男朋友", "女朋友", "男友", "女友", "老公", "老婆", "丈夫", "妻子", "分手", "复合", "结婚", "暗恋", "相亲", "暧昧", "伴侣", "配偶", "前男友", "前女友"},
+		Primary:   []string{"世爻"},
+		Secondary: []string{"应爻"},
+		Rationale: "感情以世应为双方，男占以妻财为对方，女占以官鬼为对方；未标性别时不能合并取一个主用神。",
 	},
 	{
 		Topic: TopicWealth, Label: "求财经营", RuleID: "YS-01",
@@ -78,21 +93,6 @@ var topicRules = []topicRule{
 		Secondary: []string{"子孙"},
 		Taboo:     []string{"兄弟"},
 		Rationale: "占财以妻财为用，子孙为财源，兄弟为劫财。",
-	},
-	{
-		Topic: TopicCareer, Label: "事业官运", RuleID: "YS-02",
-		Keywords:  []string{"工作", "事业", "升职", "升迁", "职位", "官运", "求职", "面试", "跳槽", "创业", "录用", "岗位", "职称", "编制", "晋升"},
-		Primary:   []string{"官鬼"},
-		Secondary: []string{"父母"},
-		Taboo:     []string{"子孙"},
-		Rationale: "占事业以官鬼为职位与权责，父母为文书与单位；子孙克官，不作主用。",
-	},
-	{
-		Topic: TopicRelationship, Label: "感情婚姻", RuleID: "YS-04",
-		Keywords:  []string{"感情", "婚姻", "婚恋", "恋爱", "对象", "男朋友", "女朋友", "男友", "女友", "老公", "老婆", "丈夫", "妻子", "分手", "复合", "结婚", "暗恋", "相亲", "暧昧", "伴侣", "配偶", "前男友", "前女友"},
-		Primary:   []string{"世爻"},
-		Secondary: []string{"应爻"},
-		Rationale: "感情以世应为双方，男占以妻财为对方，女占以官鬼为对方；未标性别时不能合并取一个主用神。",
 	},
 	{
 		Topic: TopicHealth, Label: "疾病健康", RuleID: "YS-05",
@@ -168,14 +168,32 @@ func classifyTopic(question, override string) (Topic, string) {
 	if t := Topic(override); validTopics[t] {
 		return t, ""
 	}
+	lowerQuestion := strings.ToLower(question)
+	bestTopic := TopicGeneral
+	bestScore := 0
+	bestKw := ""
+	// 一条问题里常同时出现「面试」「工资」「录取」等词，不能按规则表顺序
+	// 见到第一个关键词就定类。按命中关键词个数打分，打平时才按规则顺序取
+	// 前者（事业 > 考试 > 感情 > 求财 > 健康……），避免求职问题因「工资」
+	// 被误判成求财、因「录取」被误判成考试。
 	for _, rule := range topicRules {
+		score := 0
+		firstKw := ""
 		for _, kw := range rule.Keywords {
-			if strings.Contains(question, kw) {
-				return rule.Topic, kw
+			if strings.Contains(lowerQuestion, strings.ToLower(kw)) {
+				score++
+				if firstKw == "" {
+					firstKw = kw
+				}
 			}
 		}
+		if score > bestScore {
+			bestScore = score
+			bestTopic = rule.Topic
+			bestKw = firstKw
+		}
 	}
-	return TopicGeneral, ""
+	return bestTopic, bestKw
 }
 
 func buildUseShenPlan(topic Topic, question, gender string) UseShenPlan {

@@ -508,11 +508,14 @@ export function streamInterpret(
   chartId: string,
   question: string,
   onEvent: (ev: InterpretEvent) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  force = false
 ): Promise<void> {
+  const payload: Record<string, unknown> = { question, style: 'plain' }
+  if (force) payload.force = true
   return streamSSE(
     `/api/v1/charts/${encodeURIComponent(chartId)}/interpret`,
-    { question, style: 'plain' },
+    payload,
     onEvent,
     signal
   )

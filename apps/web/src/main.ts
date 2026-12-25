@@ -6,5 +6,6 @@ import './game.css'
 import './home.css'
 import './paper.css'
 import './ornament.css'
+import './academy.css'
 
 createApp(App).mount('#app')

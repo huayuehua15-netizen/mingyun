@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -70,6 +71,171 @@ func TestInterpretCachedSecondCall(t *testing.T) {
 	}
 	if got := atomic.LoadInt32(&hits); got != 1 {
 		t.Fatalf("上游调用次数 = %d，期望 1（第二次应命中缓存）", got)
+	}
+}
+
+// TestInterpretForceBypassesCacheAndReplacesIt 校验用户点「重新解读」：
+// 必须跳过缓存重新调模型、把上一版带进提示词避免复读，并用新正文覆盖缓存；
+// 之后的普通打开再命中新缓存，不再调模型。
+func TestInterpretForceBypassesCacheAndReplacesIt(t *testing.T) {
+	ts, _ := newQuotaEnv(t, 0, 0)
+	const altReading = "## 盘面要点\n盘面所列即为本卦依据，这次换从动静与生克落点看。\n## 断语\n我判断这件事可以推进，把握约六成，优先做眼前最关键的一步。\n## 应期与走向\n优先看三日内出现明确回应，若第三天仍无消息再改看下一个周期。\n## 建议\n今天先补齐材料并主动确认进展，拿到反馈后再调整下一步。"
+
+	var hits int32
+	var sawPrevious int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := atomic.AddInt32(&hits, 1)
+		var reqBody struct {
+			Messages []struct {
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&reqBody)
+		joined := ""
+		for _, m := range reqBody.Messages {
+			joined += m.Content
+		}
+		if n >= 2 && strings.Contains(joined, fakeReading) {
+			atomic.StoreInt32(&sawPrevious, 1)
+		}
+		content := fakeReading
+		if n >= 2 {
+			content = altReading
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintf(w, "data: {\"choices\":[{\"delta\":{\"content\":%q},\"finish_reason\":\"stop\"}]}\n\n", content)
+		fmt.Fprint(w, "data: [DONE]\n\n")
+	}))
+	t.Cleanup(upstream.Close)
+	configureModel(t, ts, upstream, "primary-model")
+
+	chartID := castTestChartID(t, ts)
+	body := `{"question":"这次考试能否通过","style":"plain"}`
+
+	first := postSSE(t, ts, "/api/v1/charts/"+chartID+"/interpret", body)
+	_, firstText, errEvent, done := sseText(t, first)
+	if errEvent != nil || !done || firstText != fakeReading {
+		t.Fatalf("首次解读应成功: err=%v done=%v text=%q", errEvent, done, firstText)
+	}
+
+	forced := postSSE(t, ts, "/api/v1/charts/"+chartID+"/interpret", `{"question":"这次考试能否通过","style":"plain","force":true}`)
+	metas, forcedText, errEvent, done := sseText(t, forced)
+	if errEvent != nil || !done || forcedText != altReading {
+		t.Fatalf("重新解读应绕过缓存并返回新正文: err=%v done=%v text=%q", errEvent, done, forcedText)
+	}
+	if len(metas) == 0 || metas[len(metas)-1].Cached {
+		t.Fatalf("重新解读的 meta 不应标记 cached: %+v", metas)
+	}
+	if got := atomic.LoadInt32(&hits); got != 2 {
+		t.Fatalf("上游调用次数 = %d，期望 2（重新解读必须重新调模型）", got)
+	}
+	if atomic.LoadInt32(&sawPrevious) != 1 {
+		t.Fatal("重新解读的提示词里应带上上一版正文用于避免重复")
+	}
+
+	third := postSSE(t, ts, "/api/v1/charts/"+chartID+"/interpret", body)
+	metas, thirdText, errEvent, done := sseText(t, third)
+	if errEvent != nil || !done || thirdText != altReading {
+		t.Fatalf("新缓存应回放重新解读后的正文: err=%v done=%v text=%q", errEvent, done, thirdText)
+	}
+	if len(metas) == 0 || !metas[len(metas)-1].Cached {
+		t.Fatalf("第三次 meta 应标记 cached: %+v", metas)
+	}
+	if got := atomic.LoadInt32(&hits); got != 2 {
+		t.Fatalf("上游调用次数 = %d，期望仍为 2（新正文应覆盖旧缓存）", got)
+	}
+}
+
+// TestInterpretInjectsPriorReadings 校验同一张盘换问法再解读时，提示词里
+// 带上了此前解读的断语摘要，防止相近问题给出互相矛盾的结论。
+func TestInterpretInjectsPriorReadings(t *testing.T) {
+	ts, _ := newQuotaEnv(t, 0, 0)
+	var hits int32
+	var lastPrompt strings.Builder
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := atomic.AddInt32(&hits, 1)
+		var reqBody struct {
+			Messages []struct {
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&reqBody)
+		if n >= 2 {
+			lastPrompt.Reset()
+			for _, m := range reqBody.Messages {
+				lastPrompt.WriteString(m.Content)
+			}
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintf(w, "data: {\"choices\":[{\"delta\":{\"content\":%q},\"finish_reason\":\"stop\"}]}\n\n", fakeReading)
+		fmt.Fprint(w, "data: [DONE]\n\n")
+	}))
+	t.Cleanup(upstream.Close)
+	configureModel(t, ts, upstream, "primary-model")
+
+	chartID := castTestChartID(t, ts)
+	postSSE(t, ts, "/api/v1/charts/"+chartID+"/interpret", `{"question":"这次考试能否通过","style":"plain"}`)
+	postSSE(t, ts, "/api/v1/charts/"+chartID+"/interpret", `{"question":"这次考试什么时候出结果","style":"plain"}`)
+
+	if got := atomic.LoadInt32(&hits); got != 2 {
+		t.Fatalf("上游调用次数 = %d，期望 2", got)
+	}
+	if !strings.Contains(lastPrompt.String(), "<<<PRIOR_READINGS>>>") {
+		t.Fatal("第二次解读应带此前结论摘要做一致性对齐")
+	}
+	if !strings.Contains(lastPrompt.String(), "按部就班推进") {
+		t.Fatalf("摘要应包含上一版断语内容: %s", lastPrompt.String())
+	}
+}
+
+// TestInterpretForceDivergenceRepair 校验「重新解读」若新版与上一版论证高度雷同，
+// 系统会带分歧提醒再重写一次，并在重写结果更不同且仍通过事实校验时采用新版。
+func TestInterpretForceDivergenceRepair(t *testing.T) {
+	ts, _ := newQuotaEnv(t, 0, 0)
+	const diverged = "## 盘面要点\n盘面所列即为本卦依据，这次换从动静与生克落点看。\n## 断语\n我判断这件事可以推进，把握约六成，优先做眼前最关键的一步。\n## 应期与走向\n优先看三日内出现明确回应，若第三天仍无消息再改看下一个周期。\n## 建议\n今天先补齐材料并主动确认进展，拿到反馈后再调整下一步。"
+
+	var hits int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&hits, 1)
+		var reqBody struct {
+			Messages []struct {
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&reqBody)
+		joined := ""
+		for _, m := range reqBody.Messages {
+			joined += m.Content
+		}
+		// 只有分歧重写那次返回换骨架的新版，其余都返回与缓存雷同的旧版。
+		content := fakeReading
+		if strings.Contains(joined, "论证句式重合度") {
+			content = diverged
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintf(w, "data: {\"choices\":[{\"delta\":{\"content\":%q},\"finish_reason\":\"stop\"}]}\n\n", content)
+		fmt.Fprint(w, "data: [DONE]\n\n")
+	}))
+	t.Cleanup(upstream.Close)
+	configureModel(t, ts, upstream, "primary-model")
+
+	chartID := castTestChartID(t, ts)
+	body := `{"question":"这次考试能否通过","style":"plain"}`
+	// 首轮：拿到 fakeReading 并缓存。
+	if _, _, errEvent, done := sseText(t, postSSE(t, ts, "/api/v1/charts/"+chartID+"/interpret", body)); errEvent != nil || !done {
+		t.Fatalf("首轮解读失败: err=%v done=%v", errEvent, done)
+	}
+	// 强制重新解读：上游先给一版与上一版雷同的，触发分歧重写后换成 diverged。
+	_, forcedText, errEvent, done := sseText(t, postSSE(t, ts, "/api/v1/charts/"+chartID+"/interpret", `{"question":"这次考试能否通过","style":"plain","force":true}`))
+	if errEvent != nil || !done {
+		t.Fatalf("重新解读失败: err=%v done=%v", errEvent, done)
+	}
+	if forcedText != diverged {
+		t.Fatalf("雷同版应被换成换骨架的新版，实得 %q", forcedText)
+	}
+	// 1 首轮 + 1 强制首版（雷同）+ 1 分歧重写 = 3 次上游调用。
+	if got := atomic.LoadInt32(&hits); got != 3 {
+		t.Fatalf("上游调用次数 = %d，期望 3（雷同触发一次分歧重写）", got)
 	}
 }
 

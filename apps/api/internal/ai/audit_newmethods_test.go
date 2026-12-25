@@ -79,6 +79,37 @@ func TestAuditFollowupAcceptsGroundedNewMethods(t *testing.T) {
 	}
 }
 
+func TestAuditMeiHuaTrigramDoesNotFlagCommonWords(t *testing.T) {
+	chart := meiHuaFixture()
+	// 「兑现」里的「兑」是日常词，不是盘面外的八卦，不能误拦。
+	if issues := AuditFollowup("面试通过后能不能兑现 offer，要看后续流程。", chart); len(issues) > 0 {
+		t.Fatalf("日常词不应被误判成八卦：%v", issues)
+	}
+	// 真正把盘面外的卦象当术语写出来时仍要拦截。
+	if issues := AuditFollowup("用卦其实是兑金，所以事情会变强。", chart); len(issues) == 0 {
+		t.Fatal("盘面外的八卦术语应被拦截")
+	}
+	// 八卦取象句“离为火、震为雷”不是把本卦说成离为火，盘面已有离、震时应放行。
+	if issues := AuditFollowup("本卦火雷噬嗑，上离下震，离为火、震为雷，变卦火地晋。", chart); len(issues) > 0 {
+		t.Fatalf("八卦取象句不应被误判成卦名：%v", issues)
+	}
+	// 明确把互卦说成别的卦时仍要拦截。
+	if issues := AuditFollowup("互卦其实是乾为天。", chart); len(issues) == 0 {
+		t.Fatal("把互卦说成盘面之外的卦名应被拦截")
+	}
+}
+
+func TestAuditQiMenKongRepeatsSameSet(t *testing.T) {
+	chart := qiMenFixture()
+	// 同一组空亡在后文再次出现，不应被误判成多写地支。
+	if issues := AuditFollowup("离九宫空亡午、未，午、未填实是应期。", chart); len(issues) > 0 {
+		t.Fatalf("重复同一组空亡不应被拦截: %v", issues)
+	}
+	if issues := AuditFollowup("离九宫空亡午、酉。", chart); len(issues) == 0 {
+		t.Fatal("空亡写成另一组地支仍应被拦截")
+	}
+}
+
 func TestAuditFollowupRejectsUngroundedNewMethods(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -107,5 +138,19 @@ func TestAuditFollowupRejectsUngroundedNewMethods(t *testing.T) {
 				t.Fatal("盘面事实之外的术语应被拦截")
 			}
 		})
+	}
+}
+
+func TestQiMenAuditAcceptsChineseNumeralForJu(t *testing.T) {
+	chart := qiMenFixture()
+	// 盘面事实写作「阴遁2局」，模型写成「阴遁二局」是同一个局数，不应误拦。
+	for _, text := range []string{"本局为阴遁二局。", "本局为阴遁2局。"} {
+		if issues := AuditFollowup(text, chart); len(issues) != 0 {
+			t.Fatalf("文本 %q 不应被拦截，实际问题：%v", text, issues)
+		}
+	}
+	// 局数真的写错时仍必须拦截。
+	if issues := AuditFollowup("本局为阴遁三局。", chart); len(issues) == 0 {
+		t.Fatal("阴遁三局与盘面阴遁2局不符，应被拦截")
 	}
 }

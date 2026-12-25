@@ -22,6 +22,8 @@ import (
 	"github.com/huayuehua15-netizen/mingyun/paipan/ziwei"
 )
 
+const maxQuestionRunes = 1000
+
 // castRequest 六术共用的排盘请求。六爻使用 mode/coins/lines；大六壬使用 at；
 // 紫微使用 gender/calendar_type/birth_date/birth_time 等出生信息。
 type castRequest struct {
@@ -75,8 +77,8 @@ func (s *Server) handleCast(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, badRequest("请求体不是合法 JSON", nil))
 		return
 	}
-	if utf8.RuneCountInString(req.Question) > 200 {
-		writeAPIError(w, r, badRequest("问题不得超过 200 字", map[string]string{"question": "too long"}))
+	if utf8.RuneCountInString(req.Question) > maxQuestionRunes {
+		writeAPIError(w, r, badRequest("问题不得超过 1000 字", map[string]string{"question": "too long"}))
 		return
 	}
 
@@ -266,12 +268,18 @@ func (s *Server) castZiWeiChart(req castRequest) (schema.Chart, *apiError) {
 	}
 
 	// birth.SolarTime 已经按真太阳时/晚子时归一化，这里不再二次校正。
+	// 晚子时出生时 ParseBirth 已把日期推到次日并保留 23 点；若这里仍按子初
+	// 换日，日柱会再进一天，时干也跟着错一天，所以要改用子正口径。
+	boundary := req.DayBoundary
+	if birth.LateZi && (boundary == "" || boundary == calendar.ZiChu.String()) {
+		boundary = calendar.ZiZheng.String()
+	}
 	falseVal := false
 	cal, apiErr := s.buildCalendar(calendarQuery{
 		at:        birth.SolarTime.Format(time.RFC3339),
 		tz:        tz,
 		trueSolar: &falseVal,
-		boundary:  req.DayBoundary,
+		boundary:  boundary,
 	})
 	if apiErr != nil {
 		return schema.Chart{}, apiErr

@@ -32,6 +32,22 @@ func TestAuditLiuYaoRelationChecksAcceptGrounded(t *testing.T) {
 	}
 }
 
+func TestAuditLiuYaoAcceptsCompoundMarks(t *testing.T) {
+	chart := liuYaoRoleFixture()
+	// 真实盘面末段会用顿号把多个标记连写；暗动也是引擎事实，不能因为没拆开而误杀。
+	chart.Facts = append(chart.Facts, schema.Fact{
+		Key: "liuyao.line.2", Label: "二爻",
+		Value: "少阳｜甲子水｜妻财｜白虎｜静｜旺、日冲、暗动", Weight: schema.WeightCore,
+	})
+	text := `初爻旬空，二爻旺且暗动。`
+	if issues := AuditFollowup(text, chart); len(issues) > 0 {
+		t.Fatalf("盘面明确标注暗动时，输出初爻/二爻暗动不应被拦截: %v", issues)
+	}
+	if issues := AuditFollowup(`二爻日冲。`, chart); len(issues) > 0 {
+		t.Fatalf("连写标记里的日冲也不应丢失: %v", issues)
+	}
+}
+
 func TestAuditLiuYaoRelationChecksRejectWrongFacts(t *testing.T) {
 	cases := []struct {
 		name string
@@ -62,8 +78,8 @@ func daLiuRenRoleFixture() schema.Chart {
 			{Key: "daliuren.month_general", Label: "月将", Value: "寅将功曹（小雪后）", Weight: schema.WeightCore},
 			{Key: "daliuren.day", Label: "日干支", Value: "乙巳", Weight: schema.WeightCore},
 			{Key: "daliuren.hour", Label: "占时", Value: "酉时", Weight: schema.WeightCore},
-			{Key: "daliuren.sike", Label: "四课", Value: "1课辰上酉（下生上）；2课酉上寅（下贼上）；3课巳上戌（下生上）；4课戌上卯（上克下）", Weight: schema.WeightCore},
-			{Key: "daliuren.sike.1", Label: "第1课", Value: "辰上酉 · 下生上", Weight: schema.WeightNormal},
+			{Key: "daliuren.sike", Label: "四课", Value: "1课乙上酉（上克下）；2课酉上寅（下贼上）；3课巳上戌（下生上）；4课戌上卯（上克下）", Weight: schema.WeightCore},
+			{Key: "daliuren.sike.1", Label: "第1课", Value: "乙上酉 · 上克下", Weight: schema.WeightNormal},
 			{Key: "daliuren.sike.2", Label: "第2课", Value: "酉上寅 · 下贼上", Weight: schema.WeightNormal},
 			{Key: "daliuren.sike.3", Label: "第3课", Value: "巳上戌 · 下生上", Weight: schema.WeightNormal},
 			{Key: "daliuren.sike.4", Label: "第4课", Value: "戌上卯 · 上克下", Weight: schema.WeightNormal},
@@ -81,9 +97,14 @@ func daLiuRenRoleFixture() schema.Chart {
 }
 
 func TestAuditDaLiuRenRelationChecks(t *testing.T) {
-	ok := `初传寅，中传未，末传子；三传寅→未→子；课体为贼克，贵人临寅；第一课下生上。`
+	ok := `初传寅，中传未，末传子；三传寅→未→子；课体为贼克，贵人临寅；第一课上克下。`
 	if issues := AuditFollowup(ok, daLiuRenRoleFixture()); len(issues) > 0 {
 		t.Fatalf("合规的大六壬关系描述不应被拦截: %v", issues)
+	}
+	// 概述「四课中……」不是在说「第4课」，不能把后面的关系误安到第四课。
+	summary := `四课中第2课下贼上；第4课上克下。`
+	if issues := AuditFollowup(summary, daLiuRenRoleFixture()); len(issues) > 0 {
+		t.Fatalf("四课概述不应被误判成第4课关系错误: %v", issues)
 	}
 
 	bad := []struct {
@@ -95,7 +116,8 @@ func TestAuditDaLiuRenRelationChecks(t *testing.T) {
 		{"课体写错", "课体为涉害。"},
 		{"天将临宫写错", "贵人临丑。"},
 		{"天将所乘写错", "贵人乘酉。"},
-		{"四课关系写错", "第一课上克下。"},
+		{"四课关系写错", "第一课下生上。"},
+		{"第四课关系写错", "第4课下贼上。"},
 	}
 	for _, tc := range bad {
 		t.Run(tc.name, func(t *testing.T) {
@@ -167,6 +189,49 @@ func qiMenRoleFixture() schema.Chart {
 	}
 }
 
+func TestAuditZiWeiIgnoresAnnualMingGong(t *testing.T) {
+	chart := ziWeiRoleFixture()
+	if issues := AuditFollowup(`流年命宫在午宫。`, chart); len(issues) > 0 {
+		t.Fatalf("流年命宫不应被当作本命命宫校验: %v", issues)
+	}
+	if issues := AuditFollowup(`流年之命宫在午宫。`, chart); len(issues) > 0 {
+		t.Fatalf("流年之命宫不应被当作本命命宫校验: %v", issues)
+	}
+	chart.Facts = append(chart.Facts, schema.Fact{
+		Key: "ziwei.liunian_sihua", Label: "流年四化",
+		Value: "丙干：天同化禄在子女宫(酉)、天机化权在父母宫(丑)、文昌化科在交友宫(巳)、廉贞化忌在迁移宫(午)",
+	})
+	if issues := AuditFollowup(`流年命宫在午宫，流年天同化禄在子女宫。`, chart); len(issues) > 0 {
+		t.Fatalf("盘面已有流年四化时不应误判: %v", issues)
+	}
+	if issues := AuditFollowup(`命宫在午宫。`, chart); len(issues) == 0 {
+		t.Fatal("本命命宫写错仍应被拦截")
+	}
+}
+
+func TestAuditZiWeiAnnualPalaceStar(t *testing.T) {
+	chart := schema.Chart{
+		Method: schema.MethodZiWei,
+		Facts: []schema.Fact{
+			{Key: "ziwei.palace.0", Label: "命宫", Value: "子宫 · 戊子 · 主星 破军", Weight: schema.WeightNormal},
+			{Key: "ziwei.palace.1", Label: "官禄宫", Value: "辰宫 · 庚辰 · 主星 贪狼 · 辅星 地劫", Weight: schema.WeightNormal},
+			{Key: "ziwei.palace.2", Label: "夫妻宫", Value: "戌宫 · 丙戌 · 主星 武曲化权 · 辅星 铃星", Weight: schema.WeightNormal},
+			{Key: "ziwei.palace.3", Label: "福德宫", Value: "寅宫 · 戊寅 · 主星 紫微、天府", Weight: schema.WeightNormal},
+			{Key: "ziwei.liunian_palaces", Label: "流年十二宫", Value: "流年命宫在午（本命迁移宫）、流年官禄在戌（本命夫妻宫）、流年财帛在寅（本命福德宫）", Weight: schema.WeightCore},
+		},
+	}
+
+	ok := `流年官禄在戌，武曲化权；流年财帛在寅，紫微天府同宫。`
+	if issues := AuditFollowup(ok, chart); len(issues) > 0 {
+		t.Fatalf("合规的流年宫位星曜描述不应被拦截: %v", issues)
+	}
+
+	bad := `流年官禄宫贪狼地劫被引动。`
+	if issues := AuditFollowup(bad, chart); len(issues) == 0 {
+		t.Fatal("本命官禄的贪狼地劫安到流年官禄宫时应被拦截")
+	}
+}
+
 func TestAuditQiMenRelationChecks(t *testing.T) {
 	ok := `阴遁2局；值符天英落震三宫，值使景门落艮八宫；天冲在坎一宫，杜门在坎一宫，太阴在坎一宫；马星在乾六宫，空亡午未；乙加己在坎一宫。`
 	if issues := AuditFollowup(ok, qiMenRoleFixture()); len(issues) > 0 {
@@ -213,9 +278,9 @@ func TestAuditMeiHuaRelationChecks(t *testing.T) {
 	chart := meiHuaFixture()
 	chart.Facts = append(chart.Facts,
 		schema.Fact{Key: "meihua.relation", Label: "体用关系", Value: "用生体", Weight: schema.WeightCore},
-		schema.Fact{Key: "meihua.changed", Label: "变卦关系", Value: "变生体", Weight: schema.WeightNormal},
+		schema.Fact{Key: "meihua.changed", Label: "变卦关系", Value: "体生变", Weight: schema.WeightNormal},
 	)
-	ok := `本卦火雷噬嗑，互卦水山蹇，变卦火地晋；体卦离，用卦震，用生体，变生体。第1爻动。`
+	ok := `本卦火雷噬嗑，互卦水山蹇，变卦火地晋；体卦离，用卦震，用生体，体生变。第1爻动。`
 	if issues := AuditFollowup(ok, chart); len(issues) > 0 {
 		t.Fatalf("合规的梅花关系描述不应被拦截: %v", issues)
 	}

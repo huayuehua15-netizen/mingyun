@@ -67,6 +67,10 @@ func TestNumberCast(t *testing.T) {
 	if p.Relation != "用生体" {
 		t.Fatalf("关系 = %s，想要用生体", p.Relation)
 	}
+	// 初爻动，下卦震变坤（土）；体离火生变卦用卦坤土，应为体生变，不能拿原卦震木算成变生体。
+	if p.ChangedRelation != "体生变" {
+		t.Fatalf("变卦关系 = %s，想要体生变", p.ChangedRelation)
+	}
 	if p.BianGua.Name == "" || p.HuGua.Name == "" {
 		t.Fatal("互卦/变卦为空")
 	}

@@ -30,6 +30,9 @@ tmp/
 backups/
 uploads/
 data/
+# 前端研习页的静态教程数据属于源码，不是运行产物
+!apps/web/src/data/
+!apps/web/src/data/**
 .testdata/
 
 # APP 打包产物与签名（密钥绝不入库）

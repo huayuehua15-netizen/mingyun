@@ -326,6 +326,36 @@ func TestUseShenStateFact(t *testing.T) {
 	if !strings.Contains(value, "旬空") || !strings.Contains(value, "日合") {
 		t.Fatalf("用神旺衰应带上旬空与日合等状态: %s", value)
 	}
+	if !strings.Contains(value, "综合信号档位：") {
+		t.Fatalf("用神旺衰应给出综合信号档位: %s", value)
+	}
+}
+
+func TestUseShenSignalTier(t *testing.T) {
+	cases := []struct {
+		name   string
+		marks  []string
+		moving bool
+		want   string
+	}{
+		{"旺相得日生", []string{"旺", "日生"}, false, "强"},
+		{"相而动", []string{"相"}, true, "强"},
+		{"休而无伤", []string{"休"}, false, "中"},
+		{"旺但旬空日克", []string{"旺", "旬空", "日克"}, false, "中"},
+		{"囚受日克逢月破", []string{"囚", "日克", "月破"}, false, "弱"},
+	}
+	for _, c := range cases {
+		score := lineSignalScore(c.marks, c.moving)
+		if got := useShenSignalTier(score, true, false, false); got != c.want {
+			t.Fatalf("%s：档位 %s（分 %d），期望 %s", c.name, got, score, c.want)
+		}
+	}
+	if got := useShenSignalTier(0, false, true, false); got != "弱（用神伏藏未出）" {
+		t.Fatalf("伏神档位 = %s", got)
+	}
+	if got := useShenSignalTier(0, false, false, true); got != "弱（用神不上卦）" {
+		t.Fatalf("不上卦档位 = %s", got)
+	}
 }
 
 func TestMarksAnDongAndRuMu(t *testing.T) {

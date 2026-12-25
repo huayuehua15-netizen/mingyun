@@ -331,6 +331,58 @@ func TestCastErrors(t *testing.T) {
 	}
 }
 
+func TestCastQuestionLengthLimit(t *testing.T) {
+	ts := newTestEnv(t)
+
+	longBody, err := json.Marshal(map[string]any{
+		"question": strings.Repeat("问", 1001),
+		"mode":     "numbers",
+		"numbers":  []int{3, 4},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := doRequest(t, ts, http.MethodPost, "/api/v1/charts/meihua/cast", string(longBody), http.StatusBadRequest)
+	if env.Code != 10001 || !strings.Contains(env.Message, "1000") {
+		t.Fatalf("超长问题应被拒绝，code=%d message=%q", env.Code, env.Message)
+	}
+
+	okBody, err := json.Marshal(map[string]any{
+		"question": strings.Repeat("问", 1000),
+		"mode":     "numbers",
+		"numbers":  []int{3, 4},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env = doRequest(t, ts, http.MethodPost, "/api/v1/charts/meihua/cast", string(okBody), http.StatusOK)
+	var view chartView
+	if err := json.Unmarshal(env.Data, &view); err != nil {
+		t.Fatal(err)
+	}
+	if got := len([]rune(view.Question)); got != 1000 {
+		t.Fatalf("1000 字问题应完整保存，实为 %d 字", got)
+	}
+
+	interpretBody, err := json.Marshal(map[string]any{"question": strings.Repeat("问", 1001)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env = doRequest(t, ts, http.MethodPost, "/api/v1/charts/"+view.ChartID+"/interpret", string(interpretBody), http.StatusBadRequest)
+	if env.Code != 10001 || !strings.Contains(env.Message, "1000") {
+		t.Fatalf("首轮解读超长问题应被拒绝，code=%d message=%q", env.Code, env.Message)
+	}
+
+	followupBody, err := json.Marshal(map[string]any{"message": strings.Repeat("问", 1001)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env = doRequest(t, ts, http.MethodPost, "/api/v1/charts/"+view.ChartID+"/messages", string(followupBody), http.StatusBadRequest)
+	if env.Code != 10001 || !strings.Contains(env.Message, "1000") {
+		t.Fatalf("超长追问应被拒绝，code=%d message=%q", env.Code, env.Message)
+	}
+}
+
 func TestCastDaLiuRen(t *testing.T) {
 	ts := newTestEnv(t)
 	body := `{"question":"这次考试能否通过？","at":"2026-11-25T14:32:00+08:00","tz":"Asia/Shanghai","use_true_solar_time":false}`
@@ -512,5 +564,35 @@ func TestCastBacksOutOfRange(t *testing.T) {
 	env := doRequest(t, ts, http.MethodPost, "/api/v1/charts/liuyao/cast", body, http.StatusBadRequest)
 	if env.Code != 10001 {
 		t.Errorf("背数越界错误码 = %d", env.Code)
+	}
+}
+
+func TestCastZiWeiLateZiCalendar(t *testing.T) {
+	ts := newTestEnv(t)
+	// 2000-01-01 晚子时：晚子时归次日（2000-01-02），不能再被子初规则二次推到 1 月 3 日。
+	body := `{"question":"晚子时生盘","gender":"male","calendar_type":"solar","birth_date":"2000-01-01","birth_time":"23:30","tz":"Asia/Shanghai","use_true_solar_time":false}`
+	env := doRequest(t, ts, http.MethodPost, "/api/v1/charts/ziwei/cast", body, http.StatusOK)
+	if env.Code != 0 {
+		t.Fatalf("code = %d, message = %s", env.Code, env.Message)
+	}
+	var view struct {
+		Calendar struct {
+			SolarTime string `json:"solar_time"`
+			DayGZ     string `json:"day_gz"`
+			HourGZ    string `json:"hour_gz"`
+		} `json:"calendar"`
+	}
+	if err := json.Unmarshal(env.Data, &view); err != nil {
+		t.Fatal(err)
+	}
+	if view.Calendar.DayGZ != "己未" {
+		t.Fatalf("晚子时生日柱 = %s，期望己未（2000-01-02）", view.Calendar.DayGZ)
+	}
+	if view.Calendar.HourGZ != "甲子" {
+		t.Fatalf("晚子时生时柱 = %s，期望甲子", view.Calendar.HourGZ)
+	}
+	wantSolar := "2000-01-02T23:30:00+08:00"
+	if view.Calendar.SolarTime != wantSolar {
+		t.Fatalf("归一化后的出生时刻 = %s，期望 %s", view.Calendar.SolarTime, wantSolar)
 	}
 }

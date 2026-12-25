@@ -37,6 +37,11 @@ func TestSelectUseShenByTopic(t *testing.T) {
 		{name: "六亲爸爸", question: "爸爸今年运势如何", wantTopic: TopicFamily, wantFirst: "父母", wantConf: "definite"},
 		{name: "未知", question: "最近运势如何", wantTopic: TopicGeneral, wantConf: "open"},
 		{name: "显式覆盖", question: "这次考试能否通过", override: "wealth", wantTopic: TopicWealth, wantFirst: "妻财", wantConf: "definite"},
+		{name: "求职多关键词", question: "找工作面试后会不会录取，工资有点低", wantTopic: TopicCareer, wantFirst: "官鬼", wantConf: "definite"},
+		{name: "校招offer", question: "校招投了三个岗位，什么时候有offer", wantTopic: TopicCareer, wantFirst: "官鬼", wantConf: "definite"},
+		{name: "纯工资", question: "这个月工资什么时候发", wantTopic: TopicWealth, wantFirst: "妻财", wantConf: "definite"},
+		{name: "感情夹工资", question: "女朋友嫌我工资低要分手", wantTopic: TopicRelationship, wantConf: "needs_gender"},
+		{name: "考研录取", question: "考研录取结果什么时候出", wantTopic: TopicExam, wantFirst: "父母", wantConf: "definite"},
 	}
 
 	for _, tc := range cases {

@@ -4,9 +4,11 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/store"
+	"github.com/huayuehua15-netizen/mingyun/paipan/schema"
 )
 
 // 解读缓存的读写与回放。
@@ -32,6 +34,39 @@ func startSSE(w http.ResponseWriter, r *http.Request) bool {
 	w.WriteHeader(http.StatusOK)
 	flusher.Flush()
 	return true
+}
+
+// readingCacheKeyFor 在盘面指纹之外带上会随时间变化的紫微大限/流年范围。
+// 同一张命盘跨立春或换大限后，流年事实变了，旧解读不能再命中。
+func readingCacheKeyFor(snapshotHash, question, style, promptVersion, model string, chart schema.Chart) string {
+	keySnapshot := snapshotHash
+	if scope := cacheFactScope(chart); keySnapshot != "" && scope != "" {
+		keySnapshot += "\n" + scope
+	}
+	return store.ReadingCacheKey(keySnapshot, question, style, promptVersion, model)
+}
+
+func cacheFactScope(chart schema.Chart) string {
+	if chart.Method != schema.MethodZiWei {
+		return ""
+	}
+	var liunian, daxian string
+	for _, f := range chart.Facts {
+		switch f.Label {
+		case "流年":
+			liunian = f.Value
+		case "现行大限":
+			if _, after, ok := strings.Cut(f.Value, "："); ok {
+				daxian = after
+			} else {
+				daxian = f.Value
+			}
+		}
+	}
+	if liunian == "" && daxian == "" {
+		return ""
+	}
+	return liunian + "；" + daxian
 }
 
 // lookupReading 读缓存。缓存不可用或未命中都返回 false，调用方照常走模型。

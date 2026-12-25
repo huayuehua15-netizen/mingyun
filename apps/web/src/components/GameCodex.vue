@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const emit = defineEmits<{
   (e: 'cast', method: 'liuyao' | 'daliuren' | 'ziwei' | 'xiaoliuren' | 'meihua' | 'qimen'): void
+  (e: 'learn'): void
   (e: 'home'): void
 }>()
 
@@ -80,9 +81,16 @@ const volumes = [
       <div class="codex-mark">典</div>
     </header>
 
-    <p class="codex-intro">
-      命云是一间可以走进去的术数书房。六术各有自己的盘与断法：六爻问事，大六壬起课，紫微斗数看命；小六壬、梅花、奇门专门看近期一件具体事。
-    </p>
+    <div class="codex-intro-row">
+      <p class="codex-intro">
+        命云是一间可以走进去的术数书房。六术各有自己的盘与断法：六爻问事，大六壬起课，紫微斗数看命；小六壬、梅花、奇门专门看近期一件具体事。
+      </p>
+      <button class="codex-learn" type="button" @click="emit('learn')">
+        <span>研习卷</span>
+        先读源流与六十四卦释义
+        <i aria-hidden="true">→</i>
+      </button>
+    </div>
 
     <div class="codex-list">
       <div class="codex-head" aria-hidden="true">

@@ -1,6 +1,7 @@
 package xiaoliuren
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -57,6 +58,25 @@ func TestCastHourMovesPalace(t *testing.T) {
 	}
 }
 
+func TestFactsExposeMonthDayAndMeaning(t *testing.T) {
+	cal := buildCal(t, "2024-02-10 10:30")
+	chart, err := Cast(Input{}, cal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := chart.Payload.(Payload)
+	got := map[string]string{}
+	for _, f := range chart.Facts {
+		got[f.Label] = f.Value
+	}
+	if !strings.Contains(got["月宫"], p.MonthPalace.Name) || !strings.Contains(got["日宫"], p.DayPalace.Name) {
+		t.Fatalf("月宫/日宫事实缺少属性: 月=%q 日=%q", got["月宫"], got["日宫"])
+	}
+	if !strings.Contains(got["落宫"], p.FinalPalace.Meaning) {
+		t.Fatalf("落宫事实缺少释义: %q", got["落宫"])
+	}
+}
+
 func TestThreePalacesDiffer(t *testing.T) {
 	cal := buildCal(t, "2024-02-10 10:30")
 	chart, err := Cast(Input{}, cal)
@@ -69,5 +89,23 @@ func TestThreePalacesDiffer(t *testing.T) {
 	}
 	if len(p.SixPalaces) != 6 {
 		t.Fatalf("六宫数量 = %d", len(p.SixPalaces))
+	}
+}
+
+func TestFactsExposeSignalTier(t *testing.T) {
+	// 月大安（吉）、日大安（吉）、时空亡（凶）：+2 吉 -1 凶 = 落在中/强档。
+	cal := buildCal(t, "2024-02-10 10:30")
+	chart, err := Cast(Input{}, cal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var luogong string
+	for _, f := range chart.Facts {
+		if f.Label == "落宫" {
+			luogong = f.Value
+		}
+	}
+	if !strings.Contains(luogong, "综合信号档位：") {
+		t.Fatalf("落宫事实应带综合信号档位: %q", luogong)
 	}
 }

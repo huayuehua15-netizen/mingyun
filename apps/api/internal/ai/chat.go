@@ -71,6 +71,17 @@ func (c *Client) Provider() string {
 	return c.cfg.Provider()
 }
 
+// RefreshVariant 返回用于「重新解读」的副本：把温度至少抬到 0.9，让同一题
+// 重写时真正换措辞、换论证，而不是低温下同义改写。原客户端不受影响。
+func (c *Client) RefreshVariant() *Client {
+	if c == nil || c.cfg.Temperature >= 0.9 {
+		return c
+	}
+	cfg := c.cfg
+	cfg.Temperature = 0.9
+	return NewClient(cfg)
+}
+
 // MaxTokens 环境变量给出的默认输出上限。
 func (c *Client) MaxTokens() int {
 	if c == nil || c.cfg.MaxTokens <= 0 {

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -79,8 +80,8 @@ func TestWithCORSPreflight(t *testing.T) {
 	if got := rec.Header().Get("Access-Control-Allow-Methods"); got == "" {
 		t.Fatal("预检缺 Allow-Methods")
 	}
-	if got := rec.Header().Get("Access-Control-Allow-Headers"); got == "" {
-		t.Fatal("预检缺 Allow-Headers")
+	if got := rec.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(got, "X-Device-Id") {
+		t.Fatalf("预检 Allow-Headers 未放行 X-Device-Id，实际 %q", got)
 	}
 	if rec.Header().Get("X-Test-Hit") != "" {
 		t.Fatal("预检不应落到业务 handler")

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/ai"
@@ -63,6 +64,73 @@ func (s *Server) recordTurn(kind, chartID, question, answer, mode, model, provid
 	if _, err := ms.SaveMessage(answerMsg); err != nil {
 		log.Printf("记录回答 chart=%s kind=%s error=%v", chartID, kind, err)
 	}
+}
+
+// priorReadingDigests 取这张盘最近两轮 AI 首轮解读的断语摘要，供新解读
+// 对齐结论，避免同一个问题换个措辞就得到相反答案。exclude 是本次要绕开的
+// 正文（重新解读的上一版），为空时不筛。存储不支持或没有历史时返回空串。
+func (s *Server) priorReadingDigests(chartID, exclude string) string {
+	ms, ok := s.messageStore()
+	if !ok {
+		return ""
+	}
+	msgs, err := ms.ListMessages(chartID)
+	if err != nil || len(msgs) == 0 {
+		return ""
+	}
+	var digests []string
+	for i := len(msgs) - 1; i >= 0 && len(digests) < 2; i-- {
+		m := msgs[i]
+		if m.Role != store.RoleAssistant || m.Kind != store.KindReading || m.Mode != "ai" {
+			continue
+		}
+		if exclude != "" && m.Content == exclude {
+			continue
+		}
+		d := duanyuDigest(m.Content)
+		if d == "" {
+			continue
+		}
+		label := "此前解读"
+		if j := prevUserQuestionIndex(msgs, i); j >= 0 {
+			q := []rune(msgs[j].Content)
+			if len(q) > 24 {
+				label = "此前问「" + string(q[:24]) + "…」"
+			} else {
+				label = "此前问「" + string(q) + "」"
+			}
+		}
+		digests = append(digests, label+"的断语："+d)
+	}
+	for l, r := 0, len(digests)-1; l < r; l, r = l+1, r-1 {
+		digests[l], digests[r] = digests[r], digests[l]
+	}
+	return strings.Join(digests, "\n")
+}
+
+// prevUserQuestionIndex 向前找这条回答对应的那次提问。
+func prevUserQuestionIndex(msgs []store.Message, answerIdx int) int {
+	for j := answerIdx - 1; j >= 0; j-- {
+		if msgs[j].Role == store.RoleUser && msgs[j].Kind == store.KindReading {
+			return j
+		}
+	}
+	return -1
+}
+
+// duanyuDigest 截取解读正文里「## 断语」段的前 160 字作为结论摘要。
+func duanyuDigest(content string) string {
+	_, rest, ok := strings.Cut(content, "## 断语")
+	if !ok {
+		return ""
+	}
+	digest, _, _ := strings.Cut(rest, "\n##")
+	digest = strings.Join(strings.Fields(digest), " ")
+	runes := []rune(digest)
+	if len(runes) > 160 {
+		digest = string(runes[:160]) + "…"
+	}
+	return digest
 }
 
 // messageView 是对外暴露的消息视图。

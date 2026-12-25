@@ -20,10 +20,11 @@ import QiMenBoard from './components/QiMenBoard.vue'
 import GameHome from './components/GameHome.vue'
 import GameArchive from './components/GameArchive.vue'
 import GameCodex from './components/GameCodex.vue'
+import GameAcademy from './components/GameAcademy.vue'
 import GameSettings from './components/GameSettings.vue'
 import GameNav from './components/GameNav.vue'
 
-const VALID_VIEWS: ViewName[] = ['home', 'cast', 'archive', 'codex', 'settings']
+const VALID_VIEWS: ViewName[] = ['home', 'cast', 'archive', 'codex', 'academy', 'settings']
 
 function resolveInitialView(): ViewName {
   const fromHash = window.location.hash.replace(/^#\/?/, '') as ViewName
@@ -81,19 +82,19 @@ const questionPresets = computed(() => {
   return presets[method.value]
 })
 
+const VIEW_TITLES: Record<ViewName, string> = {
+  home: '山门',
+  cast: '',
+  archive: '卦历',
+  codex: '六术',
+  academy: '研习',
+  settings: '模型'
+}
+
 watch(
   [view, methodLabel],
   ([current, label]) => {
-    const viewName =
-      current === 'home'
-        ? '山门'
-        : current === 'cast'
-          ? label
-          : current === 'archive'
-            ? '卦历'
-            : current === 'codex'
-              ? '六术'
-              : '模型'
+    const viewName = current === 'cast' ? label : VIEW_TITLES[current]
     document.title = `命云 MingYun · ${viewName}`
   },
   { immediate: true }
@@ -1163,6 +1164,13 @@ function onHomeStart(next?: CastMethod) {
   startMethod('liuyao')
 }
 
+const academyMethod = ref<CastMethod>('liuyao')
+
+function openAcademy(next?: CastMethod) {
+  if (next) academyMethod.value = next
+  navigate('academy')
+}
+
 function switchMethod(next: CastMethod) {
   if (next === method.value) return
   const hadChart = !!chart.value
@@ -1264,7 +1272,7 @@ function resetReading() {
   }
 }
 
-async function startReading() {
+async function startReading(force = false) {
   const current = chart.value
   if (!current) return
 
@@ -1309,7 +1317,8 @@ async function startReading() {
           r.error = ev.data.message || '解读服务暂时不可用'
         }
       },
-      ctrl.signal
+      ctrl.signal,
+      force
     )
     if (seq === readingSeq && reading.value.status === 'streaming') {
       reading.value.status = 'done'
@@ -1814,15 +1823,15 @@ function formatTime(iso: string): string {
             <em
               v-if="method !== 'ziwei'"
               class="question-count"
-              :class="{ 'is-near': question.length > 180 }"
-            >{{ question.length }}/200</em>
+              :class="{ 'is-near': question.length > 900 }"
+            >{{ question.length }}/1000</em>
           </label>
           <textarea
             id="question"
             ref="questionEl"
             v-model="question"
             rows="3"
-            maxlength="200"
+            maxlength="1000"
             :placeholder="
               method === 'ziwei'
                 ? '例如：今年的事业与感情如何？'
@@ -2291,7 +2300,7 @@ function formatTime(iso: string): string {
         <button
           class="reading-refresh"
           :disabled="readingBusy || followupBusy"
-          @click="startReading"
+          @click="startReading(true)"
         >
           {{ reading.status === 'error' ? '重试' : '重新解读' }}
         </button>
@@ -2328,7 +2337,7 @@ function formatTime(iso: string): string {
           <p v-else-if="readingBusy" class="reading-note">正在解读…</p>
           <div v-else-if="reading.status === 'error'" class="reading-error">
             <p>{{ reading.error }}</p>
-            <button class="reading-retry" @click="startReading">重试</button>
+            <button class="reading-retry" @click="startReading(true)">重试</button>
           </div>
           <p v-else class="reading-note">暂无断语。</p>
           <div v-if="reading.mode === 'offline'" class="reading-offline">
@@ -2417,7 +2426,7 @@ function formatTime(iso: string): string {
             ref="followupInputEl"
             v-model="followupInput"
             rows="2"
-            maxlength="200"
+            maxlength="1000"
             :disabled="followupBusy"
             placeholder="接着问这张盘，例如：应期为什么会拖到出空之后？"
             @keydown="onFollowupKeydown"
@@ -2454,7 +2463,7 @@ function formatTime(iso: string): string {
         <span class="case-seal-kicker">{{ methodMeta.volume }} · {{ methodLabel }}</span>
         <strong>此{{ chartUnit }}已收入卦历</strong>
         <p>
-          {{ chart?.payload.gua_name }} · {{ formatTime(currentArchiveEntry.saved_at) }} ·
+          {{ currentArchiveEntry.title || currentArchiveEntry.gua_name }} · {{ formatTime(currentArchiveEntry.saved_at) }} ·
           第 {{ currentCaseOrdinal }} 则
         </p>
       </div>
@@ -2491,10 +2500,20 @@ function formatTime(iso: string): string {
         @home="navigate('home')"
       />
 
+      <GameAcademy
+        v-else-if="view === 'academy'"
+        key="academy"
+        :initial-method="academyMethod"
+        @cast="startMethod"
+        @home="navigate('home')"
+        @codex="navigate('codex')"
+      />
+
       <GameCodex
         v-else
         key="codex"
         @cast="startMethod"
+        @learn="openAcademy()"
         @home="navigate('home')"
       />
 

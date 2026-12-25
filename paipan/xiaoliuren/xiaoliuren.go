@@ -153,9 +153,25 @@ func BuildFacts(p Payload) []schema.Fact {
 			Weight: schema.WeightCore,
 		},
 		{
-			Key:    "xiaoliuren.final",
-			Label:  "落宫",
-			Value:  fmt.Sprintf("%s（%s·%s·%s）· %s", p.FinalPalace.Name, p.FinalPalace.Element, p.FinalPalace.Deity, p.FinalPalace.Direction, p.FinalPalace.Luck),
+			Key:    "xiaoliuren.month",
+			Label:  "月宫",
+			Value:  fmt.Sprintf("%s（%s·%s·%s）· %s · %s", p.MonthPalace.Name, p.MonthPalace.Element, p.MonthPalace.Deity, p.MonthPalace.Direction, p.MonthPalace.Luck, p.MonthPalace.Meaning),
+			Weight: schema.WeightCore,
+			Anchor: "/payload/month_palace",
+		},
+		{
+			Key:    "xiaoliuren.day",
+			Label:  "日宫",
+			Value:  fmt.Sprintf("%s（%s·%s·%s）· %s · %s", p.DayPalace.Name, p.DayPalace.Element, p.DayPalace.Deity, p.DayPalace.Direction, p.DayPalace.Luck, p.DayPalace.Meaning),
+			Weight: schema.WeightCore,
+			Anchor: "/payload/day_palace",
+		},
+		{
+			Key:   "xiaoliuren.final",
+			Label: "落宫",
+			Value: fmt.Sprintf("%s（%s·%s·%s）· %s · %s。综合信号档位：%s",
+				p.FinalPalace.Name, p.FinalPalace.Element, p.FinalPalace.Deity, p.FinalPalace.Direction,
+				p.FinalPalace.Luck, p.FinalPalace.Meaning, xlrSignalTier(p)),
 			Weight: schema.WeightCore,
 			Anchor: "/payload/final_palace",
 		},
@@ -176,4 +192,30 @@ func BuildFacts(p Payload) []schema.Fact {
 		})
 	}
 	return facts
+}
+
+// xlrSignalTier 按六宫吉凶给这张盘一个粗算信号档：落宫（时宫，看当下动向）权重最高，
+// 日宫看事体、月宫看背景次之。吉宫加、凶宫减。这只是校准笃定度的参考档，
+// 落宫吉凶不等于必成必败，仍须结合所问之事与三宫承接细断。
+func xlrSignalTier(p Payload) string {
+	score := 0
+	add := func(luck string, w int) {
+		switch luck {
+		case "吉":
+			score += w
+		case "凶":
+			score -= w
+		}
+	}
+	add(p.FinalPalace.Luck, 2)
+	add(p.DayPalace.Luck, 1)
+	add(p.MonthPalace.Luck, 1)
+	switch {
+	case score >= 3:
+		return "强（落宫与日、月宫多吉，当下顺遂）"
+	case score >= 1:
+		return "中（吉凶参半，成败看具体落宫承接与所问之事）"
+	default:
+		return "弱（落宫偏凶或三宫凶重，此事阻力大，宜降级预期或另寻路径）"
+	}
 }

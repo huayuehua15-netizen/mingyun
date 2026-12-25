@@ -30,7 +30,7 @@ func BuildOfflineReading(chart schema.Chart, question string) string {
 
 	b.WriteString("## 盘面要点\n")
 	b.WriteString("引擎已完成排盘，以下只转录盘面事实：\n")
-	for _, label := range []string{"本卦", "变卦", "世应", "月建日辰", "旬空", "问事类别", "用神"} {
+	for _, label := range []string{"本卦", "变卦", "世应", "月建日辰", "旬空", "问事类别", "用神", "用神旺衰"} {
 		if v := factValue(chart.Facts, label); v != "" {
 			fmt.Fprintf(&b, "· %s：%s\n", label, v)
 		}
@@ -90,7 +90,7 @@ func buildZiWeiOffline(chart schema.Chart, question string) string {
 	var b strings.Builder
 	b.WriteString("## 盘面要点\n")
 	b.WriteString("引擎已完成紫微斗数排盘，以下只转录命盘事实：\n")
-	for _, label := range []string{"生年", "农历生日", "命宫", "身宫", "五行局", "紫微位置", "天府位置", "生年四化", "大限起运", "命宫三方四正"} {
+	for _, label := range []string{"生年", "公历生日", "农历生日", "命宫", "身宫", "五行局", "紫微位置", "天府位置", "生年四化", "大限起运", "现行大限", "流年", "流年命宫", "流年四化", "流年十二宫", "命宫三方四正"} {
 		if v := factValue(chart.Facts, label); v != "" {
 			fmt.Fprintf(&b, "· %s：%s\n", label, v)
 		}
@@ -162,7 +162,7 @@ func buildQiMenOffline(chart schema.Chart, question string) string {
 	var b strings.Builder
 	b.WriteString("## 盘面要点\n")
 	b.WriteString("引擎已完成奇门遁甲起局，以下只转录九宫事实：\n")
-	for _, label := range []string{"起局", "四柱", "旬首", "值符", "值使", "时空亡", "马星", "近期考试/比赛参考", "门迫"} {
+	for _, label := range []string{"起局", "四柱", "旬首", "值符", "值使", "时空亡", "马星", "时干落宫", "近期考试/比赛参考", "门迫"} {
 		if v := factValue(chart.Facts, label); v != "" {
 			fmt.Fprintf(&b, "· %s：%s\n", label, v)
 		}

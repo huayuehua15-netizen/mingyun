@@ -91,7 +91,7 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | mode | enum | 是 | coin / time / manual |
-| question | string | 否 | ≤ 200 字 |
+| question | string | 否 | ≤ 1000 字 |
 | topic | enum | 否 | 显式问事类别：`exam` / `wealth` / `career` / `relationship` / `health` / `travel` / `lost` / `legal` / `family` / `surname` / `general`；为空时按问题关键词分类 |
 | gender | enum | 否 | `male` / `female`；感情类用于定取妻财或官鬼，未填则并列两种取法并标 `needs_gender` |
 | at | string | 否 | RFC3339；缺省为服务端当前时刻（按 tz 解释）。**装卦需要月建日辰，所以 manual 也必须有时间来源。** |
@@ -111,7 +111,7 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| question | string | 解读时必填 | ≤ 200 字。起课接口允许为空以便先存盘，但首轮解读会返回 10001 “请先填写所问之事” |
+| question | string | 解读时必填 | ≤ 1000 字。起课接口允许为空以便先存盘，但首轮解读会返回 10001 “请先填写所问之事” |
 | at | string | 否 | RFC3339 带偏移；缺省为服务端当前时刻（按 tz 解释）。月将加时依赖它 |
 | tz | string | 否 | 默认 `Asia/Shanghai` |
 | lon | float | 否 | 东经度数，默认 120；启用真太阳时必须有值 |
@@ -144,7 +144,7 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 | birth_time | string | 是 | `HH:MM` 或 `HH:MM:SS`；23:00–23:59 晚子时归次日 |
 | is_leap_month | bool | 否 | 仅农历输入有意义；表示 `birth_date` 的月份是闰月 |
 | leap_month_policy | enum | 否 | `as_this_month`（默认）/ `as_next_month`，仅闰月时参与命宫月份计算 |
-| question | string | 否 | ≤ 200 字。为空时首轮解读自动补“看整体格局”的默认问题 |
+| question | string | 否 | ≤ 1000 字。为空时首轮解读自动补“看整体格局”的默认问题 |
 | tz | string | 否 | 默认 `Asia/Shanghai` |
 | lon | float | 否 | 东经度数，默认 120 |
 | use_true_solar_time | bool | 否 | 默认 true。紫微在 `ParseBirth` 内先归一化，构建历法上下文时不会二次校正 |
@@ -169,7 +169,7 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| question | string | 解读时必填 | ≤ 200 字；用于近事解读 |
+| question | string | 解读时必填 | ≤ 1000 字；用于近事解读 |
 | at | string | 否 | RFC3339；缺省为服务端当前时刻 |
 | tz | string | 否 | 默认 `Asia/Shanghai` |
 | lon | float | 否 | 东经度数，默认 120 |
@@ -193,7 +193,7 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 |---|---|---|---|
 | mode | enum | 否 | `time`（默认）/ `numbers` |
 | numbers | int[] | numbers 时必填 | 2 或 3 个 1—999999 的正整数；两组取和定动爻，三组第三数定动爻 |
-| question | string | 是 | ≤ 200 字 |
+| question | string | 是 | ≤ 1000 字 |
 | at / tz / lon / use_true_solar_time / day_boundary | — | 否 | 同小六壬；时间卦使用 |
 
 **梅花响应 payload**
@@ -213,7 +213,7 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| question | string | 解读时必填 | ≤ 200 字 |
+| question | string | 解读时必填 | ≤ 1000 字 |
 | at | string | 否 | RFC3339；缺省为服务端当前时刻，按节气与符头起局 |
 | tz / lon / use_true_solar_time / day_boundary | — | 否 | 同上 |
 | school | object | 否 | 原样记录；默认 `pan=zhuanpan`、`ju=chaibu_futou`、`qin=ji_kun`、`geju=not_included` |
@@ -269,7 +269,7 @@ HTTP 状态码同时使用：400 参数错误、401 未认证、403 无权限、
 }
 ```
 
-- `message` 必填，≤200 字；`history` 只带最近对话，服务端限最近 12 条、每条截断到 2500 字。
+- `message` 必填，≤1000 字；`history` 只带最近对话，服务端限最近 12 条、每条截断到 2500 字。
 - 追问仍走同一套 SSE `meta / delta / usage / done / error`，但输出不要求四段标题；服务端用 `AuditFollowup` 做事实硬校验。
 - 轮次按成功完成的问答计：模型报错或审计拦截时，前端不把这一问计入 6 轮，可在原盘直接重试；服务端按 `history` 里的用户轮次校验，超过 6 轮返回 400。
 

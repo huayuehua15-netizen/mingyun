@@ -11,7 +11,7 @@ import (
 // 传空列表直接返回原 handler，行为与没有这个中间件完全一致。
 //
 // 移动端（Capacitor 套壳）与本地调试需要直连 api 域名，因此列出的来源要
-// 允许 Authorization 与自定义头，并把 X-Request-Id 暴露给前端日志。
+// 允许 Authorization、X-Device-Id（配额主体）与自定义头，并把 X-Request-Id 暴露给前端日志。
 func WithCORS(next http.Handler, origins []string) http.Handler {
 	allowed := make(map[string]bool, len(origins))
 	wildcard := false
@@ -58,7 +58,7 @@ func WithCORS(next http.Handler, origins []string) http.Handler {
 
 		if r.Method == http.MethodOptions {
 			h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-			h.Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Request-Id")
+			h.Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Request-Id, X-Device-Id")
 			h.Set("Access-Control-Max-Age", "600")
 			w.WriteHeader(http.StatusNoContent)
 			return

@@ -37,11 +37,12 @@ type TianPanPalace struct {
 type SiKe struct {
 	Index       int          `json:"index"`
 	Name        string       `json:"name"`
-	Lower       calendar.Zhi `json:"lower"`
+	Lower       string       `json:"lower"`
 	Upper       calendar.Zhi `json:"upper"`
 	LowerWuXing string       `json:"lower_wuxing"`
 	UpperWuXing string       `json:"upper_wuxing"`
 	Relation    string       `json:"relation"`
+	lowerWu     calendar.WuXing
 }
 
 // Chuan 三传之一。
@@ -182,38 +183,34 @@ func earthOfHeaven(tian [12]calendar.Zhi, heaven calendar.Zhi) calendar.Zhi {
 }
 
 func buildSiKe(tian [12]calendar.Zhi, dayGan calendar.Gan, dayZhi calendar.Zhi) []SiKe {
-	firstLower := ganJiZhi(dayGan)
-	firstUpper := tian[firstLower]
-	secondLower := firstUpper
-	secondUpper := tian[secondLower]
-	thirdLower := dayZhi
-	thirdUpper := tian[thirdLower]
-	fourthLower := thirdUpper
-	fourthUpper := tian[fourthLower]
+	firstUpper := tian[ganJiZhi(dayGan)]
+	secondUpper := tian[firstUpper]
+	thirdUpper := tian[dayZhi]
+	fourthUpper := tian[thirdUpper]
 
-	pairs := [][2]calendar.Zhi{
-		{firstLower, firstUpper},
-		{secondLower, secondUpper},
-		{thirdLower, thirdUpper},
-		{fourthLower, fourthUpper},
-	}
+	// 第一课的下神是日干本身（如乙为木），其余三课的下神是地支；
+	// 不能用第一课的寄宫支（如乙寄辰土）代替日干五行，否则乙、丁、戊、辛、癸日
+	// 第一课的上下生克会判错，进而漏掉或误判贼克。
+	lowers := []string{dayGan.String(), firstUpper.String(), dayZhi.String(), thirdUpper.String()}
+	lowerWus := []calendar.WuXing{dayGan.WuXing(), firstUpper.WuXing(), dayZhi.WuXing(), thirdUpper.WuXing()}
+	uppers := []calendar.Zhi{firstUpper, secondUpper, thirdUpper, fourthUpper}
 	out := make([]SiKe, 0, 4)
-	for i, pair := range pairs {
+	for i := range uppers {
 		out = append(out, SiKe{
 			Index:       i + 1,
 			Name:        fmt.Sprintf("第%d课", i+1),
-			Lower:       pair[0],
-			Upper:       pair[1],
-			LowerWuXing: pair[0].WuXing().String(),
-			UpperWuXing: pair[1].WuXing().String(),
-			Relation:    relationOf(pair[0], pair[1]),
+			Lower:       lowers[i],
+			Upper:       uppers[i],
+			LowerWuXing: lowerWus[i].String(),
+			UpperWuXing: uppers[i].WuXing().String(),
+			Relation:    relationOfWu(lowerWus[i], uppers[i].WuXing()),
+			lowerWu:     lowerWus[i],
 		})
 	}
 	return out
 }
 
-func relationOf(lower, upper calendar.Zhi) string {
-	lw, uw := lower.WuXing(), upper.WuXing()
+func relationOfWu(lw, uw calendar.WuXing) string {
 	switch {
 	case uw == lw:
 		return "同"
@@ -233,14 +230,14 @@ func relationOf(lower, upper calendar.Zhi) string {
 type keCandidate struct {
 	index int
 	upper calendar.Zhi
-	lower calendar.Zhi
+	lower string
 	kind  string
 }
 
 func findKe(sike []SiKe) []keCandidate {
 	var down, up []keCandidate
 	for _, k := range sike {
-		lw, uw := k.Lower.WuXing(), k.Upper.WuXing()
+		lw, uw := k.lowerWu, k.Upper.WuXing()
 		if lw.Overcomes(uw) {
 			down = append(down, keCandidate{index: k.Index, upper: k.Upper, lower: k.Lower, kind: "下贼上"})
 		} else if uw.Overcomes(lw) {
@@ -257,6 +254,12 @@ func buildSanChuan(tian [12]calendar.Zhi, sike []SiKe, dayGan calendar.Gan, dayZ
 	ke := findKe(sike)
 	if len(ke) > 0 {
 		gate, name, first := selectKe(tian, ke, dayGan)
+		// 伏吟有克（六乙、六癸日）：依贼克取初传，中末传仍按伏吟刑冲法取，
+		// 课体仍归伏吟门。
+		if hour == general {
+			middle, last := fuYinChuan(tian, dayGan, dayZhi, first)
+			return "伏吟", name, first, middle, last, nil
+		}
 		middle := tian[first]
 		last := tian[middle]
 		return gate, name, first, middle, last, nil
@@ -265,22 +268,37 @@ func buildSanChuan(tian [12]calendar.Zhi, sike []SiKe, dayGan calendar.Gan, dayZ
 	// 伏吟、返吟是有克仍取贼克、无克才取专法的结构；在无克分支里先判。
 	if hour == general {
 		first := tian[ganJiZhi(dayGan)]
-		if dayGan.YinYang() == calendar.Yin {
-			first = tian[dayZhi]
-		}
-		middle := xing(first)
-		last := xing(middle)
 		name := "自任"
 		if dayGan.YinYang() == calendar.Yin {
+			first = tian[dayZhi]
 			name = "自信"
 		}
+		middle, last := fuYinChuan(tian, dayGan, dayZhi, first)
 		return "伏吟", name, first, middle, last, nil
 	}
 	if calendar.ZhiChong(hour, general) {
+		// 返吟无克（井栏射）：初传取驿马，中传取支上神，末传取干上神。
+		// 丁未、己未等八专日干支上神相同，中末传自然同取干上神。
 		first := yiMa(dayZhi)
-		middle := tian[first]
-		last := tian[middle]
+		middle := tian[dayZhi]
+		last := tian[ganJiZhi(dayGan)]
 		return "返吟", "无依", first, middle, last, nil
+	}
+
+	// 八专：干支同位、四课实为两课，有克仍取贼克，无克不再取遥克。
+	if ganJiZhi(dayGan) == dayZhi {
+		ganShang := tian[ganJiZhi(dayGan)]
+		var first calendar.Zhi
+		if dayGan.YinYang() == calendar.Yang {
+			// 阳日自干上神在天盘顺数三神（连本位数）。
+			first = calendar.Zhi(calendar.Mod(int(ganShang)+2, 12))
+		} else {
+			// 阴日自第四课上神（支阴神）在天盘逆数三神。
+			zhiYin := tian[tian[dayZhi]]
+			first = calendar.Zhi(calendar.Mod(int(zhiYin)-2, 12))
+		}
+		// 中末传皆取干上神。
+		return "八专", "八专课", first, ganShang, ganShang, nil
 	}
 
 	if gate, name, first, ok := yaoKe(sike, dayGan); ok {
@@ -289,25 +307,15 @@ func buildSanChuan(tian [12]calendar.Zhi, sike []SiKe, dayGan calendar.Gan, dayZ
 		return gate, name, first, middle, last, nil
 	}
 
-	if ganJiZhi(dayGan) == dayZhi {
-		first := tian[ganJiZhi(dayGan)]
-		if dayGan.YinYang() == calendar.Yang {
-			first = calendar.Zhi(calendar.Mod(int(first)+2, 12))
-		} else {
-			first = calendar.Zhi(calendar.Mod(int(first)-2, 12))
-		}
-		middle := tian[first]
-		last := tian[middle]
-		return "八专", "八专课", first, middle, last, nil
-	}
-	if uniqueSiKe(sike) < 4 {
+	if uniqueSiKe(sike, dayGan) < 4 {
 		first := bieZheFirst(tian, sike, dayGan, dayZhi)
-		middle := tian[first]
-		last := tian[middle]
-		return "别责", "别责课", first, middle, last, nil
+		// 别责：中传、末传皆取干上神。
+		ganShang := tian[ganJiZhi(dayGan)]
+		return "别责", "别责课", first, ganShang, ganShang, nil
 	}
 
-	// 昴星：阳日取地盘酉上神，阴日取天盘酉下神。
+	// 昴星：阳日取地盘酉上神，阴日取天盘酉下神；
+	// 阳日中传取支上神、末传取干上神，阴日先干后支。
 	var first calendar.Zhi
 	name := "虎视"
 	if dayGan.YinYang() == calendar.Yang {
@@ -316,9 +324,51 @@ func buildSanChuan(tian [12]calendar.Zhi, sike []SiKe, dayGan calendar.Gan, dayZ
 		first = earthOfHeaven(tian, calendar.ZhiYou)
 		name = "冬蛇掩目"
 	}
-	middle := tian[first]
-	last := tian[middle]
+	ganShang := tian[ganJiZhi(dayGan)]
+	zhiShang := tian[dayZhi]
+	var middle, last calendar.Zhi
+	if dayGan.YinYang() == calendar.Yang {
+		middle, last = zhiShang, ganShang
+	} else {
+		middle, last = ganShang, zhiShang
+	}
 	return "昴星", name, first, middle, last, nil
+}
+
+// fuYinChuan 按伏吟法求中末传：初传取刑，中传取初传所刑；
+// 若初传自刑，则中传改取日干、日支上神中的另一神（阳日取支上神，阴日取干上神）；
+// 中传复自刑则末传取中传之冲，中传之刑回到初传时亦取中传之冲。
+func fuYinChuan(tian [12]calendar.Zhi, dayGan calendar.Gan, dayZhi calendar.Zhi, first calendar.Zhi) (calendar.Zhi, calendar.Zhi) {
+	ganShang := tian[ganJiZhi(dayGan)]
+	zhiShang := tian[dayZhi]
+	middle := xing(first)
+	if isSelfXing(first) {
+		if first == ganShang {
+			middle = zhiShang
+		} else {
+			middle = ganShang
+		}
+	}
+	if isSelfXing(middle) {
+		return middle, chongZhi(middle)
+	}
+	last := xing(middle)
+	if last == first {
+		last = chongZhi(middle)
+	}
+	return middle, last
+}
+
+func isSelfXing(z calendar.Zhi) bool {
+	switch z {
+	case calendar.ZhiChen, calendar.ZhiWu, calendar.ZhiYou, calendar.ZhiHai:
+		return true
+	}
+	return false
+}
+
+func chongZhi(z calendar.Zhi) calendar.Zhi {
+	return calendar.Zhi(calendar.Mod(int(z)+6, 12))
 }
 
 func selectKe(tian [12]calendar.Zhi, candidates []keCandidate, dayGan calendar.Gan) (string, string, calendar.Zhi) {
@@ -348,10 +398,10 @@ func selectKe(tian [12]calendar.Zhi, candidates []keCandidate, dayGan calendar.G
 	// 避免孟仲季的分值盖过真正的涉害深浅。
 	best := candidates[0]
 	bestScore := sheHaiScore(tian, best.upper)
-	bestRank := sheHaiTieRank(best.upper)
+	bestRank := sheHaiTieRank(earthOfHeaven(tian, best.upper))
 	for _, c := range candidates[1:] {
 		score := sheHaiScore(tian, c.upper)
-		rank := sheHaiTieRank(c.upper)
+		rank := sheHaiTieRank(earthOfHeaven(tian, c.upper))
 		if score > bestScore || (score == bestScore && rank > bestRank) {
 			best, bestScore, bestRank = c, score, rank
 		}
@@ -375,7 +425,7 @@ func sheHaiScore(tian [12]calendar.Zhi, upper calendar.Zhi) int {
 	return score
 }
 
-// sheHaiTieRank 只用于受克次数相同的候选：孟浅、仲中、季深，取更深者。
+// sheHaiTieRank 只用于受克次数相同的候选：按所临地盘宫位分孟浅、仲中、季深，取更深者。
 func sheHaiTieRank(z calendar.Zhi) int {
 	switch z {
 	case calendar.ZhiYin, calendar.ZhiShen, calendar.ZhiSi, calendar.ZhiHai:
@@ -390,24 +440,49 @@ func sheHaiTieRank(z calendar.Zhi) int {
 func yaoKe(sike []SiKe, dayGan calendar.Gan) (string, string, calendar.Zhi, bool) {
 	dayWu := dayGan.WuXing()
 	// 蒿矢：四课上神克日干。
+	var hits []calendar.Zhi
 	for _, k := range sike {
 		if k.Upper.WuXing().Overcomes(dayWu) {
-			return "遥克", "蒿矢", k.Upper, true
+			hits = append(hits, k.Upper)
 		}
+	}
+	if len(hits) > 0 {
+		return "遥克", "蒿矢", pickBi(hits, dayGan), true
 	}
 	// 弹射：日干克四课上神。
 	for _, k := range sike {
 		if dayWu.Overcomes(k.Upper.WuXing()) {
-			return "遥克", "弹射", k.Upper, true
+			hits = append(hits, k.Upper)
 		}
+	}
+	if len(hits) > 0 {
+		return "遥克", "弹射", pickBi(hits, dayGan), true
 	}
 	return "", "", 0, false
 }
 
-func uniqueSiKe(sike []SiKe) int {
+// pickBi 遥克有两神克日或日克两神时，取与日干阴阳相同者为用；
+// 俱比或俱不比时，按四课先后取先见者。
+func pickBi(hits []calendar.Zhi, dayGan calendar.Gan) calendar.Zhi {
+	for _, z := range hits {
+		if z.YinYang() == dayGan.YinYang() {
+			return z
+		}
+	}
+	return hits[0]
+}
+
+// uniqueSiKe 数四课中有几种不同的课。第一课下神是日干，比较课体重复时
+// 应按日干寄宫的地支看（干支同位则与另一课上下神皆同，如丙辰日第一课
+// 丙上午与第四课巳上午同课），不能拿天干字符直接比。
+func uniqueSiKe(sike []SiKe, dayGan calendar.Gan) int {
 	seen := map[string]bool{}
 	for _, k := range sike {
-		seen[k.Lower.String()+k.Upper.String()] = true
+		lower := k.Lower
+		if k.Index == 1 {
+			lower = ganJiZhi(dayGan).String()
+		}
+		seen[lower+k.Upper.String()] = true
 	}
 	return len(seen)
 }
@@ -417,10 +492,10 @@ func bieZheFirst(tian [12]calendar.Zhi, sike []SiKe, dayGan calendar.Gan, dayZhi
 		heGan := calendar.Gan(calendar.Mod(int(dayGan)+5, 10))
 		return tian[ganJiZhi(heGan)]
 	}
-	// 阴日取日支三合前神之上神。
+	// 阴日取日支三合前神之上神：按三合局顺行一位（如酉日取丑、丑日取巳、未日取亥）。
 	group := sanHeGroup(dayZhi)
-	prev := group[calendar.Mod(sanHeIndex(dayZhi)-1, 3)]
-	return tian[prev]
+	next := group[calendar.Mod(sanHeIndex(dayZhi)+1, 3)]
+	return tian[next]
 }
 
 func sanHeGroup(z calendar.Zhi) [3]calendar.Zhi {

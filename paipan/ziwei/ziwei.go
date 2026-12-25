@@ -156,6 +156,12 @@ func ParseBirth(in Input, opt BirthOptions) (Birth, error) {
 
 	var solarTime time.Time
 	if calendarType == "solar" {
+		// time.Date 会把 2 月 31 日这类不存在的日期顺延到次月，这里先拦截，
+		// 避免用户输错日期后被静默排成另一天的盘。
+		check := time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC)
+		if check.Year() != y || int(check.Month()) != m || check.Day() != d {
+			return Birth{}, fmt.Errorf("公历日期不存在：%04d-%02d-%02d", y, m, d)
+		}
 		solarTime = time.Date(y, time.Month(m), d, hour, minute, second, 0, loc)
 	} else {
 		month := m
@@ -472,6 +478,11 @@ func juLabel(ju int) string {
 	}
 }
 
+// ziweiPosition 求紫微星所在宫位。
+//
+// 先把出生日补到能被局数整除：所补的数 k 为偶数则从商数宫顺行 k 宫，
+// 为奇数则逆行 k 宫（如六日土五局：6+4=10，10÷5=2，自寅进二格到卯，
+// 借数 4 为偶数再顺行四格，紫微在未）。
 func ziweiPosition(day, ju int) calendar.Zhi {
 	k := 0
 	for (day+k)%ju != 0 {
@@ -481,7 +492,11 @@ func ziweiPosition(day, ju int) calendar.Zhi {
 	base := calendar.Mod(2+q-1, 12)
 	pos := base
 	if k > 0 {
-		pos = calendar.Mod(base-k, 12)
+		if k%2 == 0 {
+			pos = calendar.Mod(base+k, 12)
+		} else {
+			pos = calendar.Mod(base-k, 12)
+		}
 	}
 	return calendar.Zhi(pos)
 }

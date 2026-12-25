@@ -109,18 +109,19 @@ func branchLiuHe(a, b string) bool {
 }
 
 func sameStringSet(a, b []string) bool {
-	if len(a) != len(b) {
+	sa := make(map[string]bool, len(a))
+	for _, v := range a {
+		sa[v] = true
+	}
+	sb := make(map[string]bool, len(b))
+	for _, v := range b {
+		sb[v] = true
+	}
+	if len(sa) != len(sb) {
 		return false
 	}
-	m := make(map[string]int, len(a))
-	for _, v := range a {
-		m[v]++
-	}
-	for _, v := range b {
-		m[v]--
-	}
-	for _, v := range m {
-		if v != 0 {
+	for v := range sa {
+		if !sb[v] {
 			return false
 		}
 	}
@@ -229,26 +230,35 @@ func parseLiuYaoTruth(facts []schema.Fact) *liuYaoTruth {
 		}
 		line := &yaoTruth{pos: pos, marks: make(map[string]bool)}
 		tokens := strings.Split(f.Value, "｜")
-		for i, token := range tokens {
-			token = strings.TrimSpace(token)
-			switch {
-			case i == 1:
-				runes := []rune(token)
-				if len(runes) >= 2 {
-					line.ganZhi = string(runes[:2])
-					line.zhi = string(runes[1])
+		for i, raw := range tokens {
+			raw = strings.TrimSpace(raw)
+			// 末段旺衰/状态标记用顿号连写，如“旺、日冲、暗动”；
+			// 必须先拆开，否则整串匹配不上，会把真实存在的暗动等标记漏掉。
+			parts := []string{raw}
+			if i >= 2 {
+				parts = strings.Split(raw, "、")
+			}
+			for _, token := range parts {
+				token = strings.TrimSpace(token)
+				switch {
+				case i == 1:
+					runes := []rune(token)
+					if len(runes) >= 2 {
+						line.ganZhi = string(runes[:2])
+						line.zhi = string(runes[1])
+					}
+					if len(runes) >= 3 {
+						line.wuXing = string(runes[2])
+					}
+				case liuQinSet[token]:
+					line.liuQin = token
+				case liuShenSet[token]:
+					line.liuShen = token
+				case token == "动":
+					line.moving = true
+				case liuYaoMarkSet[token]:
+					line.marks[token] = true
 				}
-				if len(runes) >= 3 {
-					line.wuXing = string(runes[2])
-				}
-			case liuQinSet[token]:
-				line.liuQin = token
-			case liuShenSet[token]:
-				line.liuShen = token
-			case token == "动":
-				line.moving = true
-			case liuYaoMarkSet[token]:
-				line.marks[token] = true
 			}
 		}
 		if line.moving {
@@ -596,7 +606,7 @@ func marksText(marks map[string]bool) string {
 	if len(marks) == 0 {
 		return "无特别标记"
 	}
-	order := []string{"旺", "相", "休", "囚", "死", "日生", "日扶", "日克", "日冲", "日合", "月破", "旬空"}
+	order := []string{"旺", "相", "休", "囚", "死", "日生", "日扶", "日克", "日冲", "日合", "月破", "旬空", "入墓", "暗动"}
 	var out []string
 	for _, m := range order {
 		if marks[m] {
@@ -742,7 +752,7 @@ func parseDaLiuRenTruth(facts []schema.Fact) *daLiuRenTruth {
 
 var (
 	reChuanAt    = regexp.MustCompile(`(初传|中传|末传)\s*(?:为|是|取|落|在|：|:)?\s*([` + zhiChars + `])`)
-	reKeRelation = regexp.MustCompile(`(?:第)?([一二三四1-4])课[^。；，、\n]{0,10}?(下贼上|上克下|下生上|上生下)`)
+	reKeRelation = regexp.MustCompile(`第\s*([一二三四1-4])\s*课[^。；，、\n]{0,10}?(下贼上|上克下|下生上|上生下)`)
 	reSanChuan   = regexp.MustCompile(`三传\s*(?:为|是|作|：|:)?\s*([` + zhiChars + `])[、，,→\-—>＞\s]*([` + zhiChars + `])[、，,→\-—>＞\s]*([` + zhiChars + `])`)
 	reJiangLin   = regexp.MustCompile(`(贵人|螣蛇|腾蛇|朱雀|六合|勾陈|青龙|天空|白虎|太常|玄武|太阴|天后)\s*(?:临|加)\s*([` + zhiChars + `])`)
 	reJiangCheng = regexp.MustCompile(`(贵人|螣蛇|腾蛇|朱雀|六合|勾陈|青龙|天空|白虎|太常|玄武|太阴|天后)\s*乘\s*([` + zhiChars + `])`)
@@ -860,19 +870,24 @@ var ziWeiStarNames = []string{
 var ziWeiPalaceNames = []string{"命宫", "兄弟宫", "夫妻宫", "子女宫", "财帛宫", "疾厄宫", "迁移宫", "交友宫", "官禄宫", "田宅宫", "福德宫", "父母宫"}
 
 type ziWeiTruth struct {
-	starBranch   map[string]string
-	palaceBranch map[string]string
-	ming         string
-	shen         string
-	ju           string
-	daxianRanges map[string]bool
+	starBranch          map[string]string
+	palaceBranch        map[string]string
+	liunianPalaceBranch map[string]string
+	ming                string
+	shen                string
+	ju                  string
+	daxianRanges        map[string]bool
 }
 
 func parseZiWeiTruth(facts []schema.Fact) *ziWeiTruth {
 	t := &ziWeiTruth{
-		starBranch:   make(map[string]string),
-		palaceBranch: make(map[string]string),
-		daxianRanges: make(map[string]bool),
+		starBranch:          make(map[string]string),
+		palaceBranch:        make(map[string]string),
+		liunianPalaceBranch: make(map[string]string),
+		ming:                "",
+		shen:                "",
+		ju:                  factByLabel(facts, "五行局"),
+		daxianRanges:        make(map[string]bool),
 	}
 	for _, f := range factByKeyPrefix(facts, "ziwei.palace.") {
 		branch := ""
@@ -913,7 +928,11 @@ func parseZiWeiTruth(facts []schema.Fact) *ziWeiTruth {
 			t.shen = zs[0]
 		}
 	}
-	t.ju = factByLabel(facts, "五行局")
+	if v := factByLabel(facts, "流年十二宫"); v != "" {
+		for _, m := range reLiuNianPalaceAtBranch.FindAllStringSubmatch(v, -1) {
+			t.liunianPalaceBranch[m[1]] = m[2]
+		}
+	}
 	for _, f := range facts {
 		if strings.Contains(f.Value, "大限") {
 			for _, m := range regexp.MustCompile(`(\d{1,3})\s*[—\-]\s*(\d{1,3})`).FindAllStringSubmatch(f.Value, -1) {
@@ -933,15 +952,17 @@ func starNameOnly(token string) string {
 }
 
 var (
-	reStarAtBranch       = regexp.MustCompile(`(` + strings.Join(ziWeiStarNames, "|") + `)\s*(?:星)?\s*(?:在|落|坐|守|临|居|入)\s*([` + zhiChars + `])宫`)
-	reStarAtPalace       = regexp.MustCompile(`(` + strings.Join(ziWeiStarNames, "|") + `)\s*(?:星)?\s*(?:在|落|坐|守|临|居|入)\s*(命|兄弟|夫妻|子女|财帛|疾厄|迁移|交友|官禄|田宅|福德|父母)宫`)
-	rePalaceHasStar      = regexp.MustCompile(`(命|兄弟|夫妻|子女|财帛|疾厄|迁移|交友|官禄|田宅|福德|父母)宫\s*(?:坐|守|有|见|是|临)\s*(` + strings.Join(ziWeiStarNames, "|") + `)`)
-	reBranchHasStar      = regexp.MustCompile(`([` + zhiChars + `])宫\s*(?:坐|守|有|见|是|临)\s*(` + strings.Join(ziWeiStarNames, "|") + `)`)
-	reMingShenAt         = regexp.MustCompile(`(命宫|身宫)\s*(?:在|落|坐|居|临)\s*([` + zhiChars + `])宫?`)
-	reJuNumber           = regexp.MustCompile(`([水木金土火])([二三四五六])局`)
-	reDaxianRange        = regexp.MustCompile(`大限[^。；，\n]{0,10}?(\d{1,3})\s*[—\-~至到]\s*(\d{1,3})\s*岁`)
-	reTwoStarsSamePalace = regexp.MustCompile(`(` + strings.Join(ziWeiStarNames, "|") + `)\s*[、和与]?\s*(?:星)?\s*(` + strings.Join(ziWeiStarNames, "|") + `)\s*(?:同宫|同度|同守)`)
-	reStarHuaAtBranch    = regexp.MustCompile(`(` + strings.Join(ziWeiStarNames, "|") + `)化(禄|权|科|忌)\s*(?:在|落|坐|守|居)\s*([` + zhiChars + `])宫`)
+	reStarAtBranch          = regexp.MustCompile(`(` + strings.Join(ziWeiStarNames, "|") + `)\s*(?:星)?\s*(?:在|落|坐|守|临|居|入)\s*([` + zhiChars + `])宫`)
+	reStarAtPalace          = regexp.MustCompile(`(` + strings.Join(ziWeiStarNames, "|") + `)\s*(?:星)?\s*(?:在|落|坐|守|临|居|入)\s*(命|兄弟|夫妻|子女|财帛|疾厄|迁移|交友|官禄|田宅|福德|父母)宫`)
+	rePalaceHasStar         = regexp.MustCompile(`(命|兄弟|夫妻|子女|财帛|疾厄|迁移|交友|官禄|田宅|福德|父母)宫\s*(?:坐|守|有|见|是|临)\s*(` + strings.Join(ziWeiStarNames, "|") + `)`)
+	reBranchHasStar         = regexp.MustCompile(`([` + zhiChars + `])宫\s*(?:坐|守|有|见|是|临)\s*(` + strings.Join(ziWeiStarNames, "|") + `)`)
+	reMingShenAt            = regexp.MustCompile(`(命宫|身宫)\s*(?:在|落|坐|居|临)\s*([` + zhiChars + `])宫?`)
+	reJuNumber              = regexp.MustCompile(`([水木金土火])([二三四五六])局`)
+	reDaxianRange           = regexp.MustCompile(`大限[^。；，\n]{0,10}?(\d{1,3})\s*[—\-~至到]\s*(\d{1,3})\s*岁`)
+	reTwoStarsSamePalace    = regexp.MustCompile(`(` + strings.Join(ziWeiStarNames, "|") + `)\s*[、和与]?\s*(?:星)?\s*(` + strings.Join(ziWeiStarNames, "|") + `)\s*(?:同宫|同度|同守)`)
+	reStarHuaAtBranch       = regexp.MustCompile(`(` + strings.Join(ziWeiStarNames, "|") + `)化(禄|权|科|忌)\s*(?:在|落|坐|守|居)\s*([` + zhiChars + `])宫`)
+	reLiuNianPalaceAtBranch = regexp.MustCompile(`流年(命|兄弟|夫妻|子女|财帛|疾厄|迁移|交友|官禄|田宅|福德|父母)宫?\s*在\s*([` + zhiChars + `])`)
+	reLiuNianPalaceStar     = regexp.MustCompile(`流年(命|兄弟|夫妻|子女|财帛|疾厄|迁移|交友|官禄|田宅|福德|父母)宫?(?:落|在|为|见|坐|守|临|有)?\s*(` + strings.Join(ziWeiStarNames, "|") + `)`)
 )
 
 func auditZiWeiFactRoles(text string, facts []schema.Fact) []string {
@@ -995,13 +1016,23 @@ func auditZiWeiFactRoles(text string, facts []schema.Fact) []string {
 			c.add("%s宫见%s，盘面%s在%s宫", m[1], m[2], m[2], want)
 		}
 	}
-	for _, m := range reMingShenAt.FindAllStringSubmatch(text, -1) {
+	for _, loc := range reMingShenAt.FindAllStringSubmatchIndex(text, -1) {
+		role := text[loc[2]:loc[3]]
+		got := text[loc[4]:loc[5]]
+		// “流年命宫在午宫”说的是流年命宫，不是本命命宫，不能拿去和本命命宫比。
+		if role == "命宫" {
+			head := []rune(text[:loc[0]])
+			if n := len(head); (n >= 2 && string(head[n-2:]) == "流年") ||
+				(n >= 3 && (string(head[n-3:]) == "流年的" || string(head[n-3:]) == "流年之")) {
+				continue
+			}
+		}
 		want := t.ming
-		if m[1] == "身宫" {
+		if role == "身宫" {
 			want = t.shen
 		}
-		if want != "" && m[2] != want {
-			c.add("%s在%s宫，盘面%s在%s宫", m[1], m[2], m[1], want)
+		if want != "" && got != want {
+			c.add("%s在%s宫，盘面%s在%s宫", role, got, role, want)
 		}
 	}
 	if t.ju != "" {
@@ -1040,6 +1071,18 @@ func auditZiWeiFactRoles(text string, facts []schema.Fact) []string {
 			c.add("%s化%s在%s宫，盘面%s在%s宫", m[1], m[2], m[3], m[1], want)
 		}
 	}
+	for _, m := range reLiuNianPalaceStar.FindAllStringSubmatch(text, -1) {
+		palace := m[1]
+		star := m[2]
+		annualBranch, okAnnual := t.liunianPalaceBranch[palace]
+		starBranch, okStar := t.starBranch[star]
+		if !okAnnual || !okStar {
+			continue
+		}
+		if starBranch != annualBranch {
+			c.add("流年%s宫见%s，盘面%s在%s宫，流年%s宫在%s宫", palace, star, star, starBranch, palace, annualBranch)
+		}
+	}
 	return c.issues()
 }
 
@@ -1076,6 +1119,30 @@ type qiMenTruth struct {
 	horse      string
 	horseAt    string
 	stemPairs  map[string]bool // 天盘X加地盘Y；用于校验十干克应是否真有这组天地盘干
+}
+
+func normalizeQiMenNumeral(s string) string {
+	switch s {
+	case "一":
+		return "1"
+	case "二":
+		return "2"
+	case "三":
+		return "3"
+	case "四":
+		return "4"
+	case "五":
+		return "5"
+	case "六":
+		return "6"
+	case "七":
+		return "7"
+	case "八":
+		return "8"
+	case "九":
+		return "9"
+	}
+	return s
 }
 
 func normalizeQiMenPalace(s string) string {
@@ -1258,7 +1325,8 @@ func auditQiMenFactRoles(text string, facts []schema.Fact) []string {
 			}
 			dun := text[loc[2]:loc[3]]
 			ju := text[loc[4]:loc[5]]
-			if dun != t.dun || (t.ju != "" && ju != t.ju) {
+			// 盘面事实写作「阳遁1局」，模型写成「阳遁一局」是同一个局数，不算错。
+			if dun != t.dun || (t.ju != "" && normalizeQiMenNumeral(ju) != normalizeQiMenNumeral(t.ju)) {
 				c.add("起局应为%s%s局，输出却写成%s%s局", t.dun, t.ju, dun, ju)
 			}
 		}

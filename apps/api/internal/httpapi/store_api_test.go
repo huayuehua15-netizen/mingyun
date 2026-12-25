@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/store"
+	"github.com/huayuehua15-netizen/mingyun/paipan/schema"
 )
 
 // 这组测试在 httpapi 包里直接打 store 的导出方法，把缓存表与额度表的
@@ -216,6 +217,29 @@ func TestReadingCacheKeyNormalizesWhitespace(t *testing.T) {
 }
 
 // TestServerSeesCacheAndUsage 校验 Server 的类型断言真的拿到了 SQLite 那份实现。
+func TestReadingCacheKeyChangesAcrossZiWeiPeriods(t *testing.T) {
+	chart := schema.Chart{
+		Method: schema.MethodZiWei,
+		Facts: []schema.Fact{
+			{Label: "流年", Value: "2026 丙午年（按立春换年）"},
+			{Label: "现行大限", Value: "当前日期2026-12-22（虚岁37）：正走36—45岁大限（约2025—2034年）（已起运），田宅宫"},
+		},
+	}
+	k1 := readingCacheKeyFor("snap", "今年事业怎么样", "plain", "p1", "m1", chart)
+
+	// 同一年、同一大限内，仅当前日期变化，不应导致缓存失效。
+	chart.Facts[1].Value = "当前日期2026-12-23（虚岁37）：正走36—45岁大限（约2025—2034年）（已起运），田宅宫"
+	if k2 := readingCacheKeyFor("snap", "今年事业怎么样", "plain", "p1", "m1", chart); k2 != k1 {
+		t.Fatal("同一流年与大限内，仅日期抬头变化不应改变缓存键")
+	}
+
+	// 跨立春进入下一流年，流年事实变化，缓存键必须变化。
+	chart.Facts[0].Value = "2027 丁未年（按立春换年）"
+	if k3 := readingCacheKeyFor("snap", "今年事业怎么样", "plain", "p1", "m1", chart); k3 == k1 {
+		t.Fatal("流年变化后缓存键应变化，避免回放旧年解读")
+	}
+}
+
 func TestServerSeesCacheAndUsage(t *testing.T) {
 	ts, st := newSQLiteSettingsTestEnv(t, "on")
 	_ = ts

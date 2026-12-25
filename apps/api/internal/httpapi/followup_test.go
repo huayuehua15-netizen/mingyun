@@ -41,14 +41,20 @@ func TestRestoreChartFactsFromSnapshot(t *testing.T) {
 		t.Fatalf("重建 facts = %d 条，未多于原有 %d 条 core facts", len(snapshot.Facts), len(view.Facts))
 	}
 	found := false
+	hasShenSha := false
 	for _, f := range snapshot.Facts {
 		if f.Key == "liuyao.line.2" {
 			found = true
-			break
+		}
+		if f.Key == "liuyao.shensha" && f.Label == "神煞" {
+			hasShenSha = true
 		}
 	}
 	if !found {
 		t.Fatal("重建 facts 缺少二爻的普通爻事实")
+	}
+	if !hasShenSha {
+		t.Fatal("重建 facts 缺少神煞事实，旧盘会被限制成一卦少断")
 	}
 }
 
