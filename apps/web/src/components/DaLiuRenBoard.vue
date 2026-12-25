@@ -90,15 +90,15 @@ const ring = computed(() =>
 .dlr-board {
   width: 100%;
   min-width: 520px;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .dlr-ring {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(78px, auto));
-  border: 1px solid #2d2a24;
-  background: #f8f3e8;
+  border: 1px solid var(--b-ink);
+  background: var(--b-paper);
 }
 
 .dlr-cell {
@@ -109,9 +109,9 @@ const ring = computed(() =>
   justify-content: center;
   gap: 2px;
   padding: 8px 6px 10px;
-  border-right: 1px solid #c9bfae;
-  border-bottom: 1px solid #c9bfae;
-  background: #f8f3e8;
+  border-right: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-paper);
 }
 
 .dlr-cell:nth-child(4n) {
@@ -122,7 +122,7 @@ const ring = computed(() =>
   position: absolute;
   top: 5px;
   left: 7px;
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 12px;
   letter-spacing: 0.12em;
 }
@@ -131,28 +131,28 @@ const ring = computed(() =>
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 28px;
   line-height: 1;
-  color: #9e3327;
+  color: var(--cinnabar);
 }
 
 .dlr-jiang {
-  color: #2d2a24;
+  color: var(--b-ink);
   font-size: 12px;
   font-style: normal;
 }
 
 .dlr-qin {
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 11px;
 }
 
 .dlr-sha {
-  color: #9e3327;
+  color: var(--cinnabar);
   font-size: 10px;
   letter-spacing: 0.04em;
 }
 
 .dlr-cell.has-sha {
-  background: #fbf6e9;
+  background: var(--b-paper-hi);
 }
 
 .dlr-center {
@@ -163,14 +163,14 @@ const ring = computed(() =>
   justify-content: center;
   gap: 6px;
   padding: 12px;
-  border-right: 1px solid #c9bfae;
-  border-bottom: 1px solid #c9bfae;
-  background: #f1eadb;
+  border-right: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-paper-alt);
   text-align: center;
 }
 
 .dlr-center-kicker {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 12px;
   letter-spacing: 0.08em;
 }
@@ -179,11 +179,11 @@ const ring = computed(() =>
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 28px;
   letter-spacing: 0.14em;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .dlr-center em {
-  color: #9e3327;
+  color: var(--cinnabar);
   font-size: 12px;
   font-style: normal;
 }
@@ -192,13 +192,13 @@ const ring = computed(() =>
   display: flex;
   gap: 12px;
   margin-top: 4px;
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 11px;
 }
 
 .dlr-center-chuan strong {
   margin-left: 3px;
-  color: #2d2a24;
+  color: var(--b-ink);
   font-size: 16px;
   font-weight: 500;
 }
@@ -211,8 +211,8 @@ const ring = computed(() =>
 }
 
 .dlr-sheet {
-  border: 1px solid #c9bfae;
-  background: #f8f3e8;
+  border: 1px solid var(--b-line);
+  background: var(--b-paper);
 }
 
 .dlr-sheet header {
@@ -221,7 +221,7 @@ const ring = computed(() =>
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px;
-  border-bottom: 1px solid #c9bfae;
+  border-bottom: 1px solid var(--b-line);
 }
 
 .dlr-sheet header span {
@@ -231,7 +231,7 @@ const ring = computed(() =>
 }
 
 .dlr-sheet header em {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
   font-style: normal;
 }
@@ -248,7 +248,7 @@ const ring = computed(() =>
   align-items: center;
   gap: 6px;
   padding: 7px 10px;
-  border-bottom: 1px solid #e3dacb;
+  border-bottom: 1px solid var(--b-line-2);
   font-size: 12px;
 }
 
@@ -257,23 +257,23 @@ const ring = computed(() =>
 }
 
 .dlr-sheet li span {
-  color: #8a7f6c;
+  color: var(--b-mute);
 }
 
 .dlr-sheet li b {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 20px;
   font-weight: 500;
-  color: #9e3327;
+  color: var(--cinnabar);
 }
 
 .dlr-sheet li em {
-  color: #746a5a;
+  color: var(--b-quiet);
   font-style: normal;
 }
 
 .dlr-sheet li small {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
 }
 
@@ -282,7 +282,7 @@ const ring = computed(() =>
 }
 
 .dlr-chuan li span {
-  color: #9e3327;
+  color: var(--cinnabar);
 }
 
 .dlr-foot {
@@ -290,7 +290,7 @@ const ring = computed(() =>
   flex-wrap: wrap;
   gap: 6px 14px;
   margin-top: 12px;
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 11px;
 }
 
@@ -314,5 +314,9 @@ const ring = computed(() =>
   .dlr-sheets {
     grid-template-columns: 1fr;
   }
+}
+/* 盘面内阿拉伯数字（宫序、大限岁数、日数、成数）统一等宽，避免列列错位 */
+.dlr-board {
+  font-variant-numeric: tabular-nums;
 }
 </style>

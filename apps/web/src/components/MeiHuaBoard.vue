@@ -91,7 +91,7 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
 .mh-board {
   width: 100%;
   min-width: 520px;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .mh-hexes {
@@ -101,14 +101,14 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
 }
 
 .mh-hex {
-  border: 1px solid #c9bfae;
-  background: #f8f3e8;
+  border: 1px solid var(--b-line);
+  background: var(--b-paper);
   padding: 10px 10px 8px;
 }
 
 .mh-hex.is-main {
-  border-color: #2d2a24;
-  background: #fbf6e9;
+  border-color: var(--b-ink);
+  background: var(--b-paper-hi);
 }
 
 .mh-hex header {
@@ -116,7 +116,7 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
-  border-bottom: 1px solid #e3dacb;
+  border-bottom: 1px solid var(--b-line-2);
   padding-bottom: 5px;
 }
 
@@ -124,11 +124,11 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 15px;
   letter-spacing: 0.12em;
-  color: #9e3327;
+  color: var(--cinnabar);
 }
 
 .mh-hex header em {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
   font-style: normal;
 }
@@ -159,7 +159,7 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
 }
 
 .mh-pos {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 9px;
   text-align: right;
 }
@@ -175,7 +175,7 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   display: block;
   height: 3px;
   flex: 1;
-  background: #2d2a24;
+  background: var(--b-ink);
 }
 
 .mh-line.is-yin i {
@@ -183,11 +183,11 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
 }
 
 .mh-line-row.is-moving .mh-line i {
-  background: #9e3327;
+  background: var(--cinnabar);
 }
 
 .mh-moving {
-  color: #9e3327;
+  color: var(--cinnabar);
   font-size: 9px;
   font-weight: 500;
   text-align: center;
@@ -199,8 +199,8 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   gap: 4px;
   margin-top: 4px;
   padding-top: 5px;
-  border-top: 1px solid #e3dacb;
-  color: #8a7f6c;
+  border-top: 1px solid var(--b-line-2);
+  color: var(--b-mute);
   font-size: 10px;
 }
 
@@ -211,8 +211,8 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   gap: 10px;
   margin-top: 12px;
   padding: 9px 12px;
-  border: 1px solid #c9bfae;
-  background: #f1eadb;
+  border: 1px solid var(--b-line);
+  background: var(--b-paper-alt);
 }
 
 .mh-role {
@@ -222,7 +222,7 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
 }
 
 .mh-role span {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 11px;
 }
 
@@ -230,11 +230,11 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 22px;
   font-weight: 500;
-  color: #9e3327;
+  color: var(--cinnabar);
 }
 
 .mh-role em {
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 10px;
   font-style: normal;
 }
@@ -244,11 +244,11 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
 }
 
 .mh-role.is-yong b {
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .mh-relation {
-  color: #2d2a24;
+  color: var(--b-ink);
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 15px;
   letter-spacing: 0.1em;
@@ -260,7 +260,7 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   flex-wrap: wrap;
   gap: 6px 16px;
   margin-top: 10px;
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 11px;
 }
 
@@ -280,5 +280,9 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   .mh-relation {
     font-size: 12px;
   }
+}
+/* 盘面内阿拉伯数字（宫序、大限岁数、日数、成数）统一等宽，避免列列错位 */
+.mh-board {
+  font-variant-numeric: tabular-nums;
 }
 </style>

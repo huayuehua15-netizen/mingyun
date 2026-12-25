@@ -253,7 +253,7 @@ const fuShenAt = computed(() => {
 }
 
 .static-line {
-  fill: #c9bda8;
+  fill: var(--b-line);
 }
 
 .change-label {

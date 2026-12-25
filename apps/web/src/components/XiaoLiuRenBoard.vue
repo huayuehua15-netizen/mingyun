@@ -64,7 +64,7 @@ function isStage(index: number): boolean {
 .xlr-board {
   width: 100%;
   min-width: 520px;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .xlr-path {
@@ -81,17 +81,17 @@ function isStage(index: number): boolean {
   align-items: center;
   gap: 3px;
   padding: 10px 8px;
-  border: 1px solid #c9bfae;
-  background: #f8f3e8;
+  border: 1px solid var(--b-line);
+  background: var(--b-paper);
 }
 
 .xlr-stage.is-final {
-  border-color: #9e3327;
-  background: #fbf6e9;
+  border-color: var(--cinnabar);
+  background: var(--b-paper-hi);
 }
 
 .xlr-stage span {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 11px;
   letter-spacing: 0.08em;
 }
@@ -100,19 +100,19 @@ function isStage(index: number): boolean {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 30px;
   font-weight: 500;
-  color: #9e3327;
+  color: var(--cinnabar);
   line-height: 1.05;
 }
 
 .xlr-stage em {
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 10px;
   font-style: normal;
 }
 
 .xlr-arrow {
   align-self: center;
-  color: #9e3327;
+  color: var(--cinnabar);
   font-size: 16px;
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
 }
@@ -120,8 +120,8 @@ function isStage(index: number): boolean {
 .xlr-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid #2d2a24;
-  background: #f8f3e8;
+  border: 1px solid var(--b-ink);
+  background: var(--b-paper);
 }
 
 .xlr-cell {
@@ -132,10 +132,10 @@ function isStage(index: number): boolean {
   gap: 3px;
   min-height: 112px;
   padding: 12px 8px 10px;
-  border-right: 1px solid #c9bfae;
-  border-bottom: 1px solid #c9bfae;
+  border-right: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line);
   text-align: center;
-  background: #f8f3e8;
+  background: var(--b-paper);
 }
 
 .xlr-cell:nth-child(3n) {
@@ -147,20 +147,20 @@ function isStage(index: number): boolean {
 }
 
 .xlr-cell.is-stage {
-  background: #f2ebdc;
+  background: var(--b-paper-alt);
 }
 
 .xlr-cell.is-final {
-  outline: 1px solid #9e3327;
+  outline: 1px solid var(--cinnabar);
   outline-offset: -3px;
-  background: #fbf5e8;
+  background: var(--b-paper-hi);
 }
 
 .xlr-index {
   position: absolute;
   top: 5px;
   left: 7px;
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
   letter-spacing: 0.12em;
 }
@@ -169,22 +169,22 @@ function isStage(index: number): boolean {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 25px;
   font-weight: 500;
-  color: #2d2a24;
+  color: var(--b-ink);
   line-height: 1.1;
 }
 
 .xlr-cell.is-final b {
-  color: #9e3327;
+  color: var(--cinnabar);
 }
 
 .xlr-cell em {
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 10px;
   font-style: normal;
 }
 
 .xlr-cell small {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
   line-height: 1.45;
 }
@@ -194,20 +194,20 @@ function isStage(index: number): boolean {
   top: 6px;
   right: 7px;
   padding: 1px 4px;
-  border: 1px solid #c9bfae;
-  color: #746a5a;
+  border: 1px solid var(--b-line);
+  color: var(--b-quiet);
   font-size: 9px;
   font-style: normal;
 }
 
 .xlr-luck.is-good {
-  border-color: #9e3327;
-  color: #9e3327;
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
 }
 
 .xlr-luck.is-bad {
-  border-color: #8a7f6c;
-  color: #5d5549;
+  border-color: var(--b-mute);
+  color: var(--b-ink-2);
 }
 
 .xlr-foot {
@@ -215,12 +215,12 @@ function isStage(index: number): boolean {
   flex-wrap: wrap;
   gap: 6px 16px;
   margin-top: 12px;
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 11px;
 }
 
 .xlr-foot b {
-  color: #9e3327;
+  color: var(--cinnabar);
   font-weight: 500;
 }
 
@@ -236,5 +236,9 @@ function isStage(index: number): boolean {
   .xlr-cell b {
     font-size: 21px;
   }
+}
+/* 盘面内阿拉伯数字（宫序、大限岁数、日数、成数）统一等宽，避免列列错位 */
+.xlr-board {
+  font-variant-numeric: tabular-nums;
 }
 </style>

@@ -97,15 +97,15 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 .zw-board {
   width: 100%;
   min-width: 560px;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .zw-ring {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(112px, auto));
-  border: 1px solid #2d2a24;
-  background: #f8f3e8;
+  border: 1px solid var(--b-ink);
+  background: var(--b-paper);
 }
 
 .zw-cell {
@@ -113,9 +113,9 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
   flex-direction: column;
   gap: 3px;
   padding: 8px 9px 7px;
-  border-right: 1px solid #c9bfae;
-  border-bottom: 1px solid #c9bfae;
-  background: #f8f3e8;
+  border-right: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-paper);
 }
 
 .zw-cell:nth-child(4n) {
@@ -123,25 +123,25 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 }
 
 .zw-cell.is-ming {
-  background: #fbf2df;
-  box-shadow: inset 3px 0 0 #9e3327;
+  background: var(--b-paper-hi);
+  box-shadow: inset 3px 0 0 var(--cinnabar);
 }
 
 .zw-cell.is-shen {
-  border-bottom-color: #9e3327;
+  border-bottom-color: var(--cinnabar);
 }
 
 .zw-cell-head {
   display: flex;
   justify-content: space-between;
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
 }
 
 .zw-cell-head span {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 14px;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .zw-cell h3 {
@@ -155,7 +155,7 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 .zw-major {
   min-height: 32px;
   margin: 2px 0 0;
-  color: #9e3327;
+  color: var(--cinnabar);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -163,7 +163,7 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 .zw-minor {
   min-height: 18px;
   margin: 0;
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 10px;
   line-height: 1.4;
 }
@@ -172,12 +172,12 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
   display: flex;
   justify-content: space-between;
   margin-top: auto;
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
 }
 
 .zw-cell footer i {
-  color: #9e3327;
+  color: var(--cinnabar);
   font-style: normal;
 }
 
@@ -189,14 +189,14 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
   justify-content: center;
   gap: 4px;
   padding: 12px;
-  border-right: 1px solid #c9bfae;
-  border-bottom: 1px solid #c9bfae;
-  background: #f1eadb;
+  border-right: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-paper-alt);
   text-align: center;
 }
 
 .zw-center-kicker {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 11px;
   letter-spacing: 0.08em;
 }
@@ -206,11 +206,11 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
   font-size: 26px;
   font-weight: 500;
   letter-spacing: 0.14em;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .zw-center > em {
-  color: #9e3327;
+  color: var(--cinnabar);
   font-size: 12px;
   font-style: normal;
 }
@@ -230,25 +230,25 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 }
 
 .zw-center dt {
-  color: #8a7f6c;
+  color: var(--b-mute);
 }
 
 .zw-center dd {
   margin: 0;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .zw-daxian {
   margin-top: 14px;
-  border: 1px solid #c9bfae;
-  background: #f8f3e8;
+  border: 1px solid var(--b-line);
+  background: var(--b-paper);
 }
 
 .zw-daxian header {
   display: flex;
   justify-content: space-between;
   padding: 8px 10px;
-  border-bottom: 1px solid #c9bfae;
+  border-bottom: 1px solid var(--b-line);
 }
 
 .zw-daxian header span {
@@ -258,7 +258,7 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 }
 
 .zw-daxian header em {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
   font-style: normal;
 }
@@ -273,18 +273,18 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
   flex: 0 0 auto;
   min-width: 92px;
   padding: 7px 9px;
-  border-right: 1px solid #e3dacb;
+  border-right: 1px solid var(--b-line-2);
   font-size: 11px;
 }
 
 .zw-daxian-track b {
   display: block;
-  color: #9e3327;
+  color: var(--cinnabar);
   font-weight: 500;
 }
 
 .zw-daxian-track em {
-  color: #746a5a;
+  color: var(--b-quiet);
   font-style: normal;
 }
 
@@ -293,7 +293,7 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
   flex-wrap: wrap;
   gap: 6px 14px;
   margin-top: 10px;
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
 }
 
@@ -313,5 +313,9 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
   .zw-center b {
     font-size: 21px;
   }
+}
+/* 盘面内阿拉伯数字（宫序、大限岁数、日数、成数）统一等宽，避免列列错位 */
+.zw-board {
+  font-variant-numeric: tabular-nums;
 }
 </style>

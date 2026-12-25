@@ -108,7 +108,7 @@ const examRef = computed(() => {
 .qm-board {
   width: 100%;
   min-width: 540px;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .qm-grid {
@@ -116,8 +116,8 @@ const examRef = computed(() => {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(132px, auto));
-  border: 1px solid #2d2a24;
-  background: #f8f3e8;
+  border: 1px solid var(--b-ink);
+  background: var(--b-paper);
 }
 
 .qm-cell {
@@ -126,9 +126,9 @@ const examRef = computed(() => {
   flex-direction: column;
   gap: 5px;
   padding: 20px 10px 10px;
-  border-right: 1px solid #c9bfae;
-  border-bottom: 1px solid #c9bfae;
-  background: #f8f3e8;
+  border-right: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-paper);
 }
 
 .qm-cell.is-edge-right {
@@ -140,22 +140,22 @@ const examRef = computed(() => {
 }
 
 .qm-cell.is-center {
-  background: #f1eadb;
-  border-left: 1px solid #2d2a24;
-  border-right: 1px solid #2d2a24;
+  background: var(--b-paper-alt);
+  border-left: 1px solid var(--b-ink);
+  border-right: 1px solid var(--b-ink);
 }
 
 .qm-cell.is-zhifu {
-  box-shadow: inset 0 0 0 1px #9e3327;
-  background: #fbf5e8;
+  box-shadow: inset 0 0 0 1px var(--cinnabar);
+  background: var(--b-paper-hi);
 }
 
 .qm-cell.is-zhishi {
-  box-shadow: inset 0 0 0 1px #746a5a;
+  box-shadow: inset 0 0 0 1px var(--b-quiet);
 }
 
 .qm-cell.is-kong {
-  background: #efe6d6;
+  background: var(--b-paper-void);
 }
 
 .qm-cell-head {
@@ -165,7 +165,7 @@ const examRef = computed(() => {
   right: 7px;
   display: flex;
   justify-content: space-between;
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
 }
 
@@ -185,17 +185,17 @@ const examRef = computed(() => {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 17px;
   font-weight: 500;
-  color: #2d2a24;
+  color: var(--b-ink);
 }
 
 .qm-stars span {
-  color: #9e3327;
+  color: var(--cinnabar);
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 15px;
 }
 
 .qm-stars span.is-quiet {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 11px;
   font-family: inherit;
 }
@@ -208,21 +208,21 @@ const examRef = computed(() => {
 }
 
 .qm-heaven {
-  color: #9e3327;
+  color: var(--cinnabar);
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 30px;
   line-height: 1;
 }
 
 .qm-earth {
-  color: #2d2a24;
+  color: var(--b-ink);
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 19px;
   line-height: 1;
 }
 
 .qm-gans i {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 9px;
   font-style: normal;
 }
@@ -237,7 +237,7 @@ const examRef = computed(() => {
 }
 
 .qm-god {
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 11px;
 }
 
@@ -247,36 +247,36 @@ const examRef = computed(() => {
   justify-content: center;
   width: 15px;
   height: 15px;
-  border: 1px solid #c9bfae;
-  color: #746a5a;
+  border: 1px solid var(--b-line);
+  color: var(--b-quiet);
   font-size: 9px;
 }
 
 .qm-flag.is-kong {
-  border-color: #8a7f6c;
-  color: #5d5549;
+  border-color: var(--b-mute);
+  color: var(--b-ink-2);
 }
 
 .qm-flag.is-horse {
-  border-color: #9e3327;
-  color: #9e3327;
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
 }
 
 .qm-flag.is-po {
-  border-color: #2d2a24;
-  color: #2d2a24;
+  border-color: var(--b-ink);
+  color: var(--b-ink);
 }
 
 .qm-flag.is-fu {
-  border-color: #9e3327;
-  background: #9e3327;
-  color: #f8f3e8;
+  border-color: var(--cinnabar);
+  background: var(--cinnabar);
+  color: var(--b-paper);
 }
 
 .qm-flag.is-shi {
-  border-color: #2d2a24;
-  background: #2d2a24;
-  color: #f8f3e8;
+  border-color: var(--b-ink);
+  background: var(--b-ink);
+  color: var(--b-paper);
 }
 
 .qm-sheets {
@@ -287,8 +287,8 @@ const examRef = computed(() => {
 }
 
 .qm-sheet {
-  border: 1px solid #c9bfae;
-  background: #f8f3e8;
+  border: 1px solid var(--b-line);
+  background: var(--b-paper);
 }
 
 .qm-sheet header {
@@ -297,7 +297,7 @@ const examRef = computed(() => {
   justify-content: space-between;
   gap: 8px;
   padding: 7px 9px;
-  border-bottom: 1px solid #c9bfae;
+  border-bottom: 1px solid var(--b-line);
 }
 
 .qm-sheet header span {
@@ -307,7 +307,7 @@ const examRef = computed(() => {
 }
 
 .qm-sheet header em {
-  color: #8a7f6c;
+  color: var(--b-mute);
   font-size: 10px;
   font-style: normal;
 }
@@ -317,12 +317,12 @@ const examRef = computed(() => {
   flex-wrap: wrap;
   gap: 6px 14px;
   padding: 8px 9px;
-  color: #746a5a;
+  color: var(--b-quiet);
   font-size: 11px;
 }
 
 .qm-sheet-body b {
-  color: #2d2a24;
+  color: var(--b-ink);
   font-weight: 500;
 }
 
@@ -350,5 +350,9 @@ const examRef = computed(() => {
   .qm-sheets {
     grid-template-columns: 1fr;
   }
+}
+/* 盘面内阿拉伯数字（宫序、大限岁数、日数、成数）统一等宽，避免列列错位 */
+.qm-board {
+  font-variant-numeric: tabular-nums;
 }
 </style>
