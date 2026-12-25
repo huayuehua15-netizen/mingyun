@@ -152,7 +152,7 @@
 }
 
 .academy-method-tab:hover {
-  background: #fbf6ec;
+  background: var(--paper-active);
 }
 
 .academy-method-tab:focus-visible {
@@ -1307,7 +1307,7 @@
 
 .hex-card:hover {
   border-color: var(--ink);
-  background: #fbf6ec;
+  background: var(--paper-active);
   transform: translateY(-2px);
   box-shadow: var(--shadow-paper);
 }

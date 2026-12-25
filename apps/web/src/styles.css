@@ -1,15 +1,26 @@
 :root {
   --paper: #efe7d7;
   --paper-2: #f8f3e8;
+  --paper-3: #f2e7d4;
   --ink: #17130e;
-  --ink-2: #4f483d;
-  --line: #d6cab5;
+  --ink-2: #453f35;
+  --line: #c9b89e;
+  --line-2: #dfd3bf;
   --cinnabar: #9e3327;
   --stone: #2f4e5f;
   --rattan: #b08a4f;
-  --grey: #8b8172;
+  --grey: #7d7364;
+  --mute-text: #9a8f7f;   /* 占位符 / 极弱提示文字 */
+  --paper-hover: #f8f1e3; /* 行、卡片的通用 hover 提亮 */
+  --paper-active: #fbf4e6;/* 选中项底色 */
+  --shadow-paper: 4px 4px 0 rgba(23, 19, 14, 0.055); /* 纸页硬边错版影（无模糊） */
 
   /*
+   * 说明：以上 --line / --line-2 / --grey / --ink-2 / --paper-3 的取值以前同时
+   * 散落在 styles.css、paper.css、ornament.css 三处 :root，靠 main.ts 的 import
+   * 顺序（ornament 最后加载）才碰巧生效。现统一收在这里作为唯一权威值，
+   * 其余样式文件不得再以同名变量覆盖。
+   *
    * 盘面专用色板（board palette）。六张盘（六爻/大六壬/紫微/小六壬/梅花/奇门）
    * 的容器文字、格线、纸底以前是各自复制粘贴的十六进制值，纸色尤其漂了 8 个
    * 肉眼近似的色号，导致六张盘放在一起"看着不像一家子"。这里收敛成一套 token，
@@ -97,7 +108,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #c9bda9;
+  background: var(--line);
   border: 2px solid var(--paper);
 }
 

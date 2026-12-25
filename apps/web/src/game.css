@@ -561,7 +561,7 @@
   top: 15px;
   left: 16.666%;
   right: 16.666%;
-  border-top: 1px dashed #b9ab95;
+  border-top: 1px dashed var(--line-strong);
   z-index: 0;
 }
 
@@ -3232,11 +3232,11 @@
 }
 
 .provider-card:hover {
-  background: var(--paper);
+  background: var(--paper-hover);
 }
 
 .provider-card.is-active {
-  background: #fffaf0;
+  background: var(--paper-active);
   outline: 2px solid var(--cinnabar);
   outline-offset: -2px;
 }

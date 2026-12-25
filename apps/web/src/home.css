@@ -348,7 +348,7 @@
 }
 
 .mh-almanac-link:hover {
-  background: #f1e9da;
+  background: var(--paper-hover);
 }
 
 .mh-almanac-link:hover i {
@@ -674,7 +674,7 @@
 .mh-volume:hover {
   transform: translateY(-4px);
   border-color: var(--ink);
-  background: #faf5eb;
+  background: var(--paper-active);
 }
 
 .mh-volume:hover::before {

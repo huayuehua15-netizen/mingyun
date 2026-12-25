@@ -1736,14 +1736,14 @@ function formatTime(iso: string): string {
     <header class="game-topbar">
       <button class="brand" type="button" @click="navigate('home')">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" fill="#9e3327" />
+          <rect width="32" height="32" style="fill: var(--cinnabar)" />
           <text
             x="16"
             y="23"
             text-anchor="middle"
             font-family="'Songti SC','STSong','SimSun',serif"
             font-size="18"
-            fill="#f8f3e8"
+            style="fill: var(--b-paper)"
           >命</text>
         </svg>
         命云

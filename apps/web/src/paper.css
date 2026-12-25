@@ -4,10 +4,9 @@
  */
 
 :root {
-  --paper-3: #f2ead9;
+  /* --paper-3 / --line-2 / --shadow-paper 原在此以不同值重复定义（实际被
+   * ornament 层同名覆盖、从未生效），已统一收进 styles.css 的 :root。 */
   --ink-3: #6f6657;
-  --line-2: #e2d8c5;
-  --shadow-paper: 0 1px 0 rgba(23, 19, 14, 0.04), 0 14px 34px rgba(23, 19, 14, 0.045);
 }
 
 /* 纸纤维：feTurbulence 平铺噪点，不用渐变。 */
@@ -305,7 +304,7 @@ body::after {
 }
 
 .ask textarea::placeholder {
-  color: #a2988a;
+  color: var(--mute-text);
   font-size: 16px;
 }
 
@@ -371,11 +370,11 @@ body::after {
 }
 
 .cast-cell:hover {
-  background: #f5eee0;
+  background: var(--paper-hover);
 }
 
 .cast-cell.is-next {
-  background: #f7f0e2;
+  background: var(--paper-hover);
   box-shadow: inset 0 0 0 1px rgba(158, 51, 39, 0.28);
 }
 
@@ -842,7 +841,7 @@ body::after {
 }
 
 .codex-row:hover {
-  background: #f7f0e2;
+  background: var(--paper-hover);
   padding-left: 14px;
 }
 
@@ -1001,7 +1000,7 @@ body::after {
 }
 
 .provider-card:hover {
-  background: #f7f0e2;
+  background: var(--paper-hover);
 }
 
 .provider-card:hover b {
@@ -1009,7 +1008,7 @@ body::after {
 }
 
 .provider-card.is-active {
-  background: #fbf4e6;
+  background: var(--paper-active);
   outline: 1px solid var(--cinnabar);
   outline-offset: -1px;
 }
@@ -1097,7 +1096,7 @@ body::after {
   }
 
   .codex-row:active {
-    background: #f7f0e2;
+    background: var(--paper-hover);
   }
 
   .codex-row::before {
