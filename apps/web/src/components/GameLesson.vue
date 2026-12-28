@@ -2,7 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { LESSON_COURSES } from '../data/lessons'
 import type { LessonCourse, LessonUnit } from '../data/lessons'
+import { DRILLS } from '../data/drills'
+import type { Drill } from '../data/drills'
 import type { AcademyMethodId } from '../data/academy'
+import LessonScroll from './LessonScroll.vue'
 
 const props = defineProps<{
   methodId: AcademyMethodId
@@ -79,12 +82,96 @@ function revealed(unit: LessonUnit, qIndex: number): boolean {
 }
 
 function lessonPassed(unit: LessonUnit): boolean {
-  return unit.quiz.every((q, i) => answerFor(unit, i) === q.answer)
+  const quizOk = unit.quiz.every((q, i) => answerFor(unit, i) === q.answer)
+  return quizOk && drillsAllDone(unit)
 }
 
 function resetQuiz() {
   answers.value = {}
   reveal.value = {}
+  pickAnswer.value = {}
+  pickReveal.value = {}
+  orderSeq.value = {}
+  locatePicked.value = {}
+}
+
+// —— 演练（盘上练一练） ——
+const pickAnswer = ref<Record<string, number>>({})
+const pickReveal = ref<Record<string, boolean>>({})
+const orderSeq = ref<Record<string, number[]>>({})
+const locatePicked = ref<Record<string, number[]>>({})
+
+function drillsFor(lessonId: string): Drill[] {
+  return DRILLS[lessonId] ?? []
+}
+
+function drillKey(lessonId: string, index: number) {
+  return `${lessonId}:${index}`
+}
+
+function drillPickDone(lessonId: string, index: number, drill: Extract<Drill, { kind: 'pick' }>): boolean {
+  const key = drillKey(lessonId, index)
+  return pickReveal.value[key] === true && pickAnswer.value[key] === drill.answer
+}
+
+function drillOrderDone(lessonId: string, index: number, drill: Extract<Drill, { kind: 'order' }>): boolean {
+  const seq = orderSeq.value[drillKey(lessonId, index)]
+  if (!seq || seq.length !== drill.order.length) return false
+  return seq.every((v, i) => v === drill.order[i])
+}
+
+function drillLocateDone(lessonId: string, index: number, drill: Extract<Drill, { kind: 'locate' }>): boolean {
+  const picked = locatePicked.value[drillKey(lessonId, index)]
+  if (!picked) return false
+  return drill.answers.length === picked.length && drill.answers.every((a) => picked.includes(a))
+}
+
+function drillCompleted(lessonId: string, index: number, drill: Drill): boolean {
+  if (drill.kind === 'pick') return drillPickDone(lessonId, index, drill)
+  if (drill.kind === 'order') return drillOrderDone(lessonId, index, drill)
+  return drillLocateDone(lessonId, index, drill)
+}
+
+function drillsAllDone(unit: LessonUnit): boolean {
+  const list = drillsFor(unit.id)
+  return list.every((d, i) => drillCompleted(unit.id, i, d))
+}
+
+function pickDrill(lessonId: string, index: number, opt: number) {
+  pickAnswer.value[drillKey(lessonId, index)] = opt
+  pickReveal.value[drillKey(lessonId, index)] = true
+}
+
+function orderStep(lessonId: string, index: number, stepIdx: number, total: number) {
+  const key = drillKey(lessonId, index)
+  const seq = [...(orderSeq.value[key] ?? [])]
+  if (seq.includes(stepIdx)) return
+  if (seq.length >= total) return
+  seq.push(stepIdx)
+  orderSeq.value[key] = seq
+}
+
+function orderUndo(lessonId: string, index: number) {
+  const key = drillKey(lessonId, index)
+  const seq = [...(orderSeq.value[key] ?? [])]
+  seq.pop()
+  orderSeq.value[key] = seq
+}
+
+function locateCell(lessonId: string, index: number, cellIdx: number, answers: number[]) {
+  const key = drillKey(lessonId, index)
+  const picked = [...(locatePicked.value[key] ?? [])]
+  const at = picked.indexOf(cellIdx)
+  if (at >= 0) picked.splice(at, 1)
+  else if (answers.includes(cellIdx) || picked.length < answers.length) picked.push(cellIdx)
+  locatePicked.value[key] = picked
+}
+
+function locateWrongHint(lessonId: string, index: number, cellIdx: number, drill: Extract<Drill, { kind: 'locate' }>): string {
+  const picked = locatePicked.value[drillKey(lessonId, index)] ?? []
+  if (!picked.includes(cellIdx)) return ''
+  if (drill.answers.includes(cellIdx)) return ''
+  return drill.hints[cellIdx] ?? '这一格不对。'
 }
 
 function openLesson(index: number) {
@@ -134,6 +221,7 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
   <div class="lesson-view">
     <!-- 课程总览 -->
     <section v-if="mode === 'home'" class="lesson-home">
+      <LessonScroll class="lesson-home-scroll" :glyph="course.glyph" :name="course.name" />
       <header class="lesson-home-head">
         <div class="lesson-home-main">
           <span class="lesson-kicker">新手教学 · {{ course.name }}</span>
@@ -263,6 +351,79 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
           </aside>
         </template>
 
+        <!-- 盘上练一练 -->
+        <section v-if="drillsFor(active.id).length" class="lesson-drill">
+          <h3>盘上练一练</h3>
+          <p class="lesson-quiz-note">演练全对 + 自测全对，本课才能记为已读；点错可以撤回重试。</p>
+          <div v-for="(drill, di) in drillsFor(active.id)" :key="di" class="lesson-drill-item" :class="{ 'is-done': drillCompleted(active.id, di, drill) }">
+            <h4>{{ di + 1 }}. {{ drill.prompt }}</h4>
+
+            <!-- pick -->
+            <div v-if="drill.kind === 'pick'" class="lesson-quiz-options">
+              <button
+                v-for="(opt, oi) in drill.options"
+                :key="oi"
+                type="button"
+                class="lesson-quiz-opt"
+                :class="{
+                  'is-picked': pickAnswer[drillKey(active.id, di)] === oi,
+                  'is-right': pickReveal[drillKey(active.id, di)] && oi === drill.answer,
+                  'is-wrong': pickReveal[drillKey(active.id, di)] && pickAnswer[drillKey(active.id, di)] === oi && oi !== drill.answer,
+                }"
+                @click="pickDrill(active.id, di, oi)"
+              >
+                <i aria-hidden="true">{{ pickReveal[drillKey(active.id, di)] && oi === drill.answer ? '对' : pickReveal[drillKey(active.id, di)] && pickAnswer[drillKey(active.id, di)] === oi ? '误' : '' }}</i>
+                <span>{{ opt }}</span>
+              </button>
+            </div>
+            <p v-if="drill.kind === 'pick' && pickReveal[drillKey(active.id, di)]" class="lesson-quiz-explain">{{ drill.explain }}</p>
+
+            <!-- order -->
+            <template v-else-if="drill.kind === 'order'">
+              <ol class="lesson-drill-order">
+                <li v-for="(step, si) in drill.steps" :key="si">
+                  <button
+                    type="button"
+                    class="lesson-order-step"
+                    :class="{ 'is-chosen': (orderSeq[drillKey(active.id, di)] ?? []).includes(si) }"
+                    @click="orderStep(active.id, di, si, drill.order.length)"
+                  >
+                    <i aria-hidden="true">{{ (orderSeq[drillKey(active.id, di)] ?? []).indexOf(si) >= 0 ? (orderSeq[drillKey(active.id, di)] ?? []).indexOf(si) + 1 : '+' }}</i>
+                    <span>{{ step }}</span>
+                  </button>
+                </li>
+              </ol>
+              <div class="lesson-order-foot">
+                <span>已点 {{ (orderSeq[drillKey(active.id, di)] ?? []).length }} / {{ drill.order.length }} 步</span>
+                <button class="lesson-ghost" type="button" @click="orderUndo(active.id, di)">撤回一步</button>
+              </div>
+              <p v-if="drillOrderDone(active.id, di, drill)" class="lesson-quiz-explain">{{ drill.explain }}</p>
+            </template>
+
+            <!-- locate -->
+            <template v-else-if="drill.kind === 'locate'">
+              <div class="lesson-locate-grid" :style="{ '--locate-cols': drill.cols }">
+                <button
+                  v-for="(cell, ci) in drill.cells"
+                  :key="ci"
+                  type="button"
+                  class="lesson-locate-cell"
+                  :class="{
+                    'is-picked': (locatePicked[drillKey(active.id, di)] ?? []).includes(ci),
+                    'is-right': (locatePicked[drillKey(active.id, di)] ?? []).includes(ci) && drill.answers.includes(ci),
+                    'is-wrong': (locatePicked[drillKey(active.id, di)] ?? []).includes(ci) && !drill.answers.includes(ci),
+                  }"
+                  @click="locateCell(active.id, di, ci, drill.answers)"
+                >{{ cell }}</button>
+              </div>
+              <p class="lesson-locate-hint" role="status">
+                {{ (locatePicked[drillKey(active.id, di)] ?? []).length ? ((locatePicked[drillKey(active.id, di)] ?? []).filter((c) => !drill.answers.includes(c)).map((c) => locateWrongHint(active.id, di, c, drill)).filter(Boolean)[0] ?? '有已选中的正确位置，继续补齐或撤掉错格。') : '在盘上点选你认为正确的位置。' }}
+              </p>
+              <p v-if="drillLocateDone(active.id, di, drill)" class="lesson-quiz-explain">{{ drill.explain }}</p>
+            </template>
+          </div>
+        </section>
+
         <section class="lesson-quiz">
           <h3>课末自测</h3>
           <p class="lesson-quiz-note">答对全部题目，方可把本课记为已读。</p>
@@ -300,7 +461,7 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
             :disabled="!lessonPassed(active)"
             @click="toggleDone"
           >
-            {{ doneIds.includes(active.id) ? '已读 · 点击撤回' : lessonPassed(active) ? '记为本课已读' : '先答对自测题' }}
+            {{ doneIds.includes(active.id) ? '已读 · 点击撤回' : lessonPassed(active) ? '演练与自测通过 · 记为本课已读' : drillsAllDone(active) ? '演练已过 · 完成自测即可' : '先过演练与自测' }}
           </button>
           <button
             v-if="activeIndex < course.lessons.length - 1"

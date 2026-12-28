@@ -743,7 +743,333 @@
   background: var(--paper-active);
 }
 
-/* —— 质感精修（全局，末位引入以覆盖基础层） —— */
+/* —— 水墨卷首 —— */
+
+.lesson-home {
+  position: relative;
+  overflow: hidden;
+}
+
+.lesson-home-scroll {
+  position: absolute;
+  inset: auto -20px -8px -20px;
+  height: 132px;
+  pointer-events: none;
+}
+
+.lesson-scroll {
+  position: absolute;
+  inset: 0;
+}
+
+.lesson-scroll-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0.5;
+}
+
+.lesson-scroll-ink .is-ridge-1 {
+  fill: var(--ink);
+  opacity: 0.05;
+}
+
+.lesson-scroll-ink .is-ridge-2 {
+  fill: var(--ink);
+  opacity: 0.075;
+}
+
+.lesson-scroll-ink .is-ridge-3 {
+  fill: var(--ink);
+  opacity: 0.1;
+}
+
+.lesson-scroll-sun {
+  fill: none;
+  stroke: var(--cinnabar);
+  stroke-width: 2;
+  opacity: 0.5;
+}
+
+.lesson-scroll-cloud,
+.lesson-scroll-bird {
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.lesson-scroll-glyph {
+  position: absolute;
+  right: 26px;
+  bottom: -18px;
+  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: 150px;
+  line-height: 1;
+  color: var(--ink);
+  opacity: 0.055;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lesson-scroll-seal {
+  position: absolute;
+  left: 22px;
+  bottom: 16px;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--cinnabar);
+  color: var(--cinnabar);
+  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-align: center;
+  background: transparent;
+  opacity: 0.9;
+  transform: rotate(-4deg);
+  padding: 2px;
+}
+
+/* —— 结业钤印 —— */
+
+.lesson-seal {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 2px solid var(--cinnabar);
+  color: var(--cinnabar);
+  padding: 10px 16px 8px;
+  transform: rotate(-3deg);
+  background: var(--paper-2);
+  position: relative;
+  animation: lesson-stamp 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes lesson-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.7);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-2deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-3deg) scale(1);
+  }
+}
+
+.lesson-seal::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, var(--cinnabar) 1px, transparent 1.6px) no-repeat 2px 12px / 3px 3px,
+    radial-gradient(circle, var(--cinnabar) 1.4px, transparent 2px) no-repeat 100% 22px / 4px 4px,
+    radial-gradient(circle, var(--cinnabar) 0.8px, transparent 1.4px) no-repeat 30% 100% / 2px 2px;
+  opacity: 0.35;
+}
+
+/* —— 双线纸框与笺条质感 —— */
+
+.lesson-body {
+  border: 1px solid var(--line);
+  outline: 1px solid var(--line-2);
+  outline-offset: 3px;
+}
+
+.lesson-board li b {
+  position: relative;
+  padding-left: 12px;
+}
+
+.lesson-board li b::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  background: var(--cinnabar);
+  transform: rotate(45deg);
+}
+
+.lesson-term {
+  border-left: 3px solid var(--rattan);
+}
+
+.lesson-term dt {
+  font-size: 16px;
+  letter-spacing: 0.12em;
+}
+
+/* —— 互动演练 —— */
+
+.lesson-drill {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.lesson-drill-item {
+  border: 1px solid var(--line-2);
+  background: var(--b-paper);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  position: relative;
+}
+
+.lesson-drill-item.is-done {
+  border-color: var(--stone);
+}
+
+.lesson-drill-item.is-done::before {
+  content: '✓';
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--stone);
+  color: var(--paper-2);
+  font-size: 12px;
+}
+
+.lesson-drill-item h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  padding-right: 26px;
+}
+
+.lesson-drill-order {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lesson-order-step {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  padding: 9px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-align: left;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.lesson-order-step:hover {
+  background: var(--paper-hover);
+}
+
+.lesson-order-step i {
+  font-style: normal;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--b-mute);
+  background: var(--b-paper-alt);
+}
+
+.lesson-order-step.is-chosen {
+  border-color: var(--cinnabar);
+  background: var(--paper-active);
+}
+
+.lesson-order-step.is-chosen i {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+  background: transparent;
+}
+
+.lesson-order-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--b-mute);
+}
+
+.lesson-order-foot .lesson-ghost {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.lesson-locate-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--locate-cols, 3), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lesson-locate-cell {
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  padding: 12px 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-align: center;
+  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+
+.lesson-locate-cell:hover {
+  background: var(--paper-hover);
+}
+
+.lesson-locate-cell.is-picked {
+  transform: translateY(-1px);
+}
+
+.lesson-locate-cell.is-right {
+  border-color: var(--stone);
+  background: var(--b-paper-hi);
+  color: var(--ink);
+}
+
+.lesson-locate-cell.is-wrong {
+  border-color: var(--cinnabar);
+  background: var(--b-paper-alt);
+  color: var(--cinnabar);
+}
+
+.lesson-locate-hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--b-mute);
+}
+
+@media (max-width: 700px) {
+  .lesson-locate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* —— 全局质感（全局，末位引入以覆盖基础层） —— */
 
 /* 视图切换：纸页翻动式淡入上浮，克制不炫技 */
 .view-fade-enter-active {
