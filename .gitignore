@@ -45,3 +45,5 @@ data/
 # 汇报材料与压缩包（不入库）
 *.pptx
 *.zip
+
+.qoder-input-images/
