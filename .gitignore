@@ -47,3 +47,6 @@ data/
 *.zip
 
 .qoder-input-images/
+
+.qwenwork-media-result-*.json
+art-*.png
