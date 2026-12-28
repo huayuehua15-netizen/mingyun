@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /**
  * 教学卷首水墨：远山、云纹、淡墨大字与朱砂角章。
- * 全部为手绘 SVG 线条与色块，无渐变、无发光、无 3D，遵守纸墨约束。
+ * 传入 art 时使用生成的实景水墨图（SVG 退场），否则保留手绘 SVG 版本。
+ * 无渐变、无发光、无 3D，遵守纸墨约束。
  */
-defineProps<{
+const props = defineProps<{
   glyph: string
   name: string
+  art?: string
 }>()
 
 const ridges = [
@@ -28,7 +30,8 @@ const birds = [
 
 <template>
   <div class="lesson-scroll" aria-hidden="true">
-    <svg viewBox="0 0 960 140" preserveAspectRatio="xMidYMax slice" class="lesson-scroll-svg">
+    <img v-if="props.art" :src="props.art" alt="" class="lesson-scroll-art" draggable="false" loading="lazy" />
+    <svg v-else viewBox="0 0 960 140" preserveAspectRatio="xMidYMax slice" class="lesson-scroll-svg">
       <g class="lesson-scroll-ink">
         <path v-for="(d, i) in ridges" :key="i" :d="d" :class="`is-ridge-${i + 1}`" />
       </g>
@@ -36,7 +39,7 @@ const birds = [
       <path v-for="(d, i) in clouds" :key="`c${i}`" :d="d" class="lesson-scroll-cloud" fill="none" />
       <path v-for="(d, i) in birds" :key="`b${i}`" :d="d" class="lesson-scroll-bird" fill="none" />
     </svg>
-    <span class="lesson-scroll-glyph">{{ glyph }}</span>
+    <span v-if="!props.art" class="lesson-scroll-glyph">{{ glyph }}</span>
     <span class="lesson-scroll-seal">{{ name }}</span>
   </div>
 </template>

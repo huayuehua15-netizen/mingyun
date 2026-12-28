@@ -45,6 +45,7 @@ const doneIds = computed<string[]>(() => doneMap.value[props.methodId] ?? [])
 const totalMinutes = computed(() => course.value.lessons.reduce((sum, l) => sum + l.minutes, 0))
 const finished = computed(() => course.value.lessons.every((l) => doneIds.value.includes(l.id)))
 const started = computed(() => doneIds.value.length > 0)
+const art = computed(() => (props.methodId === 'liuyao' ? '/art/liuyao.jpg' : '/art/ink-generic.jpg'))
 
 const mode = ref<'home' | 'lesson'>('home')
 const activeIndex = ref(0)
@@ -221,7 +222,7 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
   <div class="lesson-view">
     <!-- 课程总览 -->
     <section v-if="mode === 'home'" class="lesson-home">
-      <LessonScroll class="lesson-home-scroll" :glyph="course.glyph" :name="course.name" />
+      <LessonScroll class="lesson-home-scroll" :glyph="course.glyph" :name="course.name" :art="art" />
       <header class="lesson-home-head">
         <div class="lesson-home-main">
           <span class="lesson-kicker">新手教学 · {{ course.name }}</span>
