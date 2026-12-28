@@ -813,6 +813,59 @@ svg {
   vertical-align: middle;
 }
 
+/* —— 图鉴补充讲解与卦象分域 —— */
+
+.academy-card-more {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--b-quiet);
+  padding-top: 7px;
+  border-top: 1px dashed var(--line-2);
+}
+
+.hex-dialog-domain-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.hex-dialog-domain {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  border: 1px solid var(--line-2);
+  background: var(--b-paper);
+  padding: 10px 12px;
+}
+
+.hex-dialog-domain b {
+  flex-shrink: 0;
+  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: 14px;
+  color: var(--cinnabar);
+  letter-spacing: 0.14em;
+}
+
+.hex-dialog-domain span {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.hex-dialog-domain-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--b-mute);
+}
+
+@media (max-width: 700px) {
+  .hex-dialog-domain-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 700px) {
   .lesson-home-head,
   .lesson-head {

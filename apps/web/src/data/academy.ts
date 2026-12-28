@@ -1,7 +1,9 @@
 /**
- * 研习页内容：六术源流、核心概念、典籍、入门次序与图鉴。
+ * 研习页内容：七术源流、核心概念、典籍、入门次序与图鉴。
  * 内容面向传统文化学习与入门，不替代专业师承；涉及流派差异处尽量如实标注。
  */
+
+import { CATALOG_MORE } from './catalogMore'
 
 export type AcademyMode = 'reader' | 'lesson'
 
@@ -43,6 +45,7 @@ export interface CatalogItem {
   meta?: string
   desc: string
   tags?: string[]
+  more?: string
   tone?: 'good' | 'bad' | 'neutral'
 }
 
@@ -833,3 +836,13 @@ export const ACADEMY_METHODS: AcademyMethod[] = [
 export const ACADEMY_METHOD_MAP: Record<AcademyMethodId, AcademyMethod> = Object.fromEntries(
   ACADEMY_METHODS.map((method) => [method.id, method])
 ) as Record<AcademyMethodId, AcademyMethod>
+
+// 注入图鉴补充讲解（catalogMore.ts）：键为「术数::组名::条目名」。
+for (const method of ACADEMY_METHODS) {
+  for (const group of method.catalogGroups) {
+    for (const item of group.items) {
+      const more = CATALOG_MORE[`${method.id}::${group.title}::${item.title}`]
+      if (more) item.more = more
+    }
+  }
+}

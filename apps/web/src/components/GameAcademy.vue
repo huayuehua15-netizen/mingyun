@@ -731,6 +731,7 @@ onUnmounted(() => {
                       </div>
                     </div>
                     <p>{{ item.desc }}</p>
+                    <p v-if="item.more" class="academy-card-more">{{ item.more }}</p>
                   </article>
                 </div>
               </div>
@@ -847,6 +848,19 @@ onUnmounted(() => {
                 <section class="hex-dialog-block hex-dialog-advice">
                   <span class="hex-dialog-label">一句提醒</span>
                   <p>{{ selectedHex.advice }}</p>
+                </section>
+
+                <section v-if="selectedHex.domains" class="hex-dialog-block hex-dialog-domains">
+                  <span class="hex-dialog-label">分域参考 · 传统取象</span>
+                  <div class="hex-dialog-domain-grid">
+                    <div class="hex-dialog-domain"><b>事业</b><span>{{ selectedHex.domains.career }}</span></div>
+                    <div class="hex-dialog-domain"><b>感情</b><span>{{ selectedHex.domains.love }}</span></div>
+                    <div class="hex-dialog-domain"><b>财运</b><span>{{ selectedHex.domains.wealth }}</span></div>
+                    <div class="hex-dialog-domain"><b>应期</b><span>{{ selectedHex.domains.timing }}</span></div>
+                  </div>
+                  <p class="hex-dialog-domain-note">
+                    以上为按卦义归纳的传统取象参考；实际断卦须与所问之事、用神旺衰与动变结合，不构成独立结论。
+                  </p>
                 </section>
 
                 <section v-if="selectedStudy" class="hex-dialog-block hex-dialog-lines-block">

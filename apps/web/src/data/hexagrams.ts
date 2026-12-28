@@ -52,6 +52,9 @@ export const PALACE_HEXAGRAMS: string[][] = [
 export const RANK_NAMES = ['本宫', '一世', '二世', '三世', '四世', '五世', '游魂', '归魂']
 export const SHI_YAO_BY_RANK = [6, 1, 2, 3, 4, 5, 4, 3]
 
+import { HEXAGRAM_DOMAINS } from './hexagramDomains'
+import type { HexagramDomains } from './hexagramDomains'
+
 export interface HexagramEntry {
   name: string
   upper: number
@@ -71,6 +74,7 @@ export interface HexagramEntry {
   meaning: string
   advice: string
   keywords: string[]
+  domains: HexagramDomains
 }
 
 interface HexagramSeed {
@@ -573,6 +577,8 @@ function buildHexagrams(): HexagramEntry[] {
     if (item.palaceIndex < 0 || item.rankIndex < 0) {
       throw new Error(`卦名未归宫：${seed.name}`)
     }
+    const domains = HEXAGRAM_DOMAINS[seed.name]
+    if (!domains) throw new Error(`缺少分域详解：${seed.name}`)
     seen.add(seed.name)
 
     const upperTrigram = TRIGRAMS[item.upper]
@@ -582,6 +588,7 @@ function buildHexagrams(): HexagramEntry[] {
 
     return {
       ...seed,
+      domains,
       upper: item.upper,
       lower: item.lower,
       upperTrigram,
