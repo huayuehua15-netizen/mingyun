@@ -12,6 +12,7 @@ import (
 
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/entropy"
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/store"
+	"github.com/huayuehua15-netizen/mingyun/paipan/bazi"
 	"github.com/huayuehua15-netizen/mingyun/paipan/calendar"
 	"github.com/huayuehua15-netizen/mingyun/paipan/daliuren"
 	"github.com/huayuehua15-netizen/mingyun/paipan/liuyao"
@@ -98,6 +99,8 @@ func (s *Server) handleCast(w http.ResponseWriter, r *http.Request) {
 		chart, apiErr = s.castMeiHuaChart(req)
 	case schema.MethodQiMen:
 		chart, apiErr = s.castQiMenChart(req)
+	case schema.MethodBazi:
+		chart, apiErr = s.castBaziChart(req)
 	default:
 		apiErr = &apiError{
 			Status:  http.StatusForbidden,
@@ -378,6 +381,75 @@ func (s *Server) castQiMenChart(req castRequest) (schema.Chart, *apiError) {
 	return chart, nil
 }
 
+// castBaziChart 八字起盘。出生解析与紫微同口径（真太阳时在 ParseBirth 内完成），
+// 历法上下文按已归一的出生时刻重建，晚子时换日由 calendar 的 ZiChu 处理。
+func (s *Server) castBaziChart(req castRequest) (schema.Chart, *apiError) {
+	tz := req.TZ
+	if tz == "" {
+		tz = defaultTZ
+	}
+	loc, loadErr := time.LoadLocation(tz)
+	if loadErr != nil {
+		return schema.Chart{}, badRequest("时区无法识别", map[string]string{"tz": tz})
+	}
+	lon := defaultLon
+	if req.Lon != nil {
+		lon = *req.Lon
+	}
+	if lon < -180 || lon > 180 {
+		return schema.Chart{}, badRequest("经度应在 -180 到 180 之间", map[string]string{"lon": strconv.FormatFloat(lon, 'f', 2, 64)})
+	}
+	trueSolar := true
+	if req.UseTrueSolarTime != nil {
+		trueSolar = *req.UseTrueSolarTime
+	}
+
+	birth, err := bazi.ParseBirth(bazi.Input{
+		Gender:       strings.TrimSpace(req.Gender),
+		CalendarType: strings.TrimSpace(req.CalendarType),
+		BirthDate:    strings.TrimSpace(req.BirthDate),
+		BirthTime:    strings.TrimSpace(req.BirthTime),
+		IsLeapMonth:  req.IsLeapMonth,
+	}, bazi.BirthOptions{
+		Location:         loc,
+		Longitude:        lon,
+		HasLongitude:     true,
+		UseTrueSolarTime: trueSolar,
+	})
+	if err != nil {
+		return schema.Chart{}, badRequest("出生信息无法排盘："+err.Error(), nil)
+	}
+
+	falseVal := false
+	boundary := req.DayBoundary
+	if boundary == "" {
+		boundary = calendar.ZiChu.String()
+	}
+	cal, apiErr := s.buildCalendar(calendarQuery{
+		at:        birth.SolarTime.Format(time.RFC3339),
+		tz:        tz,
+		trueSolar: &falseVal,
+		boundary:  boundary,
+	})
+	if apiErr != nil {
+		return schema.Chart{}, apiErr
+	}
+
+	chart, castErr := bazi.Cast(bazi.Input{
+		Question:     strings.TrimSpace(req.Question),
+		Gender:       strings.TrimSpace(req.Gender),
+		CalendarType: strings.TrimSpace(req.CalendarType),
+		BirthDate:    strings.TrimSpace(req.BirthDate),
+		BirthTime:    strings.TrimSpace(req.BirthTime),
+		IsLeapMonth:  req.IsLeapMonth,
+		School:       req.School,
+	}, birth, cal)
+	if castErr != nil {
+		return schema.Chart{}, badRequest("八字排盘失败："+castErr.Error(), nil)
+	}
+	return chart, nil
+}
+
 func summaryText(payload any) string {
 	switch p := payload.(type) {
 	case liuyao.Payload:
@@ -391,6 +463,8 @@ func summaryText(payload any) string {
 	case meihua.Payload:
 		return p.Summary()
 	case qimen.Payload:
+		return p.Summary()
+	case bazi.Payload:
 		return p.Summary()
 	default:
 		return ""

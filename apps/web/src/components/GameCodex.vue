@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const emit = defineEmits<{
-  (e: 'cast', method: 'liuyao' | 'daliuren' | 'ziwei' | 'xiaoliuren' | 'meihua' | 'qimen'): void
+  (e: 'cast', method: 'liuyao' | 'daliuren' | 'ziwei' | 'xiaoliuren' | 'meihua' | 'qimen' | 'bazi'): void
   (e: 'learn'): void
   (e: 'home'): void
 }>()
@@ -66,6 +66,16 @@ const volumes = [
     desc: '时家转盘奇门，按节气与符头定局，布九宫三奇六仪、值符值使、九星八门八神。当前只做基础盘，不含格局。',
     facts: ['起局 · 节气、三元、九宫', '断局 · 值符值使、用神宫、空亡马星', '输出 · 四段式解读，可同盘追问'],
   },
+  {
+    no: '柒',
+    label: '卷七',
+    name: '八字',
+    glyph: '八',
+    tag: '子平之卷',
+    method: 'bazi',
+    desc: '以立春换年、节令换月排四柱，配十神藏干、纳音与十二长生。旺衰、格局与用神取通行子平口径，大运顺逆按 gender 与年干阴阳起排。',
+    facts: ['起盘 · 生辰、性别、真太阳时', '读盘 · 四柱十神、旺衰格局用神', '输出 · 大运流年，可同盘追问'],
+  },
 ] as const
 </script>
 
@@ -76,14 +86,14 @@ const volumes = [
       <button class="scene-back" @click="emit('home')">← 山门</button>
       <div class="scene-heading">
         <span>总卷</span>
-        <h1>六术</h1>
+        <h1>七术</h1>
       </div>
       <div class="codex-mark">典</div>
     </header>
 
     <div class="codex-intro-row">
       <p class="codex-intro">
-        命云是一间可以走进去的术数书房。六术各有自己的盘与断法：六爻问事，大六壬起课，紫微斗数看命；小六壬、梅花、奇门专门看近期一件具体事。
+        命云是一间可以走进去的术数书房。七术各有自己的盘与断法：六爻问事，大六壬起课，紫微斗数与八字看命；小六壬、梅花、奇门专门看近期一件具体事。
       </p>
       <button class="codex-learn" type="button" @click="emit('learn')">
         <span>研习卷</span>
@@ -134,7 +144,7 @@ const volumes = [
 
     <div class="codex-note">
       <span>当前版本</span>
-      <p>六术链路已打通：确定性排盘、盘面 facts、AI SSE 解读、离线摘要、同盘追问与本机留档。小六壬只做月日时起课；梅花只做时间与两组报数；奇门只做拆补法基础转盘，不含超神接气、十干克应与格局。未达专业金标准的部分已在文档标出。</p>
+      <p>七术链路已打通：确定性排盘、盘面 facts、AI SSE 解读、离线摘要、同盘追问与本机留档。小六壬只做月日时起课；梅花只做时间与两组报数；奇门只做拆补法基础转盘，不含超神接气、十干克应与格局；八字取扶抑格局与调候参考口径，从格只标注不裁决。未达专业金标准的部分已在文档标出。</p>
     </div>
   </section>
 </template>

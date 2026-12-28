@@ -21,6 +21,7 @@ import (
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/entropy"
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/httpapi"
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/store"
+	"github.com/huayuehua15-netizen/mingyun/paipan/bazi"
 	"github.com/huayuehua15-netizen/mingyun/paipan/calendar"
 	"github.com/huayuehua15-netizen/mingyun/paipan/daliuren"
 	"github.com/huayuehua15-netizen/mingyun/paipan/liuyao"
@@ -91,7 +92,7 @@ func usage() {
   -boundary string    日界规则 zi_chu | zi_zheng，默认 zi_chu
 
 paipan 参数:
-  -method string      术数：liuyao | daliuren | ziwei | xiaoliuren | meihua | qimen
+  -method string      术数：liuyao | daliuren | ziwei | xiaoliuren | meihua | qimen | bazi
   -question string    所问之事
   -numbers string     梅花报数，逗号分隔：3,4 或 3,4,5
   -lines string       六爻，自下而上，逗号分隔：少阳,少阴,老阳,老阴
@@ -175,7 +176,7 @@ func runPaipan(args []string) error {
 	fs := flag.NewFlagSet("paipan", flag.ContinueOnError)
 	var opts calendarOptions
 	opts.register(fs)
-	method := fs.String("method", "liuyao", "术数：liuyao | daliuren | ziwei | xiaoliuren | meihua | qimen")
+	method := fs.String("method", "liuyao", "术数：liuyao | daliuren | ziwei | xiaoliuren | meihua | qimen | bazi")
 	question := fs.String("question", "", "所问之事")
 	lines := fs.String("lines", "", "六爻：少阳,少阴,老阳,老阴")
 	coins := fs.String("coins", "", "六组铜钱：111,110,100,000,111,100")
@@ -231,6 +232,46 @@ func runPaipan(args []string) error {
 			return calErr
 		}
 		chart, err = qimen.Cast(qimen.Input{Question: *question}, cal)
+	case "bazi":
+		loc, locErr := time.LoadLocation(opts.tz)
+		if locErr != nil {
+			return fmt.Errorf("加载时区 %q: %w", opts.tz, locErr)
+		}
+		birth, birthErr := bazi.ParseBirth(bazi.Input{
+			Gender:       *gender,
+			CalendarType: *calendarType,
+			BirthDate:    *birthDate,
+			BirthTime:    *birthTime,
+			IsLeapMonth:  *leapMonth,
+		}, bazi.BirthOptions{
+			Location:         loc,
+			Longitude:        opts.lon,
+			HasLongitude:     true,
+			UseTrueSolarTime: opts.trueSolar,
+		})
+		if birthErr != nil {
+			return birthErr
+		}
+		db, dbErr := calendar.ParseDayBoundary(opts.boundary)
+		if dbErr != nil {
+			return dbErr
+		}
+		// bazi.ParseBirth 不推移日期本身，晚子时换日交给 ZiChu 历法口径。
+		cal, calErr := calendar.Build(calendar.Request{
+			At:          birth.SolarTime,
+			DayBoundary: db,
+		})
+		if calErr != nil {
+			return calErr
+		}
+		chart, err = bazi.Cast(bazi.Input{
+			Question:     *question,
+			Gender:       *gender,
+			CalendarType: *calendarType,
+			BirthDate:    *birthDate,
+			BirthTime:    *birthTime,
+			IsLeapMonth:  *leapMonth,
+		}, birth, cal)
 	case "ziwei":
 		loc, locErr := time.LoadLocation(opts.tz)
 		if locErr != nil {
@@ -278,7 +319,7 @@ func runPaipan(args []string) error {
 			LeapMonthPolicy: *leapPolicy,
 		}, birth, cal)
 	default:
-		return fmt.Errorf("暂只支持 liuyao、daliuren、ziwei、xiaoliuren、meihua、qimen，收到 %q", *method)
+		return fmt.Errorf("暂只支持 liuyao、daliuren、ziwei、xiaoliuren、meihua、qimen、bazi，收到 %q", *method)
 	}
 	if err != nil {
 		return err
@@ -297,6 +338,8 @@ func runPaipan(args []string) error {
 		case meihua.Payload:
 			fmt.Println(p.Summary())
 		case qimen.Payload:
+			fmt.Println(p.Summary())
+		case bazi.Payload:
 			fmt.Println(p.Summary())
 		}
 		return nil

@@ -159,3 +159,27 @@ func TestCrossCheckDayGanZhiWithLunarGo(t *testing.T) {
 		}
 	}
 }
+
+func TestJieSkipsMiddleQi(t *testing.T) {
+	loc := mustLoadShanghai(t)
+	at := time.Date(2026, 6, 1, 12, 0, 0, 0, loc)
+
+	prev, err := PrevJie(at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 2026-06-01 的上一个“节”是立夏；小满（5-21）是中气，PrevTerm 才会取到它。
+	if prev.Name != "立夏" {
+		t.Errorf("PrevJie 应为立夏，实为 %s", prev.Name)
+	}
+	if !prev.IsJie {
+		t.Errorf("PrevJie 返回的 %s 应为节", prev.Name)
+	}
+	next, err := NextJie(at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.Name != "芒种" {
+		t.Errorf("NextJie 应为芒种，实为 %s", next.Name)
+	}
+}

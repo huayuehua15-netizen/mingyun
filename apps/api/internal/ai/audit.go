@@ -84,6 +84,8 @@ func auditMethodContent(text string, chart schema.Chart, requireSurname bool) []
 	case schema.MethodQiMen:
 		issues := append(auditGenericContent(text, chart), auditQiMenTerms(text, chart.Facts)...)
 		return append(issues, auditQiMenFactRoles(text, chart.Facts)...)
+	case schema.MethodBazi:
+		return append(auditGenericContent(text, chart), auditBaziContent(text, chart)...)
 	default:
 		return auditGenericContent(text, chart)
 	}

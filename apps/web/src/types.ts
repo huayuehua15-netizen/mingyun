@@ -230,6 +230,70 @@ export interface ZiWeiPayload {
   school?: Record<string, string>
 }
 
+export interface BaZiCangGan {
+  gan: string
+  wu_xing: string
+  shi_shen: string
+  tier: string
+}
+
+export interface BaZiPillar {
+  label: string
+  gan: string
+  zhi: string
+  gan_zhi: string
+  gan_shi_shen: string
+  zhi_shi_shen: string
+  cang_gan?: BaZiCangGan[]
+  nayin: string
+  di_shi: string
+}
+
+export interface BaZiDaYun {
+  index: number
+  gan_zhi: string
+  gan: string
+  zhi: string
+  gan_shi_shen: string
+  zhi_shi_shen: string
+  di_shi: string
+  start_age: number
+  start_year: number
+  end_year: number
+}
+
+export interface BaZiShenSha {
+  name: string
+  zhi: string
+  pillar: string
+  kind: string
+}
+
+export interface BaZiPayload {
+  question?: string
+  gender: string
+  calendar_type: string
+  birth_date: string
+  birth_time: string
+  lunar_date: string
+  solar_date: string
+  true_solar_used?: boolean
+  pillars: BaZiPillar[]
+  day_master: string
+  day_master_wu_xing: string
+  wu_xing_count: Record<string, number>
+  strength: { de_ling: boolean; de_di: number; de_shi: number; score: number; tier: string; basis?: string[] }
+  ge_ju: { name: string; basis: string }
+  yong_shen: { fuyi: string[]; tiaohou?: string; method: string }
+  tai_yuan: string
+  ming_gong: string
+  shen_gong: string
+  shen_sha?: BaZiShenSha[]
+  qi_yun: { forward: boolean; base_term: string; days: string; start_age: number; start_year: number }
+  da_yun: BaZiDaYun[]
+  school?: Record<string, string>
+}
+
 export type ChartPayload =
   | LiuYaoPayload
   | DaLiuRenPayload
@@ -237,6 +301,7 @@ export type ChartPayload =
   | XiaoLiuRenPayload
   | MeiHuaPayload
   | QiMenPayload
+  | BaZiPayload
 
 export interface XiaoLiuRenPalace {
   index: number
@@ -360,6 +425,10 @@ export function isMeiHuaPayload(payload: ChartPayload): payload is MeiHuaPayload
 
 export function isQiMenPayload(payload: ChartPayload): payload is QiMenPayload {
   return 'palaces' in payload && 'zhi_fu' in payload
+}
+
+export function isBaZiPayload(payload: ChartPayload): payload is BaZiPayload {
+  return 'pillars' in payload && 'day_master' in payload && 'da_yun' in payload
 }
 
 export interface Entropy {

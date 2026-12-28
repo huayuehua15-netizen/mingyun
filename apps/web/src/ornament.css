@@ -105,7 +105,7 @@ body::before {
 }
 
 .game-topbar::before {
-  content: "纸本 · 六术 · 命云";
+  content: "纸本 · 七术 · 命云";
   left: 0;
 }
 
@@ -228,7 +228,7 @@ body::before {
 }
 
 .method-tabs::after {
-  content: "六术 · 各成一卷";
+  content: "七术 · 各成一卷";
   position: absolute;
   right: 20px;
   top: 50%;
@@ -575,7 +575,7 @@ body::before {
   background: var(--line-strong);
 }
 
-/* ---------- 六术卷目：宋版目录版心 ---------- */
+/* ---------- 七术卷目：宋版目录版心 ---------- */
 
 .codex-list {
   position: relative;

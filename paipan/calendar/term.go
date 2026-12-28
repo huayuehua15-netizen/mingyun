@@ -55,6 +55,25 @@ func NextTerm(t time.Time) (Term, error) {
 	return termOf(jq), nil
 }
 
+// PrevJie 返回 t 之前（含当刻）最近的「节」（立春、惊蛰一类，不含中气）。
+// 八字起大运按节计数，不能用 PrevTerm（那会取到雨水等中气）。
+func PrevJie(t time.Time) (Term, error) {
+	jq := solarFor(t).GetLunar().GetPrevJie()
+	if jq == nil || jq.GetSolar() == nil {
+		return Term{}, fmt.Errorf("无法确定 %s 之前的节", t.Format(time.RFC3339))
+	}
+	return termOf(jq), nil
+}
+
+// NextJie 返回 t 之后最近的「节」（不含中气），八字顺行数起运用。
+func NextJie(t time.Time) (Term, error) {
+	jq := solarFor(t).GetLunar().GetNextJie()
+	if jq == nil || jq.GetSolar() == nil {
+		return Term{}, fmt.Errorf("无法确定 %s 之后的节", t.Format(time.RFC3339))
+	}
+	return termOf(jq), nil
+}
+
 // YearPillar 返回年柱，以立春交节时刻换年。
 func YearPillar(t time.Time) (GanZhi, error) {
 	return ParseGanZhi(solarFor(t).GetLunar().GetYearInGanZhiExact())

@@ -22,12 +22,13 @@ const (
 	MethodXiaoLiuRen Method = "xiaoliuren"
 	MethodMeiHua     Method = "meihua"
 	MethodQiMen      Method = "qimen"
+	MethodBazi       Method = "bazi"
 )
 
 // Valid 判断是否为已支持的术数。
 func (m Method) Valid() bool {
 	switch m {
-	case MethodLiuYao, MethodDaLiuRen, MethodZiWei, MethodXiaoLiuRen, MethodMeiHua, MethodQiMen:
+	case MethodLiuYao, MethodDaLiuRen, MethodZiWei, MethodXiaoLiuRen, MethodMeiHua, MethodQiMen, MethodBazi:
 		return true
 	}
 	return false
@@ -173,5 +174,11 @@ var Capabilities = []Capability{
 		Name:     "奇门遁甲",
 		Modes:    []string{"time"},
 		Requires: []string{"at", "question"},
+	},
+	{
+		Method:   MethodBazi,
+		Name:     "八字",
+		Modes:    []string{"birth"},
+		Requires: []string{"gender", "birth_date", "birth_time"},
 	},
 }

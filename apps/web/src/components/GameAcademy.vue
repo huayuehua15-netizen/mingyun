@@ -741,7 +741,7 @@ onUnmounted(() => {
                 <span>{{ activeMethod.ctaLabel }}</span>
                 <i aria-hidden="true">→</i>
               </button>
-              <button class="academy-ghost" type="button" @click="emit('codex')">回到六术卷目</button>
+              <button class="academy-ghost" type="button" @click="emit('codex')">回到七术卷目</button>
             </div>
           </div>
         </div>

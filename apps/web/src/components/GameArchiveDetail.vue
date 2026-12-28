@@ -84,6 +84,8 @@ const title = computed(() => {
   if ('final_palace' in payload) return `小六壬 · ${payload.final_palace.name}`
   if ('ben_gua' in payload) return `梅花 · ${payload.ben_gua.name}`
   if ('zhi_fu' in payload) return `奇门 · ${payload.dun}${payload.ju}局`
+  if ('day_master' in payload && 'da_yun' in payload)
+    return `八字 · ${payload.pillars.map((p) => p.gan_zhi).join(' ')}`
   return `${payload.ming_gong}宫 · ${payload.wu_xing_ju}`
 })
 
@@ -95,6 +97,7 @@ const subtitle = computed(() => {
   if (props.entry.method === 'xiaoliuren') return '小六壬课'
   if (props.entry.method === 'meihua') return '梅花易数卦'
   if (props.entry.method === 'qimen') return '奇门遁甲局'
+  if (props.entry.method === 'bazi') return '八字四柱盘'
   return '六爻卦'
 })
 

@@ -3,7 +3,9 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { castChart, castLiuYao, fetchAISettings, fetchCalendar, fetchMessages, streamFollowup, streamInterpret } from './api'
 import type { AISettingsView, CastMethod, CastRequest, InterpretEvent, MessageView } from './api'
 import type { ArchiveEntry, CalendarContext, ChartPayload, ChartView, FollowupMessage, ViewName } from './types'
+import type { AcademyMethodId } from './data/academy'
 import {
+  isBaZiPayload,
   isDaLiuRenPayload,
   isLiuYaoPayload,
   isMeiHuaPayload,
@@ -17,6 +19,7 @@ import ZiWeiBoard from './components/ZiWeiBoard.vue'
 import XiaoLiuRenBoard from './components/XiaoLiuRenBoard.vue'
 import MeiHuaBoard from './components/MeiHuaBoard.vue'
 import QiMenBoard from './components/QiMenBoard.vue'
+import BaZiBoard from './components/BaZiBoard.vue'
 import GameHome from './components/GameHome.vue'
 import GameArchive from './components/GameArchive.vue'
 import GameCodex from './components/GameCodex.vue'
@@ -44,7 +47,8 @@ const chartUnit = computed(
       ziwei: '盘',
       xiaoliuren: '课',
       meihua: '卦',
-      qimen: '局'
+      qimen: '局',
+      bazi: '盘'
     })[method.value]
 )
 const methodLabel = computed(
@@ -55,7 +59,8 @@ const methodLabel = computed(
       ziwei: '紫微斗数',
       xiaoliuren: '小六壬',
       meihua: '梅花易数',
-      qimen: '奇门遁甲'
+      qimen: '奇门遁甲',
+      bazi: '八字四柱'
     })[method.value]
 )
 const methodMeta = computed(
@@ -66,7 +71,8 @@ const methodMeta = computed(
       ziwei: { volume: '卷三', glyph: '盘', steps: ['生辰', '安星', '读盘'] },
       xiaoliuren: { volume: '卷四', glyph: '课', steps: ['问事', '起课', '断课'] },
       meihua: { volume: '卷五', glyph: '卦', steps: ['起卦', '成卦', '断卦'] },
-      qimen: { volume: '卷六', glyph: '局', steps: ['定时', '起局', '断局'] }
+      qimen: { volume: '卷六', glyph: '局', steps: ['定时', '起局', '断局'] },
+      bazi: { volume: '卷七', glyph: '盘', steps: ['生辰', '排柱', '读盘'] }
     })[method.value]
 )
 
@@ -77,7 +83,8 @@ const questionPresets = computed(() => {
     ziwei: ['今年整体运势如何？', '近期事业方向怎么走？', '今年感情走势如何？'],
     xiaoliuren: ['这次考试结果如何？', '这次比赛能否晋级？', '这次面试能否通过？'],
     meihua: ['这次比赛能否进决赛？', '这次考试能否上岸？', '这桩合作能否谈成？'],
-    qimen: ['这次考试近期走势如何？', '这次比赛能否拿到名次？', '这桩合作何时能定？']
+    qimen: ['这次考试近期走势如何？', '这次比赛能否拿到名次？', '这桩合作何时能定？'],
+    bazi: ['今年整体运势如何？', '近年事业财运走势？', '这段姻缘何时到位？']
   }
   return presets[method.value]
 })
@@ -86,7 +93,7 @@ const VIEW_TITLES: Record<ViewName, string> = {
   home: '山门',
   cast: '',
   archive: '卦历',
-  codex: '六术',
+  codex: '七术',
   academy: '研习',
   settings: '模型'
 }
@@ -134,7 +141,8 @@ const methodTabs: { key: CastMethod; name: string; note: string }[] = [
   { key: 'ziwei', name: '紫微', note: '看命' },
   { key: 'xiaoliuren', name: '小六壬', note: '近事' },
   { key: 'meihua', name: '梅花', note: '起卦' },
-  { key: 'qimen', name: '奇门', note: '近期' }
+  { key: 'qimen', name: '奇门', note: '近期' },
+  { key: 'bazi', name: '八字', note: '看命' }
 ]
 
 const daliurenAt = ref('')
@@ -184,6 +192,10 @@ const qiMenPayload = computed(() => {
   const payload = chart.value?.payload
   return payload && isQiMenPayload(payload) ? payload : null
 })
+const baZiPayload = computed(() => {
+  const payload = chart.value?.payload
+  return payload && isBaZiPayload(payload) ? payload : null
+})
 
 const castTitle = computed(() => (chart.value ? '盘已定' : `案上起${chartUnit.value}`))
 
@@ -227,6 +239,16 @@ const emptyCopy = computed(() => {
           ['问事', '时间起卦或报数起卦皆可'],
           ['成卦', '本卦互卦变卦，体用生克'],
           ['断卦', '盘面即事实，AI 只负责说人话']
+        ]
+      }
+    case 'bazi':
+      return {
+        seal: '未盘',
+        hint: '填生辰 · 排四柱',
+        steps: [
+          ['生辰', '公历农历皆可，支持真太阳时'],
+          ['排柱', '四柱十神藏干，大运流年'],
+          ['读盘', '盘面即事实，AI 只负责说人话']
         ]
       }
     case 'qimen':
@@ -346,7 +368,12 @@ const FOLLOWUP_PROMPTS: Record<CastMethod, string[]> = {
   ziwei: ['这张盘最该先看哪一宫？', '四化落在哪里，影响什么？', '命宫三方四正怎么联动？'],
   xiaoliuren: ['三宫落点怎么串起来？', '近期最该防哪一步？', '这个结果的可信窗口有多长？'],
   meihua: ['体用生克谁占上风？', '互卦提示了什么过程？', '变卦落在什么结果？'],
-  qimen: ['值符值使怎么影响这件事？', '用神落在哪一宫？', '近期应期怎么取？']
+  qimen: ['值符值使怎么影响这件事？', '用神落在哪一宫？', '近期应期怎么取？'],
+  bazi: [
+    '现行大运对日主是扶还是抑？',
+    '今年流年冲合动了哪一柱？',
+    '这个格局与用神该怎么看？'
+  ]
 }
 const followupPrompts = computed(() => FOLLOWUP_PROMPTS[method.value] ?? [])
 
@@ -469,12 +496,14 @@ const readingSections = computed(() => parseReading(reading.value.text))
 const localBacks = computed(() => tosses.value.map((coins) => coins.reduce((a, b) => a + b, 0)))
 
 const questionReady = computed(() => question.value.trim().length > 0)
-const needsQuestion = computed(() => method.value !== 'ziwei' && !questionReady.value)
+const needsQuestion = computed(
+  () => method.value !== 'ziwei' && method.value !== 'bazi' && !questionReady.value
+)
 const birthReady = computed(
   () => !!birth.value.birth_date.trim() && !!birth.value.birth_time.trim() && !!birth.value.gender
 )
 const methodReady = computed(() => {
-  if (method.value === 'ziwei') return birthReady.value
+  if (method.value === 'ziwei' || method.value === 'bazi') return birthReady.value
   if (method.value === 'daliuren') return !!daliurenAt.value && questionReady.value
   if (method.value === 'xiaoliuren' || method.value === 'qimen') {
     return !!quickAt.value && questionReady.value
@@ -494,12 +523,13 @@ const castLabel = computed(() => {
   }
   if (shaking.value) return '摇卦中'
   if (chart.value) {
-    if (method.value === 'ziwei') return '再 排 盘'
+    if (method.value === 'ziwei' || method.value === 'bazi') return '再 排 盘'
     if (method.value === 'daliuren' || method.value === 'xiaoliuren') return '再 起 课'
     if (method.value === 'qimen') return '再 起 局'
     return '再 起 卦'
   }
   if (method.value === 'ziwei') return '排 命 盘'
+  if (method.value === 'bazi') return '排 八 字'
   if (method.value === 'daliuren' || method.value === 'xiaoliuren') {
     return questionReady.value ? '起 课' : '先 问 一 事'
   }
@@ -519,7 +549,8 @@ const castDisabled = computed(() => shaking.value || submitting.value || !method
 
 const castStep = computed(() => {
   if (chart.value) return 2
-  if (method.value === 'ziwei' ? birthReady.value : questionReady.value) return 1
+  const ready = method.value === 'ziwei' || method.value === 'bazi' ? birthReady.value : questionReady.value
+  if (ready) return 1
   return 0
 })
 
@@ -613,6 +644,15 @@ function summaryFields(payload: ChartPayload) {
     return {
       title: `奇门 · ${payload.dun}${payload.ju}局`,
       subtitle: `值符${payload.zhi_fu} · 值使${payload.zhi_shi} · ${payload.solar_term}${payload.yuan}`,
+      guaName: '',
+      changedGua: '',
+      topic: ''
+    }
+  }
+  if (isBaZiPayload(payload)) {
+    return {
+      title: `八字 · ${payload.pillars.map((p) => p.gan_zhi).join(' ')}`,
+      subtitle: `${payload.day_master}${payload.day_master_wu_xing}日主 · ${payload.strength.tier} · ${payload.ge_ju.name}`,
       guaName: '',
       changedGua: '',
       topic: ''
@@ -1164,10 +1204,11 @@ function onHomeStart(next?: CastMethod) {
   startMethod('liuyao')
 }
 
-const academyMethod = ref<CastMethod>('liuyao')
+const academyMethod = ref<AcademyMethodId>('liuyao')
 
 function openAcademy(next?: CastMethod) {
-  if (next) academyMethod.value = next
+  // 研习阁本轮只有六卷源流，八字未入阁：不传或不支持时保持当前卷。
+  if (next && next !== 'bazi') academyMethod.value = next
   navigate('academy')
 }
 
@@ -1487,6 +1528,10 @@ async function onCast() {
     await submitZiWei()
     return
   }
+  if (method.value === 'bazi') {
+    await submitBaZi()
+    return
+  }
   if (method.value === 'xiaoliuren') {
     if (chart.value) {
       reset()
@@ -1725,6 +1770,21 @@ async function submitZiWei() {
   })
 }
 
+async function submitBaZi() {
+  if (!birthReady.value) {
+    error.value = '请补全出生日期、时辰与性别'
+    return
+  }
+  await submitMethodChart('bazi', {
+    question: question.value.trim(),
+    gender: birth.value.gender,
+    calendar_type: birth.value.calendar_type,
+    birth_date: birth.value.birth_date,
+    birth_time: birth.value.birth_time,
+    is_leap_month: birth.value.is_leap_month
+  })
+}
+
 function formatTime(iso: string): string {
   if (!iso) return ''
   return new Date(iso).toLocaleString('zh-CN', { hour12: false })
@@ -1765,7 +1825,7 @@ function formatTime(iso: string): string {
     </header>
 
     <aside class="page-rail" aria-hidden="true">
-      <span>命云 · 六术排盘</span>
+      <span>命云 · 七术排盘</span>
       <i></i>
       <b>观象</b>
     </aside>
@@ -1819,9 +1879,9 @@ function formatTime(iso: string): string {
         <div class="ask">
           <label for="question">
             所问之事
-            <span>{{ method === 'ziwei' ? '可留空 · 只看命盘' : 'QUESTION' }}</span>
+            <span>{{ method === 'ziwei' || method === 'bazi' ? '可留空 · 只看命盘' : 'QUESTION' }}</span>
             <em
-              v-if="method !== 'ziwei'"
+              v-if="method !== 'ziwei' && method !== 'bazi'"
               class="question-count"
               :class="{ 'is-near': question.length > 900 }"
             >{{ question.length }}/1000</em>
@@ -1835,7 +1895,9 @@ function formatTime(iso: string): string {
             :placeholder="
               method === 'ziwei'
                 ? '例如：今年的事业与感情如何？'
-                : method === 'daliuren'
+                : method === 'bazi'
+                  ? '例如：近年事业财运走势？（可留空看总论）'
+                  : method === 'daliuren'
                   ? '例如：这桩合作能否谈成？'
                   : method === 'meihua'
                     ? '例如：这次比赛能否进决赛？'
@@ -1944,10 +2006,11 @@ function formatTime(iso: string): string {
         </div>
       </div>
 
-      <div v-if="method === 'ziwei'" class="method-form">
+      <div v-if="method === 'ziwei' || method === 'bazi'" class="method-form">
         <div class="method-form-copy">
           <span>出生信息</span>
-          <p>紫微以生辰安命身、定五行局、布十二宫。公历农历都可，闰月按所选口径处理。</p>
+          <p v-if="method === 'ziwei'">紫微以生辰安命身、定五行局、布十二宫。公历农历都可，闰月按所选口径处理。</p>
+          <p v-else>八字以立春换年、节令换月，四柱依真太阳时定。公历农历都可，23 点后按次日起日柱。</p>
         </div>
         <div class="method-fields is-grid">
           <label>
@@ -1976,7 +2039,7 @@ function formatTime(iso: string): string {
             <input v-model="birth.is_leap_month" type="checkbox" />
             <span>农历闰月</span>
           </label>
-          <label>
+          <label v-if="method === 'ziwei'">
             <span>闰月口径</span>
             <select v-model="birth.leap_month_policy">
               <option value="as_this_month">按本月</option>
@@ -1984,7 +2047,7 @@ function formatTime(iso: string): string {
             </select>
           </label>
         </div>
-        <p class="method-hint">默认东经 113.39°、真太阳时开启；子时按 23:00 换日。</p>
+        <p class="method-hint">默认东经 113.39°、真太阳时开启；{{ method === 'ziwei' ? '子时按 23:00 换日。' : '立春换年、交节换月。' }}</p>
       </div>
 
       <div v-if="method === 'liuyao' && mode === 'coin'" class="coin-strip">
@@ -2216,6 +2279,7 @@ function formatTime(iso: string): string {
           <XiaoLiuRenBoard v-else-if="xiaoLiuRenPayload" :key="chart.chart_id" :payload="xiaoLiuRenPayload" />
           <MeiHuaBoard v-else-if="meiHuaPayload" :key="chart.chart_id" :payload="meiHuaPayload" />
           <QiMenBoard v-else-if="qiMenPayload" :key="chart.chart_id" :payload="qiMenPayload" />
+          <BaZiBoard v-else-if="baZiPayload" :key="chart.chart_id" :payload="baZiPayload" />
         </div>
 
         <div v-if="liuyaoPayload && (chart.entropy || mode === 'coin')" class="entropy">

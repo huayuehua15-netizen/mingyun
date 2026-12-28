@@ -111,6 +111,15 @@ const methods = [
     name: '奇门遁甲',
     desc: '九宫 · 星门神 · 近期',
     steps: ['定时', '起局', '断局']
+  },
+  {
+    key: 'bazi',
+    volume: '卷七',
+    roman: '柒',
+    glyph: '八',
+    name: '八字四柱',
+    desc: '四柱 · 十神 · 大运',
+    steps: ['生辰', '排柱', '读盘']
   }
 ]
 
@@ -139,7 +148,7 @@ function enterMethod(method: { key: string }) {
           <span>序</span>
           <i></i>
           <b>山门</b>
-          <em>MINGYUN · 六术</em>
+          <em>MINGYUN · 七术</em>
         </div>
 
         <h1 class="mh-title" aria-label="问一事，开一盘">
@@ -160,7 +169,7 @@ function enterMethod(method: { key: string }) {
         </h1>
 
         <p class="mh-lede">
-          六爻问事，大六壬起课，紫微斗数看命。小六壬、梅花、奇门补近期成败——六术共用一套盘面事实，再由你接上的模型说人话。
+          六爻问事，大六壬起课，紫微斗数与八字看命。小六壬、梅花、奇门补近期成败——七术共用一套盘面事实，再由你接上的模型说人话。
         </p>
 
         <div class="mh-actions">
@@ -168,7 +177,7 @@ function enterMethod(method: { key: string }) {
             <span>{{ hasChart ? '继续解盘' : '入山问卦' }}</span>
             <i aria-hidden="true">→</i>
           </button>
-          <button class="mh-quiet" type="button" @click="$emit('codex')">先读六术</button>
+          <button class="mh-quiet" type="button" @click="$emit('codex')">先读七术</button>
         </div>
 
         <ul class="mh-meta" aria-label="平台特点">
@@ -239,9 +248,9 @@ function enterMethod(method: { key: string }) {
         <div>
           <span>行卷</span>
           <i aria-hidden="true"></i>
-          <em>六术各成一卷，先问事，再看盘</em>
+          <em>七术各成一卷，先问事，再看盘</em>
         </div>
-        <b>六卷<span> · 六术俱开</span></b>
+        <b>七卷<span> · 七术俱开</span></b>
       </header>
 
       <div class="mh-volumes">
@@ -274,7 +283,7 @@ function enterMethod(method: { key: string }) {
         <button class="mh-quiet" type="button" @click="$emit('archive')">
           查看历史记录<span class="mh-count">{{ archiveCount }}</span>
         </button>
-        <button class="mh-quiet" type="button" @click="$emit('codex')">展开六术</button>
+        <button class="mh-quiet" type="button" @click="$emit('codex')">展开七术</button>
       </div>
     </section>
   </section>

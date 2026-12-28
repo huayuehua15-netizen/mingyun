@@ -615,9 +615,7 @@ body::after {
     border-bottom: 1px solid var(--line);
   }
 
-  .method-tab:nth-child(4),
-  .method-tab:nth-child(5),
-  .method-tab:nth-child(6) {
+  .method-tab:nth-child(7) {
     border-bottom: 0;
   }
 

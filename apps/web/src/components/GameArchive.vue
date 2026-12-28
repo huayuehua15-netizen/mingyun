@@ -170,6 +170,8 @@ function methodName(method?: string): string {
       return '梅花'
     case 'qimen':
       return '奇门'
+    case 'bazi':
+      return '八字'
     default:
       return '六爻'
   }
@@ -196,6 +198,8 @@ function titleOf(entry: ArchiveEntry): string {
       return payload && 'ben_gua' in payload ? `梅花 · ${payload.ben_gua.name}` : '梅花卦'
     case 'qimen':
       return payload && 'zhi_fu' in payload ? `奇门 · ${payload.dun}${payload.ju}局` : '奇门局'
+    case 'bazi':
+      return payload && 'day_master' in payload ? `八字 · ${payload.day_master}${payload.day_master_wu_xing}日主` : '八字命盘'
     default:
       return '未名盘'
   }

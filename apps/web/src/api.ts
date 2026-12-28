@@ -205,7 +205,7 @@ export interface CastRequest {
   leap_month_policy?: 'as_this_month' | 'as_next_month'
 }
 
-export type CastMethod = 'liuyao' | 'daliuren' | 'ziwei' | 'xiaoliuren' | 'meihua' | 'qimen'
+export type CastMethod = 'liuyao' | 'daliuren' | 'ziwei' | 'xiaoliuren' | 'meihua' | 'qimen' | 'bazi'
 
 export function castChart(method: CastMethod, req: CastRequest): Promise<ChartView> {
   return request<ChartView>(`/api/v1/charts/${method}/cast`, {

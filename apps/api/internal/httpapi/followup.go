@@ -12,6 +12,7 @@ import (
 
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/ai"
 	"github.com/huayuehua15-netizen/mingyun/apps/api/internal/store"
+	"github.com/huayuehua15-netizen/mingyun/paipan/bazi"
 	"github.com/huayuehua15-netizen/mingyun/paipan/daliuren"
 	"github.com/huayuehua15-netizen/mingyun/paipan/liuyao"
 	"github.com/huayuehua15-netizen/mingyun/paipan/meihua"
@@ -337,6 +338,19 @@ func restoreChartFacts(chart *schema.Chart) error {
 		facts := qimen.BuildFacts(payload)
 		if len(facts) == 0 {
 			return errors.New("奇门遁甲盘面快照重建 facts 为空")
+		}
+		chart.Facts = facts
+	case schema.MethodBazi:
+		var payload bazi.Payload
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			return err
+		}
+		if payload.DayMaster == "" || payload.Pillars[2].GanZhi == "" {
+			return errors.New("八字盘面快照不完整")
+		}
+		facts := bazi.BuildFacts(payload)
+		if len(facts) == 0 {
+			return errors.New("八字盘面快照重建 facts 为空")
 		}
 		chart.Facts = facts
 	default:

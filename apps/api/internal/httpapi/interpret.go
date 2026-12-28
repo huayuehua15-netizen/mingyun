@@ -92,7 +92,7 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 	if rawQuestion == "" {
 		rawQuestion = strings.TrimSpace(rec.Question)
 	}
-	if rawQuestion == "" && rec.Chart.Method == schema.MethodZiWei {
+	if rawQuestion == "" && (rec.Chart.Method == schema.MethodZiWei || rec.Chart.Method == schema.MethodBazi) {
 		rawQuestion = "请以这张命盘，看整体格局、当下值得注意的方向。"
 	}
 	if rawQuestion == "" {
@@ -207,6 +207,10 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 			maxTokens = 4200
 		}
 	case schema.MethodZiWei:
+		if maxTokens < 4800 {
+			maxTokens = 4800
+		}
+	case schema.MethodBazi:
 		if maxTokens < 4800 {
 			maxTokens = 4800
 		}

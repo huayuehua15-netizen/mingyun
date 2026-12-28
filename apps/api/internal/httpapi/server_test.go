@@ -131,7 +131,7 @@ func TestCapabilities(t *testing.T) {
 	if err := json.Unmarshal(env.Data, &caps); err != nil {
 		t.Fatal(err)
 	}
-	if len(caps) != 6 || caps[0].Method != schema.MethodLiuYao {
+	if len(caps) != 7 || caps[0].Method != schema.MethodLiuYao || caps[6].Method != schema.MethodBazi {
 		t.Errorf("能力清单不符: %+v", caps)
 	}
 }
@@ -505,6 +505,36 @@ func TestCastQiMen(t *testing.T) {
 	}
 	if !hasFactLabel(view.Facts, "值符") || !hasFactLabel(view.Facts, "值使") {
 		t.Fatal("奇门核心事实缺失")
+	}
+}
+
+func TestCastBazi(t *testing.T) {
+	ts := newTestEnv(t)
+	body := `{"question":"整体格局与近年运势","gender":"male","calendar_type":"solar","birth_date":"1990-05-15","birth_time":"10:30","tz":"Asia/Shanghai","use_true_solar_time":false}`
+	env := doRequest(t, ts, http.MethodPost, "/api/v1/charts/bazi/cast", body, http.StatusOK)
+	if env.Code != 0 {
+		t.Fatalf("code = %d, message = %s", env.Code, env.Message)
+	}
+	var view chartView
+	if err := json.Unmarshal(env.Data, &view); err != nil {
+		t.Fatal(err)
+	}
+	if view.Method != schema.MethodBazi {
+		t.Fatalf("method = %q", view.Method)
+	}
+	// 核心事实必须齐备（视图只下发 core 权重；近年干支表为 normal，由
+	// paipan/bazi 的 facts 测试在服务端全量事实上断言）。
+	for _, label := range []string{"四柱", "日主", "日主强弱", "格局", "用神参考", "大运", "现行大运", "流年"} {
+		if !hasFactLabel(view.Facts, label) {
+			t.Errorf("八字事实缺少「%s」", label)
+		}
+	}
+	payload := view.Payload.(map[string]any)
+	if payload["day_master"] != "庚" {
+		t.Fatalf("日主 = %v，期望庚（1990-05-15 庚辰日）", payload["day_master"])
+	}
+	if _, ok := payload["da_yun"].([]any); !ok {
+		t.Fatal("payload.da_yun 缺失")
 	}
 }
 
