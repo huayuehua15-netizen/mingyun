@@ -452,7 +452,7 @@ function requestClear() {
         <div class="archive-note">
           <span class="side-kicker">存档说明</span>
           <p>
-            卦历保存在浏览器 localStorage，最多保留 100 则；清空站点数据会一并移除。服务端保存盘面与所问之事，但不保存 AI 解读原文。
+            卦历以浏览器 localStorage 为主，最多保留 100 则；服务端同步保存盘面、所问之事与解读、追问原文，可按盘补回。
           </p>
         </div>
 
@@ -555,8 +555,8 @@ function requestClear() {
         <span class="archive-empty-rules-title">凡例</span>
         <ol>
           <li><b>一</b>每起一盘，自动留一档；盘面与所问之事同存。</li>
-          <li><b>二</b>解读原文只留在这台浏览器；清站点数据即散。</li>
-          <li><b>三</b>服务端只存盘面与所问，不存解读原文。</li>
+          <li><b>二</b>解读与追问原文同步存服务端，可按盘补回。</li>
+          <li><b>三</b>本机卦历最多 100 则；丢失后可从服务端盘面列表补录。</li>
         </ol>
       </div>
       <div class="archive-empty-bagua" aria-hidden="true">
