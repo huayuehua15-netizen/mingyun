@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { castChart, castLiuYao, fetchAISettings, fetchCalendar, fetchMessages, streamFollowup, streamInterpret } from './api'
 import type { AISettingsView, CastMethod, CastRequest, InterpretEvent, MessageView } from './api'
 import type { ArchiveEntry, CalendarContext, ChartPayload, ChartView, FollowupMessage, ViewName } from './types'
-import type { AcademyMethodId } from './data/academy'
+import type { AcademyMethodId, AcademyMode } from './data/academy'
 import {
   isBaZiPayload,
   isDaLiuRenPayload,
@@ -1205,10 +1205,13 @@ function onHomeStart(next?: CastMethod) {
 }
 
 const academyMethod = ref<AcademyMethodId>('liuyao')
+const academyMode = ref<AcademyMode>('reader')
 
-function openAcademy(next?: CastMethod) {
-  // 研习阁本轮只有六卷源流，八字未入阁：不传或不支持时保持当前卷。
+function openAcademy(next?: CastMethod, mode: AcademyMode = 'reader') {
+  // 七术均已入阁；mode 决定进入读本还是新手教学。
   if (next && next !== 'bazi') academyMethod.value = next
+  else if (next === 'bazi') academyMethod.value = 'bazi'
+  academyMode.value = mode
   navigate('academy')
 }
 
@@ -1830,6 +1833,7 @@ function formatTime(iso: string): string {
       <b>观象</b>
     </aside>
 
+    <Transition name="view-fade" mode="out-in">
     <GameHome
         v-if="view === 'home'"
         key="home"
@@ -1849,6 +1853,10 @@ function formatTime(iso: string): string {
           <div class="scene-heading">
             <span>{{ methodMeta.volume }} · {{ methodLabel }}</span>
             <h1>{{ castTitle }}</h1>
+            <button class="scene-learn" type="button" @click="openAcademy(method, 'lesson')">
+              新手教学
+              <i aria-hidden="true">→</i>
+            </button>
           </div>
           <div class="scene-steps" :aria-label="`${methodLabel}起盘进度`">
             <template v-for="(step, i) in methodMeta.steps" :key="step">
@@ -2568,6 +2576,7 @@ function formatTime(iso: string): string {
         v-else-if="view === 'academy'"
         key="academy"
         :initial-method="academyMethod"
+        :initial-mode="academyMode"
         @cast="startMethod"
         @home="navigate('home')"
         @codex="navigate('codex')"
@@ -2577,9 +2586,10 @@ function formatTime(iso: string): string {
         v-else
         key="codex"
         @cast="startMethod"
-        @learn="openAcademy()"
+        @learn="(m) => openAcademy(m, m ? 'lesson' : 'reader')"
         @home="navigate('home')"
       />
+    </Transition>
 
     <footer class="footnote game-foot">
       <span>命云 MingYun · MIT 开源 · 盘面可复核</span>

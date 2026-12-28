@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ACADEMY_METHODS, ACADEMY_METHOD_MAP } from '../data/academy'
-import type { AcademyMethodId } from '../data/academy'
+import type { AcademyMethodId, AcademyMode } from '../data/academy'
 import { HEXAGRAMS, TRIGRAMS } from '../data/hexagrams'
 import type { HexagramEntry } from '../data/hexagrams'
 import { HEXAGRAM_STUDIES } from '../data/hexagramStudies'
 import HexagramFigure from './HexagramFigure.vue'
+import GameLesson from './GameLesson.vue'
 
 const props = defineProps<{
   initialMethod?: AcademyMethodId
+  initialMode?: AcademyMode
 }>()
 
 const emit = defineEmits<{
@@ -21,13 +23,15 @@ const activeId = ref<AcademyMethodId>(
   props.initialMethod && ACADEMY_METHOD_MAP[props.initialMethod] ? props.initialMethod : 'liuyao'
 )
 const activeMethod = computed(() => ACADEMY_METHOD_MAP[activeId.value])
+const mode = ref<AcademyMode>(props.initialMode === 'lesson' ? 'lesson' : 'reader')
 
 watch(
-  () => props.initialMethod,
-  (next) => {
+  () => [props.initialMethod, props.initialMode] as const,
+  ([next, nextMode]) => {
     if (next && ACADEMY_METHOD_MAP[next] && next !== activeId.value) {
       selectMethod(next)
     }
+    if (nextMode) mode.value = nextMode
   }
 )
 
@@ -358,7 +362,7 @@ onUnmounted(() => {
       <button class="scene-back" type="button" @click="emit('home')">← 山门</button>
       <div class="scene-heading">
         <span>学堂 · 研习</span>
-        <h1>六术源流</h1>
+        <h1>七术研习</h1>
       </div>
       <div class="codex-mark academy-mark" aria-hidden="true">学</div>
     </header>
@@ -368,13 +372,13 @@ onUnmounted(() => {
         <span class="academy-kicker">读本 · 第一册</span>
         <h2>先知其来处，<br />再读其卦象。</h2>
         <p>
-          六门术数各有源流与边界。这一卷把历史脉络、核心概念、入门次序与常用图鉴整理成一册可以慢慢翻的读本：先读源流，再看图鉴，最后带着一个具体问题去起一卦。
+          七门术数各有源流与边界。这一册分两条路：「读本」把历史脉络、核心概念与图鉴整理成可以慢慢翻的册页；「新手教学」则把每术拆成六课，从是什么讲到跟实盘走一遍，课末带自测。两条路任选，最后都带着一个具体问题去起一盘。
         </p>
       </div>
       <aside class="academy-hero-aside" aria-label="本卷内容">
-        <div class="academy-hero-stat"><b>六</b><span>门术数</span></div>
+        <div class="academy-hero-stat"><b>七</b><span>门术数</span></div>
+        <div class="academy-hero-stat"><b>四十二</b><span>教学课节</span></div>
         <div class="academy-hero-stat"><b>六十四</b><span>卦象释义</span></div>
-        <div class="academy-hero-stat"><b>八</b><span>宫次序</span></div>
         <p class="academy-hero-motto">观象 · 玩辞 · 明理</p>
       </aside>
     </div>
@@ -426,7 +430,15 @@ onUnmounted(() => {
               <span>{{ activeMethod.ctaLabel }}</span>
               <i aria-hidden="true">→</i>
             </button>
-            <button class="academy-ghost" type="button" @click="scrollToSection('catalog')">
+            <button
+              class="academy-ghost"
+              type="button"
+              :class="{ 'is-on': mode === 'lesson' }"
+              @click="mode = mode === 'lesson' ? 'reader' : 'lesson'"
+            >
+              {{ mode === 'lesson' ? '回到读本' : '新手教学 · 六课' }}
+            </button>
+            <button v-if="mode === 'reader'" class="academy-ghost" type="button" @click="scrollToSection('catalog')">
               {{ activeMethod.id === 'liuyao' ? '翻六十四卦' : '看本卷图鉴' }}
             </button>
           </div>
@@ -437,7 +449,7 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <div class="academy-body">
+        <div v-if="mode === 'reader'" class="academy-body">
         <aside class="academy-toc" aria-label="本卷目录">
           <span class="academy-toc-kicker">本卷目录</span>
           <nav>
@@ -746,6 +758,14 @@ onUnmounted(() => {
           </div>
         </div>
       </div>
+
+      <GameLesson
+        v-else
+        :key="`lesson-${activeId}`"
+        :method-id="activeId"
+        @cast="(m) => emit('cast', m)"
+        @reader="mode = 'reader'"
+      />
     </div>
 
     <footer class="academy-footnote">

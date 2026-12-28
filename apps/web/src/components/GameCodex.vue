@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import type { AcademyMethodId } from '../data/academy'
+
 const emit = defineEmits<{
   (e: 'cast', method: 'liuyao' | 'daliuren' | 'ziwei' | 'xiaoliuren' | 'meihua' | 'qimen' | 'bazi'): void
-  (e: 'learn'): void
+  (e: 'learn', method?: AcademyMethodId): void
   (e: 'home'): void
 }>()
 
@@ -130,15 +132,25 @@ const volumes = [
         <div class="codex-row-facts">
           <span v-for="fact in volume.facts" :key="fact">{{ fact }}</span>
         </div>
-        <button
-          class="codex-row-enter"
-          type="button"
-          :aria-label="`进入${volume.label}${volume.name}`"
-          @click="emit('cast', volume.method)"
-        >
-          <span>入卷</span>
-          <i aria-hidden="true">→</i>
-        </button>
+        <div class="codex-row-actions">
+          <button
+            class="codex-row-learn"
+            type="button"
+            :aria-label="`${volume.name} 新手教学`"
+            @click="emit('learn', volume.method)"
+          >
+            <span>教学</span>
+          </button>
+          <button
+            class="codex-row-enter"
+            type="button"
+            :aria-label="`进入${volume.label}${volume.name}`"
+            @click="emit('cast', volume.method)"
+          >
+            <span>入卷</span>
+            <i aria-hidden="true">→</i>
+          </button>
+        </div>
       </article>
     </div>
 

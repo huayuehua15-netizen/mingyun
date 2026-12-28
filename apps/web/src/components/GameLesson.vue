@@ -1,0 +1,320 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { LESSON_COURSES } from '../data/lessons'
+import type { LessonCourse, LessonUnit } from '../data/lessons'
+import type { AcademyMethodId } from '../data/academy'
+
+const props = defineProps<{
+  methodId: AcademyMethodId
+}>()
+
+const emit = defineEmits<{
+  (e: 'cast', method: AcademyMethodId): void
+  (e: 'reader'): void
+}>()
+
+const STORAGE_KEY = 'mingyun.lesson.v1'
+
+const course = computed<LessonCourse>(() => LESSON_COURSES[props.methodId])
+
+function loadDone(): Record<string, string[]> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string[]>) : {}
+  } catch {
+    return {}
+  }
+}
+
+const doneMap = ref<Record<string, string[]>>(loadDone())
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(doneMap.value))
+  } catch {
+    /* 存储不可用时降级为内存进度 */
+  }
+}
+
+const doneIds = computed<string[]>(() => doneMap.value[props.methodId] ?? [])
+const totalMinutes = computed(() => course.value.lessons.reduce((sum, l) => sum + l.minutes, 0))
+const finished = computed(() => course.value.lessons.every((l) => doneIds.value.includes(l.id)))
+const started = computed(() => doneIds.value.length > 0)
+
+const mode = ref<'home' | 'lesson'>('home')
+const activeIndex = ref(0)
+const active = computed<LessonUnit>(() => course.value.lessons[activeIndex.value])
+
+watch(
+  () => props.methodId,
+  () => {
+    mode.value = 'home'
+    activeIndex.value = 0
+    answers.value = {}
+    reveal.value = {}
+  },
+)
+
+// —— 自测 ——
+const answers = ref<Record<string, number>>({})
+const reveal = ref<Record<string, boolean>>({})
+
+function answerKey(lessonId: string, qIndex: number) {
+  return `${lessonId}:${qIndex}`
+}
+
+function pick(unit: LessonUnit, qIndex: number, optIndex: number) {
+  answers.value[answerKey(unit.id, qIndex)] = optIndex
+  reveal.value[answerKey(unit.id, qIndex)] = true
+}
+
+function answerFor(unit: LessonUnit, qIndex: number): number | undefined {
+  return answers.value[answerKey(unit.id, qIndex)]
+}
+
+function revealed(unit: LessonUnit, qIndex: number): boolean {
+  return !!reveal.value[answerKey(unit.id, qIndex)]
+}
+
+function lessonPassed(unit: LessonUnit): boolean {
+  return unit.quiz.every((q, i) => answerFor(unit, i) === q.answer)
+}
+
+function resetQuiz() {
+  answers.value = {}
+  reveal.value = {}
+}
+
+function openLesson(index: number) {
+  activeIndex.value = index
+  resetQuiz()
+  mode.value = 'lesson'
+}
+
+function go(delta: number) {
+  const next = activeIndex.value + delta
+  if (next < 0 || next >= course.value.lessons.length) return
+  activeIndex.value = next
+  resetQuiz()
+}
+
+function startOrResume() {
+  if (!started.value) {
+    openLesson(0)
+    return
+  }
+  const idx = course.value.lessons.findIndex((l) => !doneIds.value.includes(l.id))
+  openLesson(idx >= 0 ? idx : 0)
+}
+
+function toggleDone() {
+  const list = [...doneIds.value]
+  const idx = list.indexOf(active.value.id)
+  if (idx >= 0) {
+    list.splice(idx, 1)
+  } else {
+    if (!lessonPassed(active.value)) return
+    list.push(active.value.id)
+  }
+  doneMap.value = { ...doneMap.value, [props.methodId]: list }
+  persist()
+}
+
+function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
+  const q = unit.quiz[qIndex]
+  if (optIndex === q.answer) return '对'
+  if (answerFor(unit, qIndex) === optIndex) return '误'
+  return ''
+}
+</script>
+
+<template>
+  <div class="lesson-view">
+    <!-- 课程总览 -->
+    <section v-if="mode === 'home'" class="lesson-home">
+      <header class="lesson-home-head">
+        <div class="lesson-home-main">
+          <span class="lesson-kicker">新手教学 · {{ course.name }}</span>
+          <h2>{{ course.tagline }}</h2>
+          <p class="lesson-summary">{{ course.intro }}</p>
+        </div>
+        <div class="lesson-home-side">
+          <div class="lesson-hero-stat"><b>{{ course.lessons.length }}</b><span>课</span></div>
+          <div class="lesson-hero-stat"><b>{{ totalMinutes }}</b><span>分钟读完</span></div>
+          <button class="lesson-ghost" type="button" @click="emit('reader')">先翻读本 →</button>
+        </div>
+      </header>
+
+      <ol class="lesson-list" aria-label="课程列表">
+        <li v-for="(unit, index) in course.lessons" :key="unit.id">
+          <button type="button" class="lesson-row" @click="openLesson(index)">
+            <span class="lesson-row-no" :class="{ 'is-done': doneIds.includes(unit.id) }" aria-hidden="true">
+              {{ doneIds.includes(unit.id) ? '✓' : '0' + (index + 1) }}
+            </span>
+            <span class="lesson-row-copy">
+              <b>{{ unit.title }}</b>
+              <em>{{ unit.summary }}</em>
+            </span>
+            <span class="lesson-row-meta">{{ unit.minutes }} 分钟</span>
+          </button>
+        </li>
+      </ol>
+
+      <footer class="lesson-home-foot">
+        <button class="lesson-cta" type="button" @click="startOrResume">
+          {{ finished ? '再读一遍' : started ? '继续学习' : '开始第一课' }}
+          <i aria-hidden="true">→</i>
+        </button>
+        <div v-if="finished" class="lesson-seal" role="status" aria-label="已结业">
+          <b>结业</b>
+          <span>{{ course.name }} · 六课全读</span>
+        </div>
+        <p v-else class="lesson-home-note">
+          每课末尾有两道自测题，答对才计入完成；进度存在本机浏览器，随时可续。
+        </p>
+      </footer>
+    </section>
+
+    <!-- 单课视图 -->
+    <template v-else>
+      <header class="lesson-head">
+        <div class="lesson-head-main">
+          <span class="lesson-kicker">{{ course.name }} · 第 {{ activeIndex + 1 }} 课 · 约 {{ active.minutes }} 分钟</span>
+          <h2>{{ active.title }}</h2>
+          <p class="lesson-summary">{{ active.summary }}</p>
+        </div>
+        <div class="lesson-head-side">
+          <div
+            class="lesson-progress"
+            role="status"
+            :aria-label="`已完成 ${doneIds.length} 课`"
+            :style="{ '--lesson-done': doneIds.length, '--lesson-total': course.lessons.length }"
+          >
+            <span><b>{{ doneIds.length }}</b>/{{ course.lessons.length }}</span>
+            <i aria-hidden="true"></i>
+          </div>
+          <button class="lesson-ghost" type="button" @click="mode = 'home'">回总览</button>
+        </div>
+      </header>
+
+      <nav class="lesson-steps" aria-label="课程导航">
+        <button
+          v-for="(unit, index) in course.lessons"
+          :key="unit.id"
+          type="button"
+          class="lesson-step"
+          :class="{ 'is-active': index === activeIndex, 'is-done': doneIds.includes(unit.id) }"
+          @click="openLesson(index)"
+        >
+          <i aria-hidden="true">{{ doneIds.includes(unit.id) ? '✓' : String(index + 1) }}</i>
+          <span>{{ unit.title }}</span>
+        </button>
+      </nav>
+
+      <article class="lesson-body" :key="active.id">
+        <template v-for="(block, bi) in active.blocks" :key="bi">
+          <p v-if="block.kind === 'p'" class="lesson-p">{{ block.text }}</p>
+
+          <section v-else-if="block.kind === 'terms'" class="lesson-terms">
+            <h3 v-if="block.title">{{ block.title }}</h3>
+            <dl>
+              <div v-for="item in block.items" :key="item.term" class="lesson-term">
+                <dt>{{ item.term }}</dt>
+                <dd>{{ item.desc }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section v-else-if="block.kind === 'points'" class="lesson-points">
+            <h3 v-if="block.title">{{ block.title }}</h3>
+            <ul>
+              <li v-for="(item, pi) in block.items" :key="pi">{{ item }}</li>
+            </ul>
+          </section>
+
+          <section v-else-if="block.kind === 'board'" class="lesson-board">
+            <h3>{{ block.title }}</h3>
+            <ol>
+              <li v-for="row in block.rows" :key="row.label">
+                <b>{{ row.label }}</b>
+                <span>{{ row.text }}</span>
+              </li>
+            </ol>
+          </section>
+
+          <section v-else-if="block.kind === 'example'" class="lesson-example">
+            <h3>{{ block.title }}</h3>
+            <ul>
+              <li v-for="(line, li) in block.lines" :key="li">{{ line }}</li>
+            </ul>
+            <p class="lesson-example-takeaway"><b>要领</b>{{ block.takeaway }}</p>
+          </section>
+
+          <aside v-else-if="block.kind === 'tip'" class="lesson-callout lesson-callout--tip">
+            <span aria-hidden="true">诀</span>
+            <p>{{ block.text }}</p>
+          </aside>
+
+          <aside v-else-if="block.kind === 'warn'" class="lesson-callout lesson-callout--warn">
+            <span aria-hidden="true">戒</span>
+            <p>{{ block.text }}</p>
+          </aside>
+        </template>
+
+        <section class="lesson-quiz">
+          <h3>课末自测</h3>
+          <p class="lesson-quiz-note">答对全部题目，方可把本课记为已读。</p>
+          <div v-for="(q, qi) in active.quiz" :key="qi" class="lesson-quiz-item">
+            <h4>{{ qi + 1 }}. {{ q.q }}</h4>
+            <div class="lesson-quiz-options">
+              <button
+                v-for="(opt, oi) in q.options"
+                :key="oi"
+                type="button"
+                class="lesson-quiz-opt"
+                :class="{
+                  'is-picked': answerFor(active, qi) === oi,
+                  'is-right': revealed(active, qi) && oi === q.answer,
+                  'is-wrong': revealed(active, qi) && answerFor(active, qi) === oi && oi !== q.answer,
+                }"
+                @click="pick(active, qi, oi)"
+              >
+                <i aria-hidden="true">{{ quizMark(active, qi, oi) }}</i>
+                <span>{{ opt }}</span>
+              </button>
+            </div>
+            <p v-if="revealed(active, qi)" class="lesson-quiz-explain">{{ q.explain }}</p>
+          </div>
+        </section>
+
+        <footer class="lesson-foot">
+          <button class="lesson-ghost" type="button" :disabled="activeIndex === 0" @click="go(-1)">
+            ← 上一课
+          </button>
+          <button
+            class="lesson-done"
+            type="button"
+            :class="{ 'is-done': doneIds.includes(active.id) }"
+            :disabled="!lessonPassed(active)"
+            @click="toggleDone"
+          >
+            {{ doneIds.includes(active.id) ? '已读 · 点击撤回' : lessonPassed(active) ? '记为本课已读' : '先答对自测题' }}
+          </button>
+          <button
+            v-if="activeIndex < course.lessons.length - 1"
+            class="lesson-next"
+            type="button"
+            @click="go(1)"
+          >
+            下一课 →
+          </button>
+          <button v-else class="lesson-next" type="button" @click="mode = 'home'">
+            回总览 →
+          </button>
+        </footer>
+      </article>
+    </template>
+  </div>
+</template>
