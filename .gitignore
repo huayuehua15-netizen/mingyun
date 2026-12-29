@@ -50,3 +50,5 @@ data/
 
 .qwenwork-media-result-*.json
 art-*.png
+.cache/
+quality_batch_result.json

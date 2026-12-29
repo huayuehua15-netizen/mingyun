@@ -46,7 +46,14 @@ const doneIds = computed<string[]>(() => doneMap.value[props.methodId] ?? [])
 const totalMinutes = computed(() => course.value.lessons.reduce((sum, l) => sum + l.minutes, 0))
 const finished = computed(() => course.value.lessons.every((l) => doneIds.value.includes(l.id)))
 const started = computed(() => doneIds.value.length > 0)
-const art = computed(() => (props.methodId === 'liuyao' ? '/art/liuyao.jpg' : '/art/ink-generic.jpg'))
+// 卷首图按方法接线；未配齐的方法回退通用水墨。
+const ART_BY_METHOD: Partial<Record<AcademyMethodId, string>> = {
+  liuyao: '/art/liuyao.jpg',
+  daliuren: '/art/daliuren.jpg',
+  meihua: '/art/meihua.jpg',
+  qimen: '/art/qimen.jpg',
+}
+const art = computed(() => ART_BY_METHOD[props.methodId] ?? '/art/ink-generic.jpg')
 const currentMonth = new Date().getMonth() + 1
 
 const mode = ref<'home' | 'lesson'>('home')
