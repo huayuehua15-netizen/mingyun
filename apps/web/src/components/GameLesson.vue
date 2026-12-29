@@ -6,6 +6,7 @@ import { DRILLS } from '../data/drills'
 import type { Drill } from '../data/drills'
 import type { AcademyMethodId } from '../data/academy'
 import LessonScroll from './LessonScroll.vue'
+import SeasonalFlower from './SeasonalFlower.vue'
 
 const props = defineProps<{
   methodId: AcademyMethodId
@@ -46,6 +47,7 @@ const totalMinutes = computed(() => course.value.lessons.reduce((sum, l) => sum 
 const finished = computed(() => course.value.lessons.every((l) => doneIds.value.includes(l.id)))
 const started = computed(() => doneIds.value.length > 0)
 const art = computed(() => (props.methodId === 'liuyao' ? '/art/liuyao.jpg' : '/art/ink-generic.jpg'))
+const currentMonth = new Date().getMonth() + 1
 
 const mode = ref<'home' | 'lesson'>('home')
 const activeIndex = ref(0)
@@ -232,6 +234,7 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
         <div class="lesson-home-side">
           <div class="lesson-hero-stat"><b>{{ course.lessons.length }}</b><span>课</span></div>
           <div class="lesson-hero-stat"><b>{{ totalMinutes }}</b><span>分钟读完</span></div>
+          <SeasonalFlower class="lesson-seasonal" :month="currentMonth" />
           <button class="lesson-ghost" type="button" @click="emit('reader')">先翻读本 →</button>
         </div>
       </header>

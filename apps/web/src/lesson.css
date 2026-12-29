@@ -1090,6 +1090,99 @@
   user-select: none;
 }
 
+/* —— 图片版山景（InkScene 生成图） —— */
+
+.ink-scene-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  display: block;
+  user-select: none;
+}
+
+/* —— 起盘页节气题记 —— */
+
+.scene-jieqi {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--b-quiet);
+}
+
+.scene-jieqi-seal {
+  font-style: normal;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--cinnabar);
+  color: var(--cinnabar);
+  font-size: 12px;
+  transform: rotate(-4deg);
+}
+
+/* —— 季节水墨题花 —— */
+
+.seasonal-flower {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seasonal-flower svg {
+  width: 46px;
+  height: 46px;
+  overflow: visible;
+}
+
+.seasonal-flower path {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.seasonal-flower circle {
+  fill: var(--cinnabar);
+  stroke: none;
+}
+
+.seasonal-flower.is-spring path {
+  stroke: var(--stone);
+}
+
+.seasonal-flower.is-autumn path {
+  stroke: var(--rattan);
+}
+
+.seasonal-flower.is-winter path {
+  stroke: var(--ink);
+}
+
+.seasonal-flower em {
+  font-style: normal;
+  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--b-mute);
+}
+
+.scene-seasonal {
+  opacity: 0.72;
+  margin-top: 8px;
+}
+
+.lesson-seasonal {
+  opacity: 0.8;
+}
+
 /* —— 全局质感（全局，末位引入以覆盖基础层） —— */
 
 /* 视图切换：纸页翻动式淡入上浮，克制不炫技 */

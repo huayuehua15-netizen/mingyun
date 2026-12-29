@@ -4,6 +4,7 @@ import type { ArchiveEntry, ArchiveStatus, ChartView } from '../types'
 import { fetchChart, fetchChartList } from '../api'
 import type { ChartSummary } from '../api'
 import GameArchiveDetail from './GameArchiveDetail.vue'
+import SeasonalFlower from './SeasonalFlower.vue'
 
 const props = defineProps<{ entries: ArchiveEntry[]; notice?: string }>()
 const emit = defineEmits<{
@@ -17,6 +18,8 @@ const emit = defineEmits<{
   (e: 'clear'): void
   (e: 'export'): void
 }>()
+
+const currentMonth = new Date().getMonth() + 1
 
 type FilterKey = 'all' | 'ai' | 'offline' | 'pending' | 'error'
 
@@ -326,6 +329,7 @@ function requestClear() {
       <div class="scene-heading">
         <span>藏 · 卦历</span>
         <h1>卦历</h1>
+        <SeasonalFlower class="scene-seasonal" :month="currentMonth" />
       </div>
       <div class="archive-count"><b :key="entries.length">{{ entries.length }}</b><span>则</span></div>
     </header>

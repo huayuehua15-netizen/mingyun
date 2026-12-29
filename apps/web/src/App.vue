@@ -168,6 +168,17 @@ const chart = ref<ChartView | null>(null)
 const calendar = ref<CalendarContext | null>(null)
 const error = ref('')
 
+// 起盘页节气题记：已过节气名 + 距下一个节气天数
+const jieqiNote = computed(() => {
+  const c = calendar.value
+  if (!c) return ''
+  const next = new Date(c.next_term.at).getTime()
+  const now = new Date(c.solar_time).getTime()
+  if (!Number.isFinite(next) || !Number.isFinite(now)) return c.prev_term.name
+  const days = Math.max(0, Math.round((next - now) / 86400000))
+  return `${c.prev_term.name} · 距${c.next_term.name} ${days} 日`
+})
+
 const liuyaoPayload = computed(() => {
   const payload = chart.value?.payload
   return payload && isLiuYaoPayload(payload) ? payload : null
@@ -1853,6 +1864,9 @@ function formatTime(iso: string): string {
           <div class="scene-heading">
             <span>{{ methodMeta.volume }} · {{ methodLabel }}</span>
             <h1>{{ castTitle }}</h1>
+            <p v-if="jieqiNote" class="scene-jieqi" aria-hidden="true">
+              <i class="scene-jieqi-seal">节</i>{{ jieqiNote }}
+            </p>
             <button class="scene-learn" type="button" @click="openAcademy(method, 'lesson')">
               新手教学
               <i aria-hidden="true">→</i>
