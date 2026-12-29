@@ -90,7 +90,7 @@ const questionPresets = computed(() => {
 })
 
 const VIEW_TITLES: Record<ViewName, string> = {
-  home: '山门',
+  home: '案头',
   cast: '',
   archive: '卦历',
   codex: '七术',
@@ -1852,15 +1852,20 @@ function formatTime(iso: string): string {
         :archive-count="archive.length"
         :has-chart="!!chart"
         :last-entry="archive[0] || null"
+        :recent-entries="archive.slice(0, 5)"
+        :question="question"
+        @update:question="(v: string) => (question = v)"
         @start="onHomeStart"
         @archive="navigate('archive')"
         @codex="navigate('codex')"
+        @academy="navigate('academy')"
+        @settings="navigate('settings')"
       />
 
       <section v-else-if="view === 'cast'" key="cast" class="scene-view cast-view">
         <span class="view-watermark" aria-hidden="true">{{ methodMeta.glyph }}</span>
         <header class="scene-bar">
-          <button class="scene-back" @click="navigate('home')">← 山门</button>
+          <button class="scene-back" @click="navigate('home')">← 案头</button>
           <div class="scene-heading">
             <span>{{ methodMeta.volume }} · {{ methodLabel }}</span>
             <h1>{{ castTitle }}</h1>

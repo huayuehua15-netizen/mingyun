@@ -8,5 +8,6 @@ import './paper.css'
 import './ornament.css'
 import './academy.css'
 import './lesson.css'
+import './toolkit.css'
 
 createApp(App).mount('#app')

@@ -2,12 +2,12 @@
 import type { ViewName } from '../types'
 
 const items: { key: ViewName; glyph: string; label: string; hint: string }[] = [
-  { key: 'home', glyph: '山', label: '山门', hint: '回到入口' },
-  { key: 'cast', glyph: '盘', label: '起盘', hint: '案上起卦起课起局' },
-  { key: 'archive', glyph: '册', label: '卦历', hint: '七术起盘与解读记录' },
-  { key: 'codex', glyph: '典', label: '七术', hint: '术数总览' },
-  { key: 'academy', glyph: '学', label: '研习', hint: '六术源流与卦象释义' },
-  { key: 'settings', glyph: '机', label: '模型', hint: '模型接入与运行状态' }
+  { key: 'home', glyph: '案', label: '案头', hint: '工作台：问事起盘与待办' },
+  { key: 'cast', glyph: '盘', label: '起盘', hint: '七术起盘与解读' },
+  { key: 'archive', glyph: '册', label: '卦历', hint: '起盘记录与验案' },
+  { key: 'codex', glyph: '典', label: '图鉴', hint: '卦象与术数词条' },
+  { key: 'academy', glyph: '学', label: '教学', hint: '七术课程与研习' },
+  { key: 'settings', glyph: '机', label: '模型', hint: '模型接入与运行状态' },
 ]
 
 withDefaults(

@@ -1,0 +1,351 @@
+/*
+ * toolkit.css —— 素净专业工具风（2026-12-30 去 DEMO 化改版）
+ *
+ * 定位：main.ts 末位加载的覆盖层。只做三件事：
+ *  1. 重定义 :root 全套颜色 token（宣纸暖色 → 中性灰白），各页面自动换肤；
+ *  2. 摘掉纯装饰层（纸纹底图、页边题签 rail、视图水印、导航字形、硬边错版影）；
+ *  3. 定义新首页工作台的 wb-* 类。
+ * 不重写业务页面样式；盘面 --b-* 保持一套语义层级，仅去暖偏灰。
+ */
+
+:root {
+  /* 中性纸面：底灰白、卡面纯白、表头浅灰 */
+  --paper: #f4f4f1;
+  --paper-2: #ffffff;
+  --paper-3: #eef0ec;
+  --paper-hover: #f0f0eb;
+  --paper-active: #e9eae4;
+  --mute-text: #8c8c83;
+
+  /* 墨与线：去黄气 */
+  --ink: #1c1c1a;
+  --ink-2: #50504a;
+  --line: #d9d9d2;
+  --line-2: #e8e8e1;
+
+  /* 强调色降级为功能性：朱=批校/动爻/当前，=链接次强调，其余归中性 */
+  --cinnabar: #a63a2b;
+  --stone: #31536b;
+  --rattan: #7d7d72;
+  --grey: #767669;
+
+  /* 错版硬影取消，靠 1px 边框分层 */
+  --shadow-paper: none;
+
+  /* 盘面色板：同层级语义不变，色相去暖 */
+  --b-ink: #24241f;
+  --b-ink-2: #4c4c45;
+  --b-quiet: #5f5f57;
+  --b-mute: #6e6e65;
+  --b-line: #d8d8d0;
+  --b-line-2: #e6e6df;
+  --b-paper: #fbfbf8;
+  --b-paper-hi: #f1f3ec;
+  --b-paper-alt: #f2f2ec;
+  --b-paper-void: #ebebe4;
+
+  /* 验案语义色（本轮新增，后续验案闭环使用） */
+  --v-ok: #2e7d52;
+  --v-partial: #a9772c;
+  --v-fail: #a63a2b;
+  --v-pending: #8c8c83;
+}
+
+/* ---- 装饰层摘除 ---- */
+
+/* 纸纹底图（paper.css / styles.css 的 body、案面纹理）一律压平 */
+body {
+  background-image: none !important;
+}
+
+/* 页边竖排题签 */
+.page-rail {
+  display: none !important;
+}
+
+/* 各视图的大字水印（“六”“壬”等背景戏服） */
+.view-watermark,
+.mh-watermark {
+  display: none !important;
+}
+
+/* 导航改用纯文字，去掉单字铜钱形 */
+.game-nav-item i {
+  display: none;
+}
+
+/* ---- 新首页工作台 ---- */
+
+.wb-home {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 24px 56px;
+}
+
+.wb-topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.wb-topline b {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-topline .wb-top-hint {
+  margin-left: auto;
+  color: var(--mute-text);
+  font-size: 12px;
+}
+
+.wb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+  .wb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wb-card {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 18px 20px;
+}
+
+.wb-card + .wb-card {
+  margin-top: 16px;
+}
+
+.wb-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.wb-card-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.wb-card-head span {
+  font-size: 12px;
+  color: var(--mute-text);
+}
+
+.wb-ask label {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin: 10px 0 6px;
+}
+
+.wb-ask textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 72px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  padding: 10px 12px;
+}
+
+.wb-ask textarea:focus {
+  outline: 2px solid var(--stone);
+  outline-offset: -1px;
+}
+
+.wb-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.wb-method {
+  display: block;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper-2);
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+}
+
+.wb-method b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wb-method span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--mute-text);
+}
+
+.wb-method:hover {
+  border-color: var(--ink-2);
+}
+
+.wb-method.is-on {
+  border-color: var(--cinnabar);
+  box-shadow: inset 2px 0 0 var(--cinnabar);
+}
+
+.wb-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 9px 22px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wb-go:hover {
+  background: #33332e;
+}
+
+.wb-foot-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--mute-text);
+}
+
+/* 今日历法 */
+.wb-almanac dl {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.wb-almanac dt {
+  color: var(--mute-text);
+}
+
+.wb-almanac dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 最近的盘 */
+.wb-recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wb-recent li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.wb-recent button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 9px 2px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+}
+
+.wb-recent button:hover .wb-recent-title {
+  color: var(--stone);
+}
+
+.wb-recent-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wb-recent-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--mute-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-recent-tag {
+  float: right;
+  font-size: 10px;
+  color: var(--mute-text);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 0 4px;
+  margin-left: 8px;
+}
+
+.wb-empty {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--mute-text);
+}
+
+.wb-links {
+  display: grid;
+  gap: 6px;
+}
+
+.wb-links button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.wb-links button:hover {
+  border-color: var(--ink-2);
+}
+
+.wb-links em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--mute-text);
+}

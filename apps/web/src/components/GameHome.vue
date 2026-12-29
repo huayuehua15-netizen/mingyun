@@ -1,46 +1,32 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import type { AcademyMethodId } from '../data/academy'
 import type { ArchiveEntry, CalendarContext } from '../types'
-import InkScene from './InkScene.vue'
 
 const props = defineProps<{
   calendar: CalendarContext | null
   archiveCount: number
   hasChart: boolean
   lastEntry: ArchiveEntry | null
+  /** 最近的盘（至多 5 条），来自卦历头部。 */
+  recentEntries?: ArchiveEntry[]
+  /** 与起盘页共享的问事内容，首页直接编辑。 */
+  question?: string
 }>()
 
 const emit = defineEmits<{
-  (e: 'start', method?: 'liuyao' | 'daliuren' | 'ziwei' | 'xiaoliuren' | 'meihua' | 'qimen'): void
+  (e: 'start', method?: AcademyMethodId): void
   (e: 'archive'): void
   (e: 'codex'): void
+  (e: 'open', chartId: string): void
+  (e: 'academy'): void
+  (e: 'settings'): void
+  (e: 'update:question', value: string): void
 }>()
 
-const routeEl = ref<HTMLElement | null>(null)
-const routeVisible = ref(false)
-let routeObserver: IntersectionObserver | null = null
+const PENDING_OPEN_KEY = 'mingyun.pending-open'
 
-onMounted(() => {
-  if (!routeEl.value) return
-  if (!('IntersectionObserver' in window)) {
-    routeVisible.value = true
-    return
-  }
-  routeObserver = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        routeVisible.value = true
-        routeObserver?.disconnect()
-      }
-    },
-    { threshold: 0.12 }
-  )
-  routeObserver.observe(routeEl.value)
-})
-
-onUnmounted(() => {
-  routeObserver?.disconnect()
-})
+const method = ref<AcademyMethodId>('liuyao')
 
 const dateLine = computed(() => {
   const c = props.calendar
@@ -48,243 +34,156 @@ const dateLine = computed(() => {
   return `${c.year_gz}年 ${c.month_gz}月 ${c.day_gz}日`
 })
 
-const termLine = computed(() => {
-  const c = props.calendar
-  if (!c) return '—'
-  return `${c.prev_term.name}后 · ${c.month_general.zhi}将${c.month_general.name}`
-})
-
-const titleA = ['问', '一', '事']
-const titleB = ['开', '一', '盘']
-
-const methods = [
-  {
-    key: 'liuyao',
-    volume: '卷一',
-    roman: '壹',
-    glyph: '六',
-    name: '六爻',
-    desc: '铜钱 · 纳甲 · 动变',
-    steps: ['问事', '摇卦', '解卦']
-  },
-  {
-    key: 'daliuren',
-    volume: '卷二',
-    roman: '贰',
-    glyph: '壬',
-    name: '大六壬',
-    desc: '课体 · 三传 · 十二天将',
-    steps: ['起课', '传课', '断课']
-  },
-  {
-    key: 'ziwei',
-    volume: '卷三',
-    roman: '叁',
-    glyph: '紫',
-    name: '紫微斗数',
-    desc: '星曜 · 十二宫 · 四化',
-    steps: ['安星', '布宫', '读盘']
-  },
-  {
-    key: 'xiaoliuren',
-    volume: '卷四',
-    roman: '肆',
-    glyph: '小',
-    name: '小六壬',
-    desc: '月日时 · 六宫 · 近事',
-    steps: ['问事', '起课', '断课']
-  },
-  {
-    key: 'meihua',
-    volume: '卷五',
-    roman: '伍',
-    glyph: '梅',
-    name: '梅花易数',
-    desc: '时间报数 · 体用 · 动爻',
-    steps: ['起卦', '成卦', '断卦']
-  },
-  {
-    key: 'qimen',
-    volume: '卷六',
-    roman: '陆',
-    glyph: '奇',
-    name: '奇门遁甲',
-    desc: '九宫 · 星门神 · 近期',
-    steps: ['定时', '起局', '断局']
-  },
-  {
-    key: 'bazi',
-    volume: '卷七',
-    roman: '柒',
-    glyph: '八',
-    name: '八字四柱',
-    desc: '四柱 · 十神 · 大运',
-    steps: ['生辰', '排柱', '读盘']
-  }
+const methods: { key: AcademyMethodId; name: string; note: string }[] = [
+  { key: 'liuyao', name: '六爻', note: '具体一事的成败、取舍、应期' },
+  { key: 'daliuren', name: '大六壬', note: '人事细节与来龙去脉' },
+  { key: 'xiaoliuren', name: '小六壬', note: '近事吉凶，快速起课' },
+  { key: 'meihua', name: '梅花易数', note: '时间、数字起卦，体用断吉凶' },
+  { key: 'qimen', name: '奇门遁甲', note: '方位与时机的趋避选择' },
+  { key: 'ziwei', name: '紫微斗数', note: '一生的宫度盘面（需要生辰）' },
+  { key: 'bazi', name: '八字四柱', note: '一生的格局底稿（需要生辰）' },
 ]
 
-const PENDING_OPEN_KEY = 'mingyun.pending-open'
+const QUESTION_MAX = 200
 
-function openRecent(entry: ArchiveEntry) {
+function go(): void {
+  emit('start', method.value)
+}
+
+function openRecent(entry: ArchiveEntry): void {
   try {
     window.sessionStorage.setItem(PENDING_OPEN_KEY, entry.chart_id)
   } catch {
     // 存不了就直接进卦历，用户还能手动点开这一则。
   }
-  window.location.hash = '#/archive'
+  emit('archive')
 }
 
-function enterMethod(method: { key: string }) {
-  emit('start', method.key as 'liuyao' | 'daliuren' | 'ziwei' | 'xiaoliuren' | 'meihua' | 'qimen')
+function onQuestionInput(e: Event): void {
+  emit('update:question', (e.target as HTMLTextAreaElement).value.slice(0, QUESTION_MAX + 50))
 }
 </script>
 
 <template>
-  <section class="home-view mh-home">
-    <div class="mh-hero">
-      <span class="mh-watermark" aria-hidden="true">问</span>
-      <div class="mh-copy">
-        <div class="chapter-line mh-kicker">
-          <span>序</span>
-          <i></i>
-          <b>山门</b>
-          <em>MINGYUN · 七术</em>
-        </div>
+  <section class="wb-home">
+    <header class="wb-topline">
+      <b>{{ dateLine }}</b>
+      <span v-if="calendar">{{ calendar.prev_term.name }}后 · {{ calendar.month_general.zhi }}将{{ calendar.month_general.name }}</span>
+      <span v-if="calendar">旬空 {{ calendar.xun_kong.join('、') }}</span>
+      <span v-if="calendar">{{ calendar.hour_gz }}时 · 真太阳时{{ calendar.true_solar_used ? '已校正' : '未校正' }}</span>
+      <span class="wb-top-hint">命云 · 七术排盘与解读</span>
+    </header>
 
-        <h1 class="mh-title" aria-label="问一事，开一盘">
-          <span class="mh-title-row" aria-hidden="true">
-            <i
-              v-for="(ch, idx) in titleA"
-              :key="`a-${idx}`"
-              :style="{ '--n': idx, '--row': 0 }"
-            >{{ ch }}</i>
-          </span>
-          <span class="mh-title-row is-second" aria-hidden="true">
-            <i
-              v-for="(ch, idx) in titleB"
-              :key="`b-${idx}`"
-              :style="{ '--n': idx, '--row': 1 }"
-            >{{ ch }}</i>
-          </span>
-        </h1>
+    <div class="wb-grid">
+      <main>
+        <div class="wb-card wb-ask">
+          <div class="wb-card-head">
+            <h2>问事起盘</h2>
+            <span>一事一占；命类（紫微、八字）用生辰起盘</span>
+          </div>
 
-        <p class="mh-lede">
-          六爻问事，大六壬起课，紫微斗数与八字看命。小六壬、梅花、奇门补近期成败——七术共用一套盘面事实，再由你接上的模型说人话。
-        </p>
+          <label for="wb-question">所问之事</label>
+          <textarea
+            id="wb-question"
+            :value="question ?? ''"
+            @input="onQuestionInput"
+            placeholder="例：这次合作能不能成？该不该接？"
+            maxlength="200"
+          ></textarea>
 
-        <div class="mh-actions">
-          <button class="mh-primary" type="button" @click="$emit('start')">
-            <span>{{ hasChart ? '继续解盘' : '入山问卦' }}</span>
-            <i aria-hidden="true">→</i>
+          <label>选术</label>
+          <div class="wb-methods" role="radiogroup" aria-label="术数方法">
+            <button
+              v-for="m in methods"
+              :key="m.key"
+              type="button"
+              class="wb-method"
+              :class="{ 'is-on': method === m.key }"
+              role="radio"
+              :aria-checked="method === m.key"
+              @click="method = m.key"
+            >
+              <b>{{ m.name }}</b>
+              <span>{{ m.note }}</span>
+            </button>
+          </div>
+
+          <button class="wb-go" type="button" @click="go">去起盘</button>
+          <button v-if="hasChart" class="wb-continue" type="button" @click="$emit('start')">
+            继续解当前盘 →
           </button>
-          <button class="mh-quiet" type="button" @click="$emit('codex')">先读七术</button>
+          <p class="wb-foot-note">
+            盘面由 Go 引擎计算；解读使用你配置的模型；起盘与解读记录同步到服务端，可按盘补回。
+          </p>
+        </div>
+      </main>
+
+      <aside>
+        <div class="wb-card">
+          <div class="wb-card-head">
+            <h2>最近的盘</h2>
+            <span>共 {{ archiveCount }} 条</span>
+          </div>
+          <ul v-if="recentEntries && recentEntries.length" class="wb-recent">
+            <li v-for="entry in recentEntries" :key="entry.chart_id">
+              <button type="button" @click="openRecent(entry)">
+                <span class="wb-recent-tag">{{ entry.method || 'liuyao' }}</span>
+                <span class="wb-recent-title">{{ entry.title || entry.gua_name || '未名盘' }}</span>
+                <em class="wb-recent-sub">{{ entry.question || '未记所问' }}</em>
+              </button>
+            </li>
+          </ul>
+          <p v-else class="wb-empty">还没有盘。起第一盘后，这里会列出待查看与待验证的记录。</p>
+          <p v-if="archiveCount" class="wb-foot-note">
+            <button class="wb-more" type="button" @click="$emit('archive')">全部卦历 →</button>
+          </p>
         </div>
 
-        <ul class="mh-meta" aria-label="平台特点">
-          <li>盘面由引擎计算</li>
-          <li>解读可换模型</li>
-          <li>记录只存本机</li>
-        </ul>
-      </div>
-
-      <figure class="mh-landscape">
-        <div class="mh-landscape-art">
-          <InkScene />
-          <div class="mh-inscription" aria-hidden="true">
-            <b>山门所见</b>
-            <i>命</i>
+        <div class="wb-card">
+          <div class="wb-card-head"><h2>常去</h2></div>
+          <div class="wb-links">
+            <button type="button" @click="$emit('academy')">
+              <span>新手教学</span>
+              <em>七术各六课 · 带盘面演练</em>
+            </button>
+            <button type="button" @click="$emit('codex')">
+              <span>图鉴</span>
+              <em>64 卦分域 · 词条读法</em>
+            </button>
+            <button type="button" @click="$emit('settings')">
+              <span>模型</span>
+              <em>接入与热切换</em>
+            </button>
           </div>
         </div>
-        <figcaption class="mh-caption">
-          <span>山门 · 一念既起</span>
-          <i aria-hidden="true"></i>
-          <em>不问不占，问则诚之</em>
-        </figcaption>
-      </figure>
-
-      <aside class="mh-almanac" aria-label="今日历法与最近一盘">
-        <header class="mh-almanac-head">
-          <span class="mh-almanac-kicker">今日</span>
-          <b>{{ dateLine }}</b>
-          <i class="mh-almanac-seal" aria-hidden="true">今</i>
-        </header>
-
-        <dl class="mh-almanac-grid">
-          <div><dt>节气</dt><dd>{{ termLine }}</dd></div>
-          <div><dt>旬空</dt><dd>{{ calendar?.xun_kong.join('、') || '—' }}</dd></div>
-          <div><dt>时辰</dt><dd>{{ calendar?.hour_gz || '—' }}时</dd></div>
-          <div><dt>真太阳时</dt><dd>{{ calendar?.true_solar_used ? '已校正' : '未校正' }}</dd></div>
-        </dl>
-
-        <button class="mh-almanac-link" type="button" @click="$emit('archive')">
-          <span>起卦历史</span>
-          <b>{{ archiveCount }}</b>
-          <i aria-hidden="true">→</i>
-        </button>
-
-        <button
-          v-if="lastEntry"
-          class="mh-recent"
-          type="button"
-          @click="openRecent(lastEntry)"
-        >
-          <span>最近一盘</span>
-          <strong>{{ lastEntry.title || lastEntry.gua_name || '未名盘' }}<i aria-hidden="true">→</i></strong>
-          <em>{{ lastEntry.question || '未记所问' }}</em>
-        </button>
-        <p v-else class="mh-recent is-empty">
-          <span>支线</span>
-          每成一盘自动收入「卦历」，只存在这台机器上。
-        </p>
       </aside>
     </div>
-
-    <section
-      ref="routeEl"
-      class="mh-scrolls"
-      :class="{ 'is-revealed': routeVisible }"
-    >
-      <header class="mh-section-head">
-        <div>
-          <span>行卷</span>
-          <i aria-hidden="true"></i>
-          <em>七术各成一卷，先问事，再看盘</em>
-        </div>
-        <b>七卷<span> · 七术俱开</span></b>
-      </header>
-
-      <div class="mh-volumes">
-        <button
-          v-for="(m, i) in methods"
-          :key="m.key"
-          class="mh-volume"
-          type="button"
-          :style="{ '--i': i }"
-          @click="enterMethod(m)"
-        >
-          <span class="mh-volume-no">{{ m.volume }}<i>{{ m.roman }}</i></span>
-          <span class="mh-volume-glyph" aria-hidden="true">{{ m.glyph }}</span>
-          <span class="mh-volume-name">{{ m.name }}</span>
-          <span class="mh-volume-desc">{{ m.desc }}</span>
-          <span class="mh-volume-steps">
-            <template v-for="(step, idx) in m.steps" :key="step">
-              <em v-if="idx" aria-hidden="true">·</em>
-              <i>{{ step }}</i>
-            </template>
-          </span>
-          <span class="mh-volume-foot">
-            <span>入卷</span>
-            <i aria-hidden="true">→</i>
-          </span>
-        </button>
-      </div>
-
-      <div class="mh-scrolls-foot">
-        <button class="mh-quiet" type="button" @click="$emit('archive')">
-          查看历史记录<span class="mh-count">{{ archiveCount }}</span>
-        </button>
-        <button class="mh-quiet" type="button" @click="$emit('codex')">展开七术</button>
-      </div>
-    </section>
   </section>
 </template>
+
+<style scoped>
+.wb-recent-sub {
+  font-style: normal;
+}
+
+.wb-more {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  color: var(--stone);
+  cursor: pointer;
+}
+
+.wb-continue {
+  margin-left: 14px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--stone);
+  cursor: pointer;
+}
+</style>
