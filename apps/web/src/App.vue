@@ -21,6 +21,7 @@ import MeiHuaBoard from './components/MeiHuaBoard.vue'
 import QiMenBoard from './components/QiMenBoard.vue'
 import BaZiBoard from './components/BaZiBoard.vue'
 import GameHome from './components/GameHome.vue'
+import MethodPlate from './components/MethodPlate.vue'
 import GameArchive from './components/GameArchive.vue'
 import GameCodex from './components/GameCodex.vue'
 import GameAcademy from './components/GameAcademy.vue'
@@ -2038,22 +2039,14 @@ function formatTime(iso: string): string {
         <div class="scene-body cast-body">
           <section id="cast" class="tk-cast-panel" :class="{ 'is-docked': !!chart }">
             <template v-if="!chart">
-      <div class="tk-methods" role="tablist" aria-label="选择术数">
-        <button
-          v-for="item in methodTabs"
-          :key="item.key"
-          class="tk-method"
-          :class="{ 'is-active': method === item.key }"
-          role="tab"
-          :aria-selected="method === item.key"
-          @click="switchMethod(item.key)"
-        >
-          {{ item.name }}
-        </button>
+      <div class="tk-plate-row">
+        <MethodPlate compact :options="methodTabs" :model="method" @update:model="switchMethod" />
+        <p class="tk-tag tk-plate-hint">式盘择术 · 依所问取一术</p>
       </div>
 
       <div class="tk-ask-row" :key="method">
-        <div class="tk-ask">
+        <div class="tk-ask tk-memorial">
+          <span class="tk-mem-rail">所问</span>
           <label for="question">
             所问之事
             <span v-if="method === 'ziwei' || method === 'bazi'">可留空 · 只看命盘</span>

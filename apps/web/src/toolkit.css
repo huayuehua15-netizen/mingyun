@@ -51,6 +51,28 @@
   --fill-solid: var(--ink);
   --fill-solid-ink: #ffffff;
   --edge-strong: #1d2f36;
+
+  /* 式盘（MethodPlate）昼景：墨线浅底、深色术名 */
+  --mp-face: rgba(255, 255, 255, 0.55);
+  --mp-rim: rgba(29, 47, 54, 0.34);
+  --mp-ring: rgba(29, 47, 54, 0.18);
+  --mp-seat-face: rgba(255, 255, 255, 0.8);
+  --mp-seat-edge: rgba(29, 47, 54, 0.22);
+  --mp-seat-ink: var(--ink-2);
+  --mp-hi: #2f5a66;
+  /* 换骨层（structure.css）用：界行细线、匾额底、金线、册行脊线 */
+  --frame-rule: rgba(29, 47, 54, 0.04);
+  --bar-wash: rgba(255, 255, 255, 0.62);
+  --gold-line: rgba(138, 106, 46, 0.3);
+  --row-spine: var(--line-strong);
+  /* 卡面：昼景月白浮雾 / 夜观深墨浮青，随皮肤翻转 */
+  --panel-face: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 253, 253, 0.88) 100%);
+  --mp-zhi: rgba(29, 47, 54, 0.46);
+  --mp-gua: rgba(88, 74, 140, 0.55);
+  --mp-spoke: rgba(29, 47, 54, 0.16);
+  --mp-core-face: rgba(255, 255, 255, 0.72);
+  --mp-gold: rgba(138, 106, 46, 0.34);
+  --mp-gold-strong: rgba(138, 106, 46, 0.6);
   --azure-deep: #1a4a52;
   --azure-soft: #e0eef0;
   /* 紫宸：星象、节气、月华等「仙气」专用，面积最小 */
@@ -62,7 +84,7 @@
   --gold-ink: #8a6a2e;
   --stone: #2f5b6b;
   --rattan: #7f959c;
-  --grey: #6f858c;
+  --grey: #56696f; /* 旧值 #6f858c 压在 --paper-3 卡面上只有 3.4，158 处正文共用，提深一档 */
 
   /* 硬边错版影取消；只留一层极浅雾影 */
   --shadow-paper: none;
@@ -1144,7 +1166,7 @@ body {
 .archive-top + *,
 .lesson-classic,
 .lesson-refs {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 253, 253, 0.88) 100%) !important;
+  background: var(--panel-face) !important;
   border-color: var(--line) !important;
   box-shadow: var(--shadow-mist) !important;
 }
@@ -1237,21 +1259,23 @@ h3,
   position: relative;
 }
 
-/* 主按钮：苍青实底 → 带一点月华上光的深青 */
+/* 主按钮：底色与文字必须成对，随皮肤翻转
+ * （旧规则把 #f4fbfb 钉死在 --azure 渐变上，夜观 --azure 转亮青 → 白字隐形） */
 .cast-btn,
 .wb-go,
 .academy-cta,
 .seal-btn {
-  border-color: var(--azure-deep) !important;
-  background: linear-gradient(180deg, var(--azure) 0%, var(--azure-deep) 100%) !important;
-  color: #f4fbfb !important;
-  box-shadow: 0 2px 10px -6px rgba(26, 74, 82, 0.6) !important;
+  border-color: var(--edge-strong) !important;
+  background: var(--fill-solid) !important;
+  color: var(--fill-solid-ink) !important;
+  box-shadow: 0 2px 12px -7px var(--fill-solid-ink) !important;
 }
 
 .cast-btn:hover:not(:disabled),
 .wb-go:hover,
 .academy-cta:hover {
-  background: linear-gradient(180deg, #2d757f 0%, var(--azure) 100%) !important;
+  background: var(--fill-solid) !important;
+  filter: brightness(1.09);
 }
 
 /* 链接与次强调：紫宸（原 --stone 系） */
@@ -1378,6 +1402,27 @@ html[data-skin='night'] {
   --fill-solid: #8fd8e0;
   --fill-solid-ink: #07212a;
   --edge-strong: rgba(200, 232, 240, 0.42);
+
+  /* 式盘夜观：亮线深底、发丝青环 */
+  --mp-face: rgba(9, 24, 30, 0.32);
+  --mp-rim: rgba(198, 232, 240, 0.34);
+  --mp-ring: rgba(198, 232, 240, 0.2);
+  --mp-seat-face: rgba(12, 30, 38, 0.62);
+  --mp-seat-edge: rgba(198, 232, 240, 0.24);
+  --mp-seat-ink: var(--ink-2);
+  --mp-hi: #a8e4ea;
+  /* 换骨层（structure.css）用：界行细线、匾额底、金线、册行脊线 */
+  --frame-rule: rgba(200, 232, 240, 0.05);
+  --bar-wash: rgba(12, 30, 38, 0.5);
+  --gold-line: rgba(224, 187, 116, 0.3);
+  --row-spine: rgba(200, 232, 240, 0.3);
+  --panel-face: linear-gradient(180deg, rgba(13, 32, 40, 0.82) 0%, rgba(9, 24, 31, 0.74) 100%);
+  --mp-zhi: rgba(190, 224, 234, 0.42);
+  --mp-gua: rgba(182, 168, 230, 0.5);
+  --mp-spoke: rgba(198, 232, 240, 0.14);
+  --mp-core-face: rgba(14, 34, 42, 0.55);
+  --mp-gold: rgba(224, 187, 116, 0.34);
+  --mp-gold-strong: rgba(224, 187, 116, 0.6);
   --mystic: #b3a5e8;
   --mystic-deep: #9183cf;
   --mystic-soft: rgba(179, 165, 232, 0.15);

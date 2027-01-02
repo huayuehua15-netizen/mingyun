@@ -174,7 +174,7 @@
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 10px;
   letter-spacing: 0.08em;
-  color: var(--line-strong);
+  color: var(--mute-text);
 }
 
 .academy-tab-glyph {
@@ -665,7 +665,7 @@
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 11px;
   letter-spacing: 0.08em;
-  color: var(--line-strong);
+  color: var(--mute-text);
 }
 
 .academy-concept h4 {

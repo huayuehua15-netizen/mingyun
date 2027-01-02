@@ -482,7 +482,7 @@
 .side-kicker {
   font-size: 9px;
   letter-spacing: 0.22em;
-  color: var(--rattan);
+  color: var(--mute-text);
 }
 
 .side-note p {
@@ -1244,7 +1244,7 @@
 .archive-arrow {
   font-style: normal;
   font-size: 13px;
-  color: var(--line);
+  color: var(--mute-text);
   text-align: right;
 }
 

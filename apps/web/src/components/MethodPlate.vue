@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string">
 /**
  * MethodPlate —— 「式盘」选术器。
  *
@@ -9,11 +9,13 @@
 import { computed } from 'vue'
 
 const props = defineProps<{
-  options: { key: string; name: string; note: string }[]
-  model: string
+  options: { key: T; name: string; note: string }[]
+  model: T
+  /** 紧凑档：起盘案上用它择术，盘面收小、字号减半 */
+  compact?: boolean
 }>()
 
-const emit = defineEmits<{ (e: 'update:model', value: string): void }>()
+const emit = defineEmits<{ (e: 'update:model', value: T): void }>()
 
 const EARTHLY = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']
 const TRIGRAMS = ['坎', '艮', '震', '巽', '离', '坤', '兑', '乾']
@@ -52,7 +54,7 @@ const active = computed(() => props.options.find((m) => m.key === props.model) ?
 </script>
 
 <template>
-  <div class="mp">
+  <div class="mp" :class="{ 'mp--compact': compact }">
     <svg class="mp-plate" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="48.5" class="mp-rim" />
       <circle cx="50" cy="50" r="44.5" class="mp-rim mp-rim--thin" />
@@ -112,6 +114,10 @@ const active = computed(() => props.options.find((m) => m.key === props.model) ?
   margin: 0 auto;
 }
 
+.mp--compact {
+  width: min(100%, 268px);
+}
+
 .mp-plate {
   position: absolute;
   inset: 0;
@@ -121,42 +127,42 @@ const active = computed(() => props.options.find((m) => m.key === props.model) ?
 }
 
 .mp-rim {
-  fill: rgba(9, 24, 30, 0.32);
-  stroke: rgba(198, 232, 240, 0.34);
+  fill: var(--mp-face);
+  stroke: var(--mp-rim);
   stroke-width: 0.5;
 }
 
 .mp-rim--thin {
   fill: none;
-  stroke: rgba(198, 232, 240, 0.16);
+  stroke: var(--mp-ring);
   stroke-width: 0.3;
 }
 
 .mp-ring {
   fill: none;
-  stroke: rgba(198, 232, 240, 0.2);
+  stroke: var(--mp-ring);
   stroke-width: 0.3;
 }
 
 .mp-ring--core {
-  fill: rgba(14, 34, 42, 0.55);
-  stroke: rgba(224, 187, 116, 0.34);
+  fill: var(--mp-core-face);
+  stroke: var(--mp-gold);
 }
 
 .mp-ticks line {
-  stroke: rgba(198, 232, 240, 0.3);
+  stroke: var(--mp-rim);
   stroke-width: 0.35;
 }
 
 .mp-zhi text {
-  fill: rgba(190, 224, 234, 0.42);
+  fill: var(--mp-zhi);
   font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
   font-size: 3.1px;
   text-anchor: middle;
 }
 
 .mp-gua text {
-  fill: rgba(182, 168, 230, 0.5);
+  fill: var(--mp-gua);
   font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
   font-size: 3.4px;
   text-anchor: middle;
@@ -164,12 +170,12 @@ const active = computed(() => props.options.find((m) => m.key === props.model) ?
 }
 
 .mp-spokes line {
-  stroke: rgba(198, 232, 240, 0.14);
+  stroke: var(--mp-spoke);
   stroke-width: 0.3;
 }
 
 .mp-spokes line.is-on {
-  stroke: rgba(224, 187, 116, 0.6);
+  stroke: var(--mp-gold-strong);
   stroke-width: 0.5;
 }
 
@@ -210,13 +216,13 @@ const active = computed(() => props.options.find((m) => m.key === props.model) ?
   transform: translate(-50%, -50%);
   min-width: 54px;
   padding: 4px 8px;
-  border: 1px solid rgba(198, 232, 240, 0.24);
+  border: 1px solid var(--mp-seat-edge);
   border-radius: 2px;
-  background: rgba(12, 30, 38, 0.62);
+  background: var(--mp-seat-face);
   font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
   font-size: 13px;
   letter-spacing: 0.08em;
-  color: var(--ink-2);
+  color: var(--mp-seat-ink);
   cursor: pointer;
   transition:
     color 0.16s ease,
@@ -226,19 +232,38 @@ const active = computed(() => props.options.find((m) => m.key === props.model) ?
 
 .mp-seat:hover {
   color: var(--ink);
-  border-color: rgba(127, 212, 221, 0.55);
+  border-color: var(--mp-hi);
 }
 
 .mp-seat.is-on {
-  color: #08222a;
-  background: linear-gradient(180deg, #a8e4ea 0%, #7fd4dd 100%);
-  border-color: rgba(168, 228, 234, 0.8);
+  color: var(--fill-solid-ink);
+  background: linear-gradient(180deg, var(--mp-hi) 0%, var(--fill-solid) 100%);
+  border-color: var(--mp-hi);
   font-weight: 600;
 }
 
 .mp-seat:focus-visible {
   outline: 2px solid var(--azure);
   outline-offset: 2px;
+}
+
+/* 紧凑档：盘面缩小后同步收字号，避免钮与刻文互相压字 */
+.mp--compact .mp-seat {
+  min-width: 44px;
+  padding: 3px 6px;
+  font-size: 11.5px;
+}
+
+.mp--compact .mp-core b {
+  font-size: 14px;
+}
+
+.mp--compact .mp-core span {
+  display: none;
+}
+
+.mp--compact .mp-gua {
+  display: none;
 }
 
 @media (max-width: 420px) {

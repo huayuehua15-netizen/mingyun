@@ -1,0 +1,520 @@
+/**
+ * structure.css —— 「换骨」结构层（01-02f）
+ *
+ * 上一轮只换了色板，被指「本质一点没变」。这一层改的是**形制**，不是颜色：
+ *  1. 圆角卡片 → 界格册页（方折、发丝线、四角刻痕、界行底纹）；
+ *  2. 胶囊按钮 / 实心块 → 符形（两端收角的异形描边）；
+ *  3. 常规标题栏 → 匾额（上下发丝线 + 宽字距宋体）；
+ *  4. 带底色 chip → 题签（小字宽距，无底色）；
+ *  5. 关键区块加竖排题栏（writing-mode: vertical-rl），对应表文/奏札的读法。
+ *
+ * 一律只消费 token（--fill-solid / --on-fill / --line / --gold-ink 等），
+ * 夜观与昼景由皮肤层翻转，这里不写任何具体颜色。
+ */
+
+/* ===================== 通用原语 ===================== */
+
+/* 界格：方折、发丝边、四角刻痕 */
+.st-frame {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(180deg, var(--frame-rule) 0 1px, rgba(0, 0, 0, 0) 1px 38px),
+    var(--paper-2);
+}
+
+.st-frame::before,
+.st-frame::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--gold-line);
+  pointer-events: none;
+}
+
+.st-frame::before {
+  left: -1px;
+  top: -1px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.st-frame::after {
+  right: -1px;
+  bottom: -1px;
+  border-left: 0;
+  border-top: 0;
+}
+
+/* 匾额式分区标题：上下发丝线，替掉粗体左对齐 */
+.st-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.st-head h1,
+.st-head h2,
+.st-head h3 {
+  margin: 0;
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  color: var(--ink);
+}
+
+.st-head .st-head-note {
+  margin-left: auto;
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: var(--mute-text);
+}
+
+/* 竖排题栏：贴在区块左侧的奏札题签 */
+.st-rail {
+  writing-mode: vertical-rl;
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  color: var(--gold-ink);
+}
+
+/* 符形块：两端收角，替圆角实心按钮 */
+.st-fu {
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+  border-radius: 0;
+}
+
+/* ===================== 起盘页 ===================== */
+
+/* 顶栏转匾额 */
+.cast-view .tk-bar {
+  padding: 18px 0 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, var(--bar-wash) 22%, var(--bar-wash) 78%, rgba(0, 0, 0, 0) 100%);
+}
+
+.cast-view .tk-bar h1 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+}
+
+.cast-view .tk-bar h1 span {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--mute-text);
+}
+
+/* 式盘 + 题签 */
+.tk-plate-row {
+  padding: 18px 18px 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.tk-plate-hint {
+  margin: 6px 0 0;
+  text-align: center;
+}
+
+/* 面板：界格册页 */
+.tk-cast-panel {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(180deg, var(--frame-rule) 0 1px, rgba(0, 0, 0, 0) 1px 38px),
+    var(--paper-2);
+}
+
+/* 问事：表文（tk-memorial 已给界行与题栏，这里只调内距） */
+.tk-ask-row {
+  padding: 16px 18px 14px;
+}
+
+.tk-ask.tk-memorial {
+  border-color: var(--line);
+}
+
+.tk-ask .tk-mem-rail {
+  top: 16px;
+}
+
+/* 常用问法：题签化，去底色胶囊 */
+.tk-ask .question-presets button {
+  padding: 3px 0;
+  margin-right: 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: none;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--mute-text);
+}
+
+.tk-ask .question-presets button:hover {
+  border-bottom-color: var(--azure);
+  color: var(--azure);
+  background: none;
+}
+
+/* 起盘动作：符形 */
+.cast-view .cast-btn {
+  border: 1px solid var(--edge-strong);
+  border-radius: 0;
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
+  background: var(--fill-solid);
+  color: var(--fill-solid-ink);
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+}
+
+.cast-view .cast-btn:hover:not(:disabled) {
+  background: var(--fill-solid);
+  color: var(--fill-solid-ink);
+  filter: brightness(1.08);
+}
+
+.cast-view .cast-btn.is-need-question,
+.cast-view .cast-btn:disabled {
+  background: var(--paper-3);
+  color: var(--mute-text);
+  border-color: var(--line);
+  filter: none;
+}
+
+/* 分段选择：发丝方折，不用圆角胶囊 */
+.cast-view .tk-seg {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  overflow: visible;
+}
+
+.cast-view .tk-seg-btn {
+  border-radius: 0;
+  background: none;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: var(--mute-text);
+}
+
+.cast-view .tk-seg-btn.is-active {
+  background: var(--fill-solid);
+  color: var(--fill-solid-ink);
+}
+
+/* 各术式表单：界格 + 竖题签 */
+.tk-cast-panel .method-form {
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  background: var(--paper-3);
+}
+
+.tk-cast-panel .method-form-copy > span {
+  display: block;
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-size: 12.5px;
+  letter-spacing: 0.24em;
+  color: var(--gold-ink);
+}
+
+.tk-cast-panel .method-fields label > span {
+  letter-spacing: 0.14em;
+  color: var(--mute-text);
+}
+
+.tk-cast-panel .method-fields input,
+.tk-cast-panel .method-fields select {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: none;
+}
+
+.tk-cast-panel .method-fields input:focus,
+.tk-cast-panel .method-fields select:focus {
+  border-bottom-color: var(--azure);
+}
+
+/* ===================== 盘面（起盘 / 卦历详情共用） ===================== */
+
+.board-panel,
+.cast-view .board-panel {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.board-panel .board-head {
+  border-bottom: 1px solid var(--line);
+}
+
+.board-panel .board-head h2 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+}
+
+/* ===================== 卦历 ===================== */
+
+.archive-view .archive-top h1,
+.archive-view .archive-top-main h1 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+}
+
+.archive-view .archive-toolbar,
+.archive-view .archive-stats {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.archive-view .archive-stats-head {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  letter-spacing: 0.2em;
+}
+
+/* 条目：册页行 —— 左侧应验色脊，替掉整块底色 */
+.archive-view .archive-row {
+  position: relative;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-2);
+  background:
+    repeating-linear-gradient(180deg, var(--frame-rule) 0 1px, rgba(0, 0, 0, 0) 1px 34px);
+}
+
+.archive-view .archive-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--row-spine);
+  opacity: 0.9;
+}
+
+.archive-view .archive-row:hover {
+  background: var(--paper-hover);
+}
+
+.archive-view .archive-list {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+/* 筛选 chip → 题签 */
+.archive-view .archive-filters button {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  letter-spacing: 0.1em;
+}
+
+.archive-view .archive-filters button.is-active {
+  border-bottom-color: var(--azure);
+  background: none;
+  color: var(--azure);
+}
+
+/* 详情：表文式抬头 + 应验四档符形化 */
+.archive-detail {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.archive-detail .archive-detail-kicker {
+  letter-spacing: 0.26em;
+  color: var(--gold-ink);
+}
+
+.archive-detail .archive-detail-head h2 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+}
+
+.archive-review .archive-review-opt {
+  border-radius: 0;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+  background: none;
+  letter-spacing: 0.12em;
+}
+
+.archive-review .archive-review-opt.is-active.is-hit {
+  background: var(--v-ok);
+  color: var(--on-vivid);
+}
+
+.archive-review .archive-review-opt.is-active.is-partial {
+  background: var(--v-partial);
+  color: var(--on-vivid);
+}
+
+.archive-review .archive-review-opt.is-active.is-miss {
+  background: var(--v-fail);
+  color: var(--on-vivid);
+}
+
+.archive-review .archive-review-opt.is-active.is-pending {
+  background: var(--ink-3);
+  color: var(--on-vivid);
+}
+
+/* ===================== 图鉴 ===================== */
+
+.codex-page .tk-head h1 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+}
+
+.codex-page .codex-table {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.codex-page .codex-th {
+  border-bottom: 1px solid var(--line);
+  letter-spacing: 0.24em;
+  color: var(--gold-ink);
+}
+
+.codex-page .codex-body > * {
+  border-radius: 0;
+}
+
+.codex-page .codex-title {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+
+.codex-page .codex-actions button,
+.codex-page .codex-actions .tk-btn {
+  border-radius: 0;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+}
+
+/* ===================== 教学 ===================== */
+
+.academy-view .academy-top h1,
+.academy-view .academy-top-main h1 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+}
+
+/* 术数切换：去胶囊，改发丝下划线 + 序号刻位 */
+.academy-view .academy-method-tabs {
+  gap: 2px;
+}
+
+.academy-view .academy-method-tab {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+}
+
+.academy-view .academy-method-tab.is-active {
+  border-bottom-color: var(--azure);
+  background: none;
+}
+
+.academy-view .academy-section {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(180deg, var(--frame-rule) 0 1px, rgba(0, 0, 0, 0) 1px 36px),
+    var(--paper-2);
+}
+
+.academy-view .academy-section-head h2,
+.academy-view .academy-section-head h3 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+}
+
+/* 内联样式覆盖不了的话，靠这层拉平 */
+.academy-view .academy-history,
+.academy-view .academy-method-main,
+.academy-view .academy-method-meta {
+  border-radius: 0;
+}
+
+.lesson-view .lesson-term,
+.lesson-view .lesson-steps > * {
+  border-radius: 0;
+}
+
+.lesson-view .lesson-term {
+  border: 1px solid var(--line-2);
+  background: var(--paper-3);
+}
+
+.lesson-view .lesson-hero-stat,
+.lesson-view .lesson-seal {
+  border-radius: 0;
+}
+
+/* ===================== 模型 / 设置 ===================== */
+
+.settings-view .settings-head h1,
+.settings-view .settings-head-main h1 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+}
+
+.settings-view .settings-section {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.settings-view .settings-section-head h2 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+}
+
+.settings-view .settings-form input,
+.settings-view .settings-form select {
+  border-radius: 0;
+}
+
+.settings-view .provider-group {
+  border-radius: 0;
+  border: 1px solid var(--line-2);
+}
+
+.settings-view .settings-actions .tk-btn,
+.settings-view .settings-actions button {
+  border-radius: 0;
+}
+
+.settings-view .settings-actions .tk-btn--primary {
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+  background: var(--fill-solid);
+  color: var(--fill-solid-ink);
+  letter-spacing: 0.18em;
+}

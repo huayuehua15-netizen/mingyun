@@ -1048,11 +1048,11 @@ onUnmounted(() => {
 
 .academy-method-tab.is-active .academy-tab-no,
 .academy-method-tab.is-active .academy-tab-copy em {
-  color: var(--on-vivid-62);
+  color: var(--mute-text);
 }
 
 .academy-method-tab.is-active .academy-tab-copy b {
-  color: var(--on-vivid);
+  color: var(--azure);
 }
 
 .academy-panel {
@@ -1125,11 +1125,12 @@ onUnmounted(() => {
 .academy-cta {
   border: 1px solid var(--edge-strong);
   background: var(--fill-solid);
-  color: var(--on-vivid);
+  color: var(--fill-solid-ink);
 }
 
 .academy-cta:hover {
-  background: #33332e;
+  background: var(--fill-solid);
+  filter: brightness(1.09);
 }
 
 .academy-ghost {
