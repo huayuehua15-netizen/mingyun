@@ -80,8 +80,8 @@ const VIEW_TITLES: Record<ViewName, string> = {
   home: '案头',
   cast: '',
   archive: '卦历',
-  codex: '七术',
-  academy: '研习',
+  codex: '图鉴',
+  academy: '教学',
   settings: '模型'
 }
 
