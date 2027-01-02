@@ -676,7 +676,7 @@
 
 .lesson-next:hover,
 .lesson-cta:hover {
-  background: var(--ink);
+  background: var(--fill-solid);
   border-color: var(--ink);
 }
 

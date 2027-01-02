@@ -189,7 +189,7 @@ const volumes = [
 
 .tk-btn--primary {
   border-color: var(--ink);
-  background: var(--ink);
+  background: var(--fill-solid);
   color: var(--paper-2);
   font-weight: 600;
 }

@@ -26,6 +26,7 @@ import GameCodex from './components/GameCodex.vue'
 import GameAcademy from './components/GameAcademy.vue'
 import GameSettings from './components/GameSettings.vue'
 import GameNav from './components/GameNav.vue'
+import TaoScene from './components/TaoScene.vue'
 
 const VALID_VIEWS: ViewName[] = ['home', 'cast', 'archive', 'codex', 'academy', 'settings']
 
@@ -38,6 +39,33 @@ function resolveInitialView(): ViewName {
 }
 
 const view = ref<ViewName>(resolveInitialView())
+
+/**
+ * 皮肤：night = 玄青夜观（星野场景打底，默认），dawn = 月白昼景。
+ * 只切 <html data-skin>，色板与场景由 toolkit.css / TaoScene 分别响应。
+ */
+const SKIN_KEY = 'mingyun.skin.v1'
+const skin = ref<'night' | 'dawn'>('night')
+
+function applySkin(next: 'night' | 'dawn') {
+  skin.value = next
+  document.documentElement.dataset.skin = next
+  try {
+    localStorage.setItem(SKIN_KEY, next)
+  } catch {
+    // 隐私模式下只影响本次会话
+  }
+}
+
+onMounted(() => {
+  let saved: string | null = null
+  try {
+    saved = localStorage.getItem(SKIN_KEY)
+  } catch {
+    saved = null
+  }
+  applySkin(saved === 'dawn' ? 'dawn' : 'night')
+})
 const method = ref<CastMethod>('liuyao')
 const chartUnit = computed(
   () =>
@@ -1924,6 +1952,7 @@ function formatTime(iso: string): string {
 
 <template>
   <div class="game-shell">
+    <TaoScene :lunar-date="calendar?.lunar_date" />
     <header class="game-topbar">
       <button class="brand" type="button" @click="navigate('home')">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
@@ -1960,6 +1989,14 @@ function formatTime(iso: string): string {
         >
           <em>模型</em><b>{{ aiSettings?.enabled ? '在线' : '离线' }}</b>
         </span>
+        <button
+          class="hud-skin"
+          type="button"
+          :title="skin === 'night' ? '切到昼景（月白底）' : '切到夜观（星野底）'"
+          @click="applySkin(skin === 'night' ? 'dawn' : 'night')"
+        >
+          {{ skin === 'night' ? '昼景' : '夜观' }}
+        </button>
         <a href="https://github.com/huayuehua15-netizen/mingyun" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
     </header>

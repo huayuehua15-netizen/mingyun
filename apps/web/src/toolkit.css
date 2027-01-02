@@ -28,8 +28,29 @@
   --line-strong: #a8c1c6;
   --paper-edge: #dcebec;
 
+  /* 实底填充上的文字/描边（昼景 = 墨青底配纸白） */
+  --on-fill: #ffffff;
+  --rgba-thin: rgba(255, 255, 255, 0.07);
+  --on-14: rgba(255, 255, 255, 0.14);
+  --on-28: rgba(255, 255, 255, 0.28);
+  --on-34: rgba(255, 255, 255, 0.34);
+  --on-36: rgba(255, 255, 255, 0.36);
+  --on-60: rgba(255, 255, 255, 0.6);
+  --on-70: rgba(255, 255, 255, 0.7);
+  --on-72: rgba(255, 255, 255, 0.72);
+  --wash-45: rgba(248, 243, 232, 0.45);
+  --wash-55: rgba(248, 243, 232, 0.55);
+
   /* 强调：苍青接替朱砂（主按钮 / 动爻 / 当前项 / 批校） */
   --azure: #26666f;
+  /* 实底填充与描边独立于文字色（旧规则里 background: var(--ink) 的一律改用这三个）
+   * 昼景 = 墨青底白字；夜观 = 亮青底深墨字，避免出现「白底白字」。 */
+  /* 语义亮色（验案四档 / 激活态）上的文字：昼景白、夜景深墨 */
+  --on-vivid: #ffffff;
+  --on-vivid-62: rgba(255, 255, 255, 0.62);
+  --fill-solid: var(--ink);
+  --fill-solid-ink: #ffffff;
+  --edge-strong: #1d2f36;
   --azure-deep: #1a4a52;
   --azure-soft: #e0eef0;
   /* 紫宸：星象、节气、月华等「仙气」专用，面积最小 */
@@ -239,9 +260,9 @@ body {
   gap: 8px;
   margin-top: 14px;
   padding: 9px 22px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge-strong);
   border-radius: 3px;
-  background: var(--ink);
+  background: var(--fill-solid);
   color: var(--paper-2);
   font: inherit;
   font-size: 14px;
@@ -644,15 +665,15 @@ body::after {
 }
 
 .tk-seg-btn.is-active {
-  background: var(--ink);
+  background: var(--fill-solid);
   color: var(--paper-2);
 }
 
 .cast-btn {
   height: 40px !important;
-  border: 1px solid var(--ink) !important;
+  border: 1px solid var(--edge-strong) !important;
   border-radius: 3px;
-  background: var(--ink) !important;
+  background: var(--fill-solid) !important;
   color: var(--paper-2) !important;
   font-family: inherit !important;
   font-size: 14px !important;
@@ -1307,4 +1328,344 @@ a:hover {
 
 .wb-moon.is-key .wb-moon-ring {
   stroke: rgba(165, 131, 74, 0.6);
+}
+/* ============================================================
+ * 换骨：玄青夜观 skin（2027-01-02f）
+ *
+ * 不是再换一次颜色：内容不再装在白盒子里，而是压在真实场景上
+ * （星野 / 河汉 / 云气 / 海岳 / 月），版面用匾额、界行表文、符形按钮
+ * 与发丝界格重组。皮肤由 <html data-skin> 切换，默认 night，可切回 dawn（月白）。
+ * ============================================================ */
+
+html[data-skin='night'] {
+  /* 纸面转成压在星野上的暗色半透面板 */
+  --paper: #071319;
+  --paper-2: rgba(12, 30, 38, 0.62);
+  --paper-3: rgba(8, 22, 28, 0.78);
+  --paper-hover: rgba(30, 62, 72, 0.55);
+  --paper-active: rgba(38, 76, 88, 0.62);
+  --mute-text: #8fa9b2;
+
+  /* 月白字与发丝云线 */
+  --ink: #e9f5f7;
+  --ink-2: #bcD6dd;
+  --ink-3: #a3c1ca;
+  --line: rgba(200, 232, 240, 0.17);
+  --line-2: rgba(200, 232, 240, 0.1);
+  --line-strong: rgba(200, 232, 240, 0.3);
+  --paper-edge: rgba(200, 232, 240, 0.12);
+
+  /* 强调转成夜色里的亮青与缃金 */
+  --azure: #7fd4dd;
+  --azure-deep: #2b7c86;
+  --azure-soft: rgba(127, 212, 221, 0.15);
+  /* 填充上的文字反过来：夜观 = 亮青底配深墨字 */
+  --on-fill: #07212a;
+  --rgba-thin: rgba(7, 33, 42, 0.18);
+  --on-14: rgba(7, 33, 42, 0.2);
+  --on-28: rgba(7, 33, 42, 0.34);
+  --on-34: rgba(7, 33, 42, 0.46);
+  --on-36: rgba(7, 33, 42, 0.48);
+  --on-60: rgba(7, 33, 42, 0.66);
+  --on-70: rgba(7, 33, 42, 0.72);
+  --on-72: rgba(7, 33, 42, 0.74);
+  --wash-45: rgba(200, 232, 240, 0.1);
+  --wash-55: rgba(200, 232, 240, 0.12);
+
+  /* 实底填充：夜观走亮青配深墨字；描边转发丝亮线 */
+  --on-vivid: #07212a;
+  --on-vivid-62: rgba(7, 33, 42, 0.66);
+  --fill-solid: #8fd8e0;
+  --fill-solid-ink: #07212a;
+  --edge-strong: rgba(200, 232, 240, 0.42);
+  --mystic: #b3a5e8;
+  --mystic-deep: #9183cf;
+  --mystic-soft: rgba(179, 165, 232, 0.15);
+  --gold: #e0bb74;
+  --gold-ink: #e8ca8c;
+  --stone: #86c6d4;
+  --rattan: #8ea9b2;
+  --grey: #8ea9b2;
+
+  --shadow-mist: 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-veil: 0 18px 44px -24px rgba(0, 0, 0, 0.8);
+
+  /* 盘面：夜盘 */
+  --b-ink: #dcedf1;
+  --b-ink-2: #b6d2da;
+  --b-quiet: #9dbcc5;
+  --b-mute: #8aa8b2;
+  --b-line: rgba(200, 232, 240, 0.16);
+  --b-line-2: rgba(200, 232, 240, 0.1);
+  --b-paper: rgba(255, 255, 255, 0.05);
+  --b-paper-hi: rgba(127, 212, 221, 0.16);
+  --b-paper-alt: rgba(255, 255, 255, 0.075);
+  --b-paper-void: rgba(255, 255, 255, 0.03);
+
+  --v-ok: #74d6a4;
+  --v-partial: #e0bb74;
+  --v-fail: #9fb6c2;
+  --v-pending: #7f959e;
+}
+
+/* 夜空的实际底色由 html 承担，TaoScene 在上面画星野 */
+html[data-skin='night'] {
+  background:
+    radial-gradient(130% 90% at 50% -18%, #14313c 0%, rgba(20, 49, 60, 0) 58%),
+    radial-gradient(100% 70% at 8% 100%, #0c2129 0%, rgba(12, 33, 41, 0) 62%),
+    linear-gradient(180deg, #071319 0%, #0a1e26 48%, #071620 100%) !important;
+}
+
+html[data-skin='night'] body {
+  background: transparent !important;
+}
+
+/* 场景在壳层之下、内容之上不被遮住：内容统一抬一层 */
+html[data-skin='night'] .game-shell,
+html[data-skin='dawn'] .game-shell {
+  background: transparent !important;
+}
+
+html[data-skin='night'] .game-shell > :not(.tao-scene) {
+  position: relative;
+  z-index: 1;
+}
+
+/* 顶栏：去面板感，只留一条两端消散的发丝线 + 亮色云纹 */
+html[data-skin='night'] .game-topbar {
+  height: 62px !important;
+  background: linear-gradient(180deg, rgba(7, 19, 25, 0.72) 0%, rgba(7, 19, 25, 0.28) 70%, rgba(7, 19, 25, 0) 100%) !important;
+}
+
+html[data-skin='night'] .game-topbar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(200, 232, 240, 0) 0%, rgba(200, 232, 240, 0.26) 22%, rgba(224, 187, 116, 0.28) 50%, rgba(200, 232, 240, 0.26) 78%, rgba(200, 232, 240, 0) 100%);
+}
+
+html[data-skin='night'] .game-topbar {
+  position: relative;
+}
+
+/* 主按钮：夜色里的亮青符形，不用实心大色块 */
+html[data-skin='night'] .cast-btn,
+html[data-skin='night'] .wb-go {
+  border: 1px solid rgba(127, 212, 221, 0.5) !important;
+  background: linear-gradient(180deg, rgba(127, 212, 221, 0.22) 0%, rgba(43, 124, 134, 0.32) 100%) !important;
+  color: #eafcff !important;
+  box-shadow: 0 0 0 1px rgba(7, 19, 25, 0.6), 0 10px 26px -18px rgba(127, 212, 221, 0.7) !important;
+}
+
+html[data-skin='night'] .cast-btn:hover:not(:disabled),
+html[data-skin='night'] .wb-go:hover {
+  background: linear-gradient(180deg, rgba(143, 226, 234, 0.3) 0%, rgba(43, 124, 134, 0.4) 100%) !important;
+}
+
+/* 输入与表格在夜盘上要有实底，否则星点会透过字；表文区例外——要保持界行可见 */
+html[data-skin='night'] textarea,
+html[data-skin='night'] input[type='text'],
+html[data-skin='night'] input[type='datetime-local'],
+html[data-skin='night'] input[type='number'] {
+  background: rgba(5, 16, 21, 0.7) !important;
+  border-color: rgba(200, 232, 240, 0.22) !important;
+  color: var(--ink) !important;
+}
+
+html[data-skin='night'] .tk-memorial textarea {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+html[data-skin='night'] .archive-row,
+html[data-skin='night'] .tk-cast-panel,
+html[data-skin='night'] .reading-panel,
+html[data-skin='night'] .followup-panel,
+html[data-skin='night'] .board-panel,
+html[data-skin='night'] .archive-detail {
+  background: linear-gradient(180deg, rgba(11, 28, 36, 0.82) 0%, rgba(9, 24, 31, 0.72) 100%) !important;
+  border-color: rgba(200, 232, 240, 0.14) !important;
+}
+
+/* 云纹按皮肤换色（亮色描边用于夜空） */
+:root {
+  --cloud-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='56' viewBox='0 0 224 56'%3E%3Cg fill='none' stroke='%2326666f' stroke-opacity='.14' stroke-width='1'%3E%3Cpath d='M8 40c0-8 7-15 15-15 3-7 10-12 19-12 9 0 17 6 19 15'/%3E%3Cpath d='M26 46h86'/%3E%3Cpath d='M124 26c0-6 5-12 12-12 5 0 10 4 11 8'/%3E%3Cpath d='M154 15c9-3 18 0 22 7'/%3E%3Cpath d='M188 34c4-4 10-5 15-2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-skin='night'] {
+  --cloud-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='56' viewBox='0 0 224 56'%3E%3Cg fill='none' stroke='%23cfe9f0' stroke-opacity='.16' stroke-width='1'%3E%3Cpath d='M8 40c0-8 7-15 15-15 3-7 10-12 19-12 9 0 17 6 19 15'/%3E%3Cpath d='M26 46h86'/%3E%3Cpath d='M124 26c0-6 5-12 12-12 5 0 10 4 11 8'/%3E%3Cpath d='M154 15c9-3 18 0 22 7'/%3E%3Cpath d='M188 34c4-4 10-5 15-2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 品牌印在夜色下描边转亮 */
+html[data-skin='night'] .brand-mark circle:first-of-type {
+  stroke: var(--azure);
+}
+
+/* ---- 新结构件：匾额 / 界行表文 / 符形 / 题签 ---- */
+
+/* 匾额：上下发丝线 + 居中宽字距，替代原来的白卡标题栏 */
+.tk-plate {
+  position: relative;
+  padding: 12px 18px;
+  text-align: center;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, var(--paper-2) 18%, var(--paper-2) 82%, rgba(255, 255, 255, 0) 100%);
+}
+
+.tk-plate b,
+.tk-plate h1 {
+  display: block;
+  margin: 0;
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  color: var(--ink);
+}
+
+.tk-plate i {
+  font-style: normal;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--mute-text);
+}
+
+/* 界行表文：给问事区做「写一张表」的横界与左侧题栏 */
+.tk-memorial {
+  position: relative;
+  padding: 14px 16px 14px 46px;
+  border: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(180deg, rgba(200, 232, 240, 0.09) 0 1px, rgba(0, 0, 0, 0) 1px 34px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 100%),
+    var(--paper-2);
+  border-radius: 3px;
+}
+
+.tk-memorial::before {
+  content: '';
+  position: absolute;
+  left: 34px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(224, 187, 116, 0), rgba(224, 187, 116, 0.45), rgba(224, 187, 116, 0));
+}
+
+.tk-memorial .tk-mem-rail {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  writing-mode: vertical-rl;
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-size: 11px;
+  letter-spacing: 0.34em;
+  color: var(--gold-ink);
+}
+
+/* 符形按钮：两端微收的描边，替代圆角实心块 */
+.tk-btn-fu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 20px;
+  border: 1px solid var(--line-strong);
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+  background: var(--paper-3);
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tk-btn-fu:hover {
+  border-color: var(--azure);
+  color: var(--azure-deep);
+}
+
+/* 题签：小字宽距的分区标签，替掉带底色的 chip */
+.tk-tag {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.26em;
+  color: var(--mute-text);
+}
+
+/* ---- 夜观适配收尾：导航、符形按钮、皮肤开关 ---- */
+
+/* 昼景不需要星野场景 */
+html[data-skin='dawn'] .tao-scene {
+  display: none;
+}
+
+/* 顶栏导航：夜色下不用白胶囊，改为发丝底 + 亮字 + 缃金点 */
+html[data-skin='night'] .game-nav-item.is-active {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--azure) !important;
+  box-shadow: inset 0 0 0 1px rgba(200, 232, 240, 0.16) !important;
+}
+
+html[data-skin='night'] .game-nav-item {
+  color: var(--ink-2);
+}
+
+html[data-skin='night'] .game-nav-item:hover {
+  color: var(--ink);
+}
+
+/* 符形与文字按钮在深色上要用亮青，而不是深青 */
+html[data-skin='night'] .tk-btn-fu:hover,
+html[data-skin='night'] .wb-continue:hover,
+html[data-skin='night'] .wb-more:hover,
+html[data-skin='night'] .tk-link:hover,
+html[data-skin='night'] .text-btn:hover {
+  color: var(--azure) !important;
+}
+
+html[data-skin='night'] .tk-btn-fu {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-skin='night'] .tk-btn-fu:hover {
+  border-color: var(--azure);
+  background: rgba(127, 212, 221, 0.12);
+}
+
+/* 匾额在夜色里要有极淡的底，免得字直接落在星点上 */
+html[data-skin='night'] .tk-plate {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(10, 26, 34, 0.72) 16%,
+      rgba(10, 26, 34, 0.72) 84%,
+      rgba(255, 255, 255, 0) 100%
+    );
+}
+
+/* 皮肤开关 */
+.hud-skin {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hud-skin:hover {
+  border-color: var(--gold);
+  color: var(--gold-ink);
 }

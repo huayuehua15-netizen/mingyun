@@ -504,25 +504,25 @@ const canFollowup = computed(
 .archive-review-opt.is-active.is-hit {
   border-color: var(--v-ok);
   background: var(--v-ok);
-  color: #fff;
+  color: var(--on-vivid);
 }
 
 .archive-review-opt.is-active.is-partial {
   border-color: var(--v-partial);
   background: var(--v-partial);
-  color: #fff;
+  color: var(--on-vivid);
 }
 
 .archive-review-opt.is-active.is-miss {
   border-color: var(--v-fail);
   background: var(--v-fail);
-  color: #fff;
+  color: var(--on-vivid);
 }
 
 .archive-review-opt.is-active.is-pending {
   border-color: var(--ink-2);
   background: var(--ink-2);
-  color: #fff;
+  color: var(--on-vivid);
 }
 
 .archive-review-note {

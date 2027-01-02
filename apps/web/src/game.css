@@ -376,7 +376,7 @@
 
 .quest-board {
   background: var(--paper-2);
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge-strong);
 }
 
 .quest-board header {
@@ -822,7 +822,7 @@
   gap: 18px;
   margin-top: 18px;
   padding: 16px 20px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge-strong);
   background: var(--paper-2);
 }
 
@@ -1059,7 +1059,7 @@
   justify-content: start;
   gap: 6px;
   padding: 16px 18px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge-strong);
   background: var(--paper-2);
 }
 
@@ -1477,7 +1477,7 @@
   position: relative;
   margin-top: 28px;
   padding: 20px 22px 22px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge-strong);
   background: var(--paper-2);
 }
 
@@ -1565,7 +1565,7 @@
 
 .archive-open {
   padding: 8px 12px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge-strong);
   background: transparent;
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 11px;
@@ -1898,7 +1898,7 @@
   flex-direction: column;
   min-height: 420px;
   padding: 24px 24px 22px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge-strong);
   background: var(--paper-2);
 }
 
@@ -3476,7 +3476,7 @@
 
 .settings-btn {
   padding: 10px 22px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge-strong);
   border-radius: 0;
   background: transparent;
   color: var(--ink);
@@ -3488,7 +3488,7 @@
 }
 
 .settings-btn:hover {
-  background: var(--ink);
+  background: var(--fill-solid);
   color: var(--paper-2);
 }
 
@@ -3499,7 +3499,7 @@
 }
 
 .settings-btn--save:hover {
-  background: var(--ink);
+  background: var(--fill-solid);
   border-color: var(--ink);
 }
 

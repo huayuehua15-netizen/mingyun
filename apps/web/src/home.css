@@ -611,7 +611,7 @@
 .mh-section-head i {
   width: 42px;
   height: 1px;
-  background: var(--ink);
+  background: var(--fill-solid);
   opacity: 0.5;
 }
 
