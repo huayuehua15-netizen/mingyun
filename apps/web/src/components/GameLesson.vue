@@ -4,6 +4,7 @@ import { LESSON_COURSES } from '../data/lessons'
 import type { LessonCourse, LessonUnit } from '../data/lessons'
 import { DRILLS } from '../data/drills'
 import type { Drill } from '../data/drills'
+import { LESSON_EXTRAS } from '../data/lessonExtras'
 import type { AcademyMethodId } from '../data/academy'
 
 const props = defineProps<{
@@ -47,6 +48,8 @@ const started = computed(() => doneIds.value.length > 0)
 const mode = ref<'home' | 'lesson'>('home')
 const activeIndex = ref(0)
 const active = computed<LessonUnit>(() => course.value.lessons[activeIndex.value])
+/** 原典补充：古籍原文引文（refs）与古籍卦例（classic），见 data/lessonExtras.ts。 */
+const activeExtras = computed(() => LESSON_EXTRAS[active.value.id] ?? null)
 
 watch(
   () => props.methodId,
@@ -242,7 +245,10 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
               <b>{{ unit.title }}</b>
               <em>{{ unit.summary }}</em>
             </span>
-            <span class="lesson-row-meta">{{ unit.minutes }} 分钟</span>
+            <span class="lesson-row-meta">
+              <em v-if="LESSON_EXTRAS[unit.id]" class="lesson-row-origin">原典</em>
+              {{ unit.minutes }} 分钟
+            </span>
           </button>
         </li>
       </ol>
@@ -347,6 +353,26 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
             <p>{{ block.text }}</p>
           </aside>
         </template>
+
+        <!-- 原典：古籍原文引文 -->
+        <section v-if="activeExtras?.refs?.length" class="lesson-refs">
+          <h3>原典引文</h3>
+          <blockquote v-for="(item, ri) in activeExtras.refs" :key="ri" class="lesson-ref">
+            <p>{{ item.text }}</p>
+            <cite>——《{{ item.source }}》</cite>
+          </blockquote>
+        </section>
+
+        <!-- 古籍卦例 -->
+        <section v-if="activeExtras?.classic" class="lesson-classic">
+          <header class="lesson-classic-head">
+            <span class="lesson-classic-tag">古籍卦例</span>
+            <h3>{{ activeExtras.classic.title }}</h3>
+            <cite>——《{{ activeExtras.classic.source }}》</cite>
+          </header>
+          <p v-for="(line, li) in activeExtras.classic.lines" :key="li" class="lesson-classic-line">{{ line }}</p>
+          <p class="lesson-classic-takeaway"><b>按</b>{{ activeExtras.classic.takeaway }}</p>
+        </section>
 
         <!-- 盘上练一练 -->
         <section v-if="drillsFor(active.id).length" class="lesson-drill">
@@ -574,5 +600,118 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
   .lesson-home-side {
     flex-wrap: wrap;
   }
+}
+
+.lesson-row-origin {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 10.5px;
+  font-style: normal;
+  color: var(--stone);
+  vertical-align: 1px;
+}
+
+/* 原典引文：古籍原文 + 出处 */
+.lesson-refs {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.lesson-refs h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.lesson-ref {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--line);
+  background: var(--paper);
+}
+
+.lesson-ref:last-child {
+  margin-bottom: 0;
+}
+
+.lesson-ref p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ink);
+}
+
+.lesson-ref cite {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--mute-text);
+  text-align: right;
+}
+
+/* 古籍卦例：原典案例块 */
+.lesson-classic {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.lesson-classic-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+.lesson-classic-tag {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--v-partial);
+  border-radius: 2px;
+  font-size: 11px;
+  color: var(--v-partial);
+}
+
+.lesson-classic-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.lesson-classic-head cite {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--mute-text);
+}
+
+.lesson-classic-line {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ink);
+}
+
+.lesson-classic-takeaway {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+
+.lesson-classic-takeaway b {
+  display: inline-block;
+  margin-right: 8px;
+  font-weight: 600;
+  color: var(--v-partial);
 }
 </style>
