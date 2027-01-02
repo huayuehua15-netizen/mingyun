@@ -792,3 +792,36 @@ html[data-skin='night'] .game-shell::after {
     animation: none;
   }
 }
+
+
+/* 压回白卡面规则：01-02e 那条 .wb-card/.card/.tk-cast-panel/... 用 !important
+   钉了 border-color 与 box-shadow，会把去框与柔光顶掉（实测 .tk-cast-panel
+   四边仍是 rgba(200,232,240,.14) 实线、柔光被换成 0 1px 0 的白线）。
+   这里用同等强度把它按回新语言。 */
+.wb-card,
+.card,
+.tk-cast-panel,
+.archive-stats,
+.archive-top + *,
+.lesson-classic,
+.lesson-refs {
+  border-color: transparent !important;
+  box-shadow: 0 22px 54px -32px var(--glow-mist) !important;
+}
+
+
+/* 皮肤级强度：夜观修正层用 html[data-skin='night'] .x（0,2,0）+ !important，
+   上面那条 0,1,0 压不住，这里补齐强度。 */
+html[data-skin='night'] .wb-card,
+html[data-skin='night'] .card,
+html[data-skin='night'] .tk-cast-panel,
+html[data-skin='night'] .reading-panel,
+html[data-skin='night'] .followup-panel,
+html[data-skin='night'] .archive-stats,
+html[data-skin='night'] .board-panel,
+html[data-skin='night'] .archive-detail,
+html[data-skin='night'] .lesson-classic,
+html[data-skin='night'] .lesson-refs {
+  border-color: transparent !important;
+  box-shadow: 0 22px 54px -32px var(--glow-mist) !important;
+}
