@@ -124,11 +124,11 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 
 .zw-cell.is-ming {
   background: var(--b-paper-hi);
-  box-shadow: inset 3px 0 0 var(--cinnabar);
+  box-shadow: inset 3px 0 0 var(--azure);
 }
 
 .zw-cell.is-shen {
-  border-bottom-color: var(--cinnabar);
+  border-bottom-color: var(--azure);
 }
 
 .zw-cell-head {
@@ -155,7 +155,7 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 .zw-major {
   min-height: 32px;
   margin: 2px 0 0;
-  color: var(--cinnabar);
+  color: var(--azure);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -177,7 +177,7 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 }
 
 .zw-cell footer i {
-  color: var(--cinnabar);
+  color: var(--azure);
   font-style: normal;
 }
 
@@ -210,7 +210,7 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 }
 
 .zw-center > em {
-  color: var(--cinnabar);
+  color: var(--azure);
   font-size: 12px;
   font-style: normal;
 }
@@ -279,7 +279,7 @@ function starLine(stars: ZiWeiStar[] | undefined): string {
 
 .zw-daxian-track b {
   display: block;
-  color: var(--cinnabar);
+  color: var(--azure);
   font-weight: 500;
 }
 

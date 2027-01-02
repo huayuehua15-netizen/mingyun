@@ -189,8 +189,8 @@ function tierAbbrev(tier: string): string {
 
 .bz-solar-tag {
   padding: 1px 6px;
-  border: 1px solid var(--cinnabar);
-  color: var(--cinnabar);
+  border: 1px solid var(--azure);
+  color: var(--azure);
   font-size: 10px;
   font-style: normal;
 }
@@ -248,7 +248,7 @@ function tierAbbrev(tier: string): string {
 }
 
 .bz-pl--small.is-day {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .bz-pl--gz {
@@ -312,7 +312,7 @@ function tierAbbrev(tier: string): string {
 }
 
 .bz-cell-v.is-strong {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .bz-cell em {
@@ -398,7 +398,7 @@ function tierAbbrev(tier: string): string {
 }
 
 .bz-shensha.is-good b {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .bz-shensha.is-bad b {
@@ -472,11 +472,11 @@ function tierAbbrev(tier: string): string {
 
 .bz-dayun-track span.is-now {
   background: var(--b-paper-hi);
-  box-shadow: inset 3px 0 0 var(--cinnabar);
+  box-shadow: inset 3px 0 0 var(--azure);
 }
 
 .bz-dayun-track span.is-now b {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 /* ---- 强弱依据 ---- */

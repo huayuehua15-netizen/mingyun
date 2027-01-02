@@ -770,7 +770,7 @@ onMounted(() => {
 }
 
 .settings-back:hover {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .settings-head-main {
@@ -877,7 +877,7 @@ onMounted(() => {
 }
 
 .settings-view .provider-card.is-active {
-  outline: 1px solid var(--cinnabar);
+  outline: 1px solid var(--azure);
   box-shadow: none;
 }
 

@@ -140,7 +140,7 @@ const volumes = [
 }
 
 .tk-back:hover {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .tk-head-main {

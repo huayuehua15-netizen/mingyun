@@ -86,7 +86,7 @@ function isStage(index: number): boolean {
 }
 
 .xlr-stage.is-final {
-  border-color: var(--cinnabar);
+  border-color: var(--azure);
   background: var(--b-paper-hi);
 }
 
@@ -100,7 +100,7 @@ function isStage(index: number): boolean {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 30px;
   font-weight: 500;
-  color: var(--cinnabar);
+  color: var(--azure);
   line-height: 1.05;
 }
 
@@ -112,7 +112,7 @@ function isStage(index: number): boolean {
 
 .xlr-arrow {
   align-self: center;
-  color: var(--cinnabar);
+  color: var(--azure);
   font-size: 16px;
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
 }
@@ -151,7 +151,7 @@ function isStage(index: number): boolean {
 }
 
 .xlr-cell.is-final {
-  outline: 1px solid var(--cinnabar);
+  outline: 1px solid var(--azure);
   outline-offset: -3px;
   background: var(--b-paper-hi);
 }
@@ -174,7 +174,7 @@ function isStage(index: number): boolean {
 }
 
 .xlr-cell.is-final b {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .xlr-cell em {
@@ -201,8 +201,8 @@ function isStage(index: number): boolean {
 }
 
 .xlr-luck.is-good {
-  border-color: var(--cinnabar);
-  color: var(--cinnabar);
+  border-color: var(--azure);
+  color: var(--azure);
 }
 
 .xlr-luck.is-bad {
@@ -220,7 +220,7 @@ function isStage(index: number): boolean {
 }
 
 .xlr-foot b {
-  color: var(--cinnabar);
+  color: var(--azure);
   font-weight: 500;
 }
 

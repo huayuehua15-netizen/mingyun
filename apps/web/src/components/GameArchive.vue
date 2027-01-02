@@ -630,7 +630,7 @@ function requestClear() {
   max-width: 720px;
   margin: 0 auto 18px;
   padding: 10px 14px;
-  border-left: 2px solid var(--cinnabar);
+  border-left: 2px solid var(--azure);
   background: var(--paper-2);
   font-size: 11.5px;
   line-height: 1.7;
@@ -703,7 +703,7 @@ function requestClear() {
 }
 
 .archive-server-hint.is-error {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .archive-server-list {
@@ -808,7 +808,7 @@ function requestClear() {
 }
 
 .archive-back:hover {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .archive-top-main {
@@ -844,7 +844,7 @@ function requestClear() {
   font-family: inherit;
   font-size: 20px;
   font-weight: 600;
-  color: var(--cinnabar);
+  color: var(--azure);
   font-variant-numeric: tabular-nums;
 }
 

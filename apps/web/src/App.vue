@@ -1927,14 +1927,23 @@ function formatTime(iso: string): string {
     <header class="game-topbar">
       <button class="brand" type="button" @click="navigate('home')">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" style="fill: var(--cinnabar)" />
+          <circle cx="16" cy="16" r="14" fill="none" stroke="var(--azure)" stroke-opacity="0.75" stroke-width="1.2" />
+          <circle cx="16" cy="16" r="10.4" fill="none" stroke="var(--mystic)" stroke-opacity="0.3" stroke-width="0.8" />
+          <path
+            d="M6.6 19.6c2.4-1.9 4.8-1.9 7.2 0s4.8 1.9 7.2 0"
+            fill="none"
+            stroke="var(--gold)"
+            stroke-opacity="0.7"
+            stroke-width="1"
+          />
+          <circle cx="16" cy="8.6" r="1.1" fill="var(--gold)" />
           <text
             x="16"
-            y="23"
+            y="22"
             text-anchor="middle"
             font-family="'Songti SC','STSong','SimSun',serif"
-            font-size="18"
-            style="fill: var(--b-paper)"
+            font-size="12"
+            fill="var(--ink)"
           >命</text>
         </svg>
         命云

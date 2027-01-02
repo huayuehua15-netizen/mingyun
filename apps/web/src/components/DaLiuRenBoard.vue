@@ -131,7 +131,7 @@ const ring = computed(() =>
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 28px;
   line-height: 1;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .dlr-jiang {
@@ -146,7 +146,7 @@ const ring = computed(() =>
 }
 
 .dlr-sha {
-  color: var(--cinnabar);
+  color: var(--azure);
   font-size: 10px;
   letter-spacing: 0.04em;
 }
@@ -183,7 +183,7 @@ const ring = computed(() =>
 }
 
 .dlr-center em {
-  color: var(--cinnabar);
+  color: var(--azure);
   font-size: 12px;
   font-style: normal;
 }
@@ -264,7 +264,7 @@ const ring = computed(() =>
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 20px;
   font-weight: 500;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .dlr-sheet li em {
@@ -282,7 +282,7 @@ const ring = computed(() =>
 }
 
 .dlr-chuan li span {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .dlr-foot {

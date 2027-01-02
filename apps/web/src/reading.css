@@ -14,8 +14,8 @@
 }
 
 .reading-refresh:hover:not(:disabled) {
-  border-color: var(--cinnabar);
-  color: var(--cinnabar);
+  border-color: var(--azure);
+  color: var(--azure);
 }
 
 .reading-refresh:disabled {
@@ -88,14 +88,14 @@
   margin: 0 0 10px;
   font-size: 12px;
   line-height: 1.8;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .reading-retry {
   padding: 4px 10px;
-  border: 1px solid var(--cinnabar);
+  border: 1px solid var(--azure);
   background: transparent;
-  color: var(--cinnabar);
+  color: var(--azure);
   font-family: inherit;
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -103,7 +103,7 @@
 }
 
 .reading-retry:hover {
-  background: rgba(158, 51, 39, 0.06);
+  background: rgba(38, 102, 111, 0.06);
 }
 
 .reading-disclaimer {

@@ -1,54 +1,70 @@
 /*
- * toolkit.css —— 素净专业工具风（2026-12-30 去 DEMO 化改版）
+ * toolkit.css —— 云青 · 月华（道教仙气视觉语言，2027-01-02e 全站换肤）
  *
- * 定位：main.ts 末位加载的覆盖层。只做三件事：
- *  1. 重定义 :root 全套颜色 token（宣纸暖色 → 中性灰白），各页面自动换肤；
- *  2. 摘掉纯装饰层（纸纹底图、页边题签 rail、视图水印、导航字形、硬边错版影）；
- *  3. 定义新首页工作台的 wb-* 类。
- * 不重写业务页面样式；盘面 --b-* 保持一套语义层级，仅去暖偏灰。
+ * 定位：main.ts 末位加载的覆盖层。职责：
+ *  1. 重定义 :root 全套颜色 token（月白底 / 墨青字 / 苍青强调 / 紫宸星象 / 缃香金点睛），
+ *     **朱砂红全面退役**（原 --cinnabar 已改名 --azure）；
+ *  2. 摘掉旧装饰层（纸纹底图、页边题签 rail、大字水印、硬边错版影、印章牌记）；
+ *  3. 加「气韵层」：云霭底、云纹暗纹、星宿点、月相——仙气来自这些，不来自红印；
+ *  4. 定义首页工作台 wb-* 与各页 tk-* 类。
+ * 盘面 --b-* 保持同一套语义层级，仅整体转为青灰冷调。
  */
 
 :root {
-  /* 中性纸面：底灰白、卡面纯白、表头浅灰 */
-  --paper: #f4f4f1;
-  --paper-2: #ffffff;
-  --paper-3: #eef0ec;
-  --paper-hover: #f0f0eb;
-  --paper-active: #e9eae4;
-  --mute-text: #8c8c83;
+  /* 月华底：薄云灰白、卡面月白、表头云影 */
+  --paper: #eef4f5;
+  --paper-2: #fbfdfd;
+  --paper-3: #e6eff0;
+  --paper-hover: #e9f1f2;
+  --paper-active: #dfeaed;
+  --mute-text: #6d858c;
 
-  /* 墨与线：去黄气 */
-  --ink: #1c1c1a;
-  --ink-2: #50504a;
-  --line: #d9d9d2;
-  --line-2: #e8e8e1;
+  /* 墨青字与云线 */
+  --ink: #1d2f36;
+  --ink-2: #47616b;
+  --ink-3: #5f7a83;
+  --line: #cfe0e2;
+  --line-2: #e1edee;
+  --line-strong: #a8c1c6;
+  --paper-edge: #dcebec;
 
-  /* 强调色降级为功能性：朱=批校/动爻/当前，=链接次强调，其余归中性 */
-  --cinnabar: #a63a2b;
-  --stone: #31536b;
-  --rattan: #7d7d72;
-  --grey: #767669;
+  /* 强调：苍青接替朱砂（主按钮 / 动爻 / 当前项 / 批校） */
+  --azure: #26666f;
+  --azure-deep: #1a4a52;
+  --azure-soft: #e0eef0;
+  /* 紫宸：星象、节气、月华等「仙气」专用，面积最小 */
+  --mystic: #6a5b90;
+  --mystic-deep: #4f4470;
+  --mystic-soft: #ebebf5;
+  /* 缃香金：月相、星点、云头分隔，只作点睛（正文用 --gold-ink 保证对比） */
+  --gold: #a5834a;
+  --gold-ink: #8a6a2e;
+  --stone: #2f5b6b;
+  --rattan: #7f959c;
+  --grey: #6f858c;
 
-  /* 错版硬影取消，靠 1px 边框分层 */
+  /* 硬边错版影取消；只留一层极浅雾影 */
   --shadow-paper: none;
+  --shadow-mist: 0 1px 2px rgba(29, 47, 54, 0.05);
+  --shadow-veil: 0 6px 24px -12px rgba(29, 47, 54, 0.18);
 
-  /* 盘面色板：同层级语义不变，色相去暖 */
-  --b-ink: #24241f;
-  --b-ink-2: #4c4c45;
-  --b-quiet: #5f5f57;
-  --b-mute: #6e6e65;
-  --b-line: #d8d8d0;
-  --b-line-2: #e6e6df;
-  --b-paper: #fbfbf8;
-  --b-paper-hi: #f1f3ec;
-  --b-paper-alt: #f2f2ec;
-  --b-paper-void: #ebebe4;
+  /* 盘面色板：层级语义不变，整体转青灰冷调 */
+  --b-ink: #1f3239;
+  --b-ink-2: #45606a;
+  --b-quiet: #587480;
+  --b-mute: #6d878f;
+  --b-line: #d2e0e2;
+  --b-line-2: #e3edee;
+  --b-paper: #f9fcfc;
+  --b-paper-hi: #e6f2f3;
+  --b-paper-alt: #eef5f6;
+  --b-paper-void: #e7eff1;
 
-  /* 验案语义色（本轮新增，后续验案闭环使用） */
-  --v-ok: #2e7d52;
-  --v-partial: #a9772c;
-  --v-fail: #a63a2b;
-  --v-pending: #8c8c83;
+  /* 验案语义：应=松绿 半应=缃金 不应=石青灰 未应=雾灰（无红） */
+  --v-ok: #2f7d63;
+  --v-partial: #8a6a2e;
+  --v-fail: #5c7280;
+  --v-pending: #93a6ad;
 }
 
 /* ---- 装饰层摘除 ---- */
@@ -213,8 +229,8 @@ body {
 }
 
 .wb-method.is-on {
-  border-color: var(--cinnabar);
-  box-shadow: inset 2px 0 0 var(--cinnabar);
+  border-color: var(--azure);
+  box-shadow: inset 2px 0 0 var(--azure);
 }
 
 .wb-go {
@@ -373,7 +389,7 @@ body::after {
   max-width: 1240px !important;
   padding: 0 28px 72px !important;
   border: 0 !important;
-  border-top: 2px solid var(--cinnabar) !important;
+  border-top: 2px solid var(--azure) !important;
   box-shadow: none !important;
   background: var(--paper) !important;
 }
@@ -431,7 +447,7 @@ body::after {
 
 .tk-bar .scene-back:hover {
   border: 0;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .tk-bar h1 {
@@ -468,7 +484,7 @@ body::after {
 }
 
 .tk-link:hover {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 /* ---- 起盘页：问事 + 选术 + 起盘动作同屏 ---- */
@@ -504,7 +520,7 @@ body::after {
 }
 
 .tk-method.is-active {
-  background: var(--cinnabar);
+  background: var(--azure);
   color: #fff;
   font-weight: 600;
 }
@@ -540,7 +556,7 @@ body::after {
 }
 
 .tk-ask .question-count.is-near {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .tk-ask textarea {
@@ -730,7 +746,7 @@ body::after {
 
 .tk-cast-panel .cast-cell.is-next {
   background: var(--paper-hover);
-  box-shadow: inset 0 0 0 1px var(--cinnabar);
+  box-shadow: inset 0 0 0 1px var(--azure);
 }
 
 .tk-cast-panel .cell-head {
@@ -849,7 +865,7 @@ body::after {
 .cast-view .empty-steps li > i {
   font-style: normal;
   font-size: 12px;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .cast-view .empty-steps b {
@@ -1038,4 +1054,257 @@ body::after {
   font-size: 12.5px;
   line-height: 1.75;
   color: var(--ink-2);
+}
+
+/* ============================================================
+ * 云青 · 月华：气韵层（2027-01-02e）
+ *
+ * 仙气分四层，全部低对比、可回退：
+ *  雾 —— 页面底的青白三段呼吸；
+ *  云 —— 如意云头 hairline 暗纹，只落在顶栏与历法条；
+ *  星 —— 星宿点阵（紫宸 1px 点），只在历法条；
+ *  月 —— 月相由 JS 计算后画在历法条（见 moon.ts）。
+ * 不做大面积渐变、不做霓虹光晕、不做玻璃拟态堆叠。
+ * ============================================================ */
+
+/* 1) 雾底 */
+html {
+  background:
+    radial-gradient(122% 74% at 50% -14%, #ffffff 0%, rgba(255, 255, 255, 0) 58%),
+    radial-gradient(92% 56% at 8% 108%, rgba(209, 228, 232, 0.9) 0%, rgba(209, 228, 232, 0) 62%),
+    radial-gradient(74% 50% at 95% 104%, rgba(224, 229, 243, 0.75) 0%, rgba(224, 229, 243, 0) 58%),
+    linear-gradient(180deg, #f3f9fa 0%, #eaf2f4 54%, #e3edf0 100%) !important;
+}
+
+body {
+  background: transparent !important;
+}
+
+/* 壳层透出雾底，顶边改成一条两端消散的月华线 */
+.game-shell {
+  background: transparent !important;
+  border-top: 1px solid transparent !important;
+  border-image: linear-gradient(
+      90deg,
+      rgba(38, 102, 111, 0) 0%,
+      rgba(38, 102, 111, 0.5) 16%,
+      rgba(106, 91, 144, 0.45) 50%,
+      rgba(38, 102, 111, 0.5) 84%,
+      rgba(38, 102, 111, 0) 100%
+    )
+    1;
+}
+
+/* 2) 云：顶栏的横向云带 + 云头暗纹 */
+.game-topbar {
+  border-bottom: 1px solid transparent !important;
+  border-image: linear-gradient(90deg, rgba(207, 224, 226, 0) 0%, var(--line) 22%, var(--line) 78%, rgba(207, 224, 226, 0) 100%) 1;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='56' viewBox='0 0 224 56'%3E%3Cg fill='none' stroke='%2326666f' stroke-opacity='.14' stroke-width='1'%3E%3Cpath d='M8 40c0-8 7-15 15-15 3-7 10-12 19-12 9 0 17 6 19 15'/%3E%3Cpath d='M26 46h86'/%3E%3Cpath d='M124 26c0-6 5-12 12-12 5 0 10 4 11 8'/%3E%3Cpath d='M154 15c9-3 18 0 22 7'/%3E%3Cpath d='M188 34c4-4 10-5 15-2'/%3E%3C/g%3E%3C/svg%3E")
+      repeat-x left bottom / 224px 56px,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(244, 250, 251, 0.6) 68%, rgba(238, 246, 247, 0.35) 100%) !important;
+}
+
+/* 3) 星 + 云：首页历法条（今日本命的气质位） */
+.wb-topline {
+  position: relative;
+  border-color: var(--line) !important;
+  background:
+    radial-gradient(rgba(106, 91, 144, 0.26) 0.9px, transparent 1.1px) 14px 9px / 34px 30px,
+    radial-gradient(rgba(165, 131, 74, 0.22) 0.8px, transparent 1px) 27px 21px / 46px 38px,
+    linear-gradient(120deg, rgba(255, 255, 255, 0.95) 0%, rgba(236, 246, 247, 0.9) 46%, rgba(232, 240, 250, 0.85) 100%) !important;
+}
+
+/* 4) 卡面：从「纯白硬边」改为「月白浮在雾上」 */
+.wb-card,
+.card,
+.tk-cast-panel,
+.archive-stats,
+.archive-top + *,
+.lesson-classic,
+.lesson-refs {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 253, 253, 0.88) 100%) !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow-mist) !important;
+}
+
+.wb-card-head,
+.board-head,
+.reading-head,
+.followup-head,
+.tk-bar,
+.archive-top,
+.academy-top,
+.settings-head {
+  border-color: var(--line-2) !important;
+}
+
+/* 章节题头左侧一条「香线」，替掉原来的朱砂方印 */
+.wb-card-head h2::before,
+.reading-head h2::before,
+.followup-head h2::before,
+.board-head .gua-block h2::before {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  margin-right: 8px;
+  vertical-align: -0.08em;
+  background: linear-gradient(180deg, var(--azure) 0%, rgba(106, 91, 144, 0.75) 100%);
+  border-radius: 1px;
+}
+
+/* 5) 字：标题回到刻本宋体（带一点字距），正文与数字仍走黑体 */
+h1,
+h2,
+h3,
+.brand {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif !important;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.brand {
+  letter-spacing: 0.1em !important;
+}
+
+.brand > span {
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  letter-spacing: 0.22em !important;
+  color: var(--b-mute);
+}
+
+/* 6) 品牌印：朱砂方印 → 月华环（细苍青环 + 墨青「命」+ 香火点） */
+.brand-mark rect {
+  fill: transparent !important;
+}
+
+.brand-mark {
+  overflow: visible;
+}
+
+/* 7) 交互色：焦点、选中、滑标全部转苍青/紫宸 */
+::selection {
+  background: rgba(38, 102, 111, 0.16);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline-color: var(--azure) !important;
+}
+
+/* 导航选中态：月白胶囊 + 云头小点，替掉原来的朱砂底 */
+.game-nav-item.is-active {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: var(--azure-deep) !important;
+  box-shadow: inset 0 0 0 1px var(--line-strong) !important;
+}
+
+.game-nav-item.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.game-nav-item {
+  position: relative;
+}
+
+/* 主按钮：苍青实底 → 带一点月华上光的深青 */
+.cast-btn,
+.wb-go,
+.academy-cta,
+.seal-btn {
+  border-color: var(--azure-deep) !important;
+  background: linear-gradient(180deg, var(--azure) 0%, var(--azure-deep) 100%) !important;
+  color: #f4fbfb !important;
+  box-shadow: 0 2px 10px -6px rgba(26, 74, 82, 0.6) !important;
+}
+
+.cast-btn:hover:not(:disabled),
+.wb-go:hover,
+.academy-cta:hover {
+  background: linear-gradient(180deg, #2d757f 0%, var(--azure) 100%) !important;
+}
+
+/* 链接与次强调：紫宸（原 --stone 系） */
+a,
+.tk-link,
+.text-btn {
+  color: var(--stone);
+}
+
+.tk-link:hover,
+.text-btn:hover,
+a:hover {
+  color: var(--azure-deep);
+}
+
+/* 移动端 dock 同步换气质 */
+.game-nav--bottom .game-nav-item.is-active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.game-nav--bottom {
+  background: rgba(243, 249, 250, 0.92) !important;
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-topbar,
+  .wb-topline {
+    background-attachment: scroll;
+  }
+}
+
+/* 8) 月：历法条的月相徽标（细环 + 缃香金月盘，朔望加重） */
+.wb-moon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.wb-moon svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  overflow: visible;
+}
+
+.wb-moon-ring {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 0.9;
+}
+
+.wb-moon-disc {
+  fill: var(--gold);
+  opacity: 0.9;
+}
+
+.wb-moon.is-key {
+  border-color: rgba(165, 131, 74, 0.55);
+  background: linear-gradient(180deg, rgba(255, 252, 245, 0.95) 0%, rgba(247, 240, 226, 0.8) 100%);
+  color: var(--gold-ink);
+  font-weight: 600;
+}
+
+.wb-moon.is-key .wb-moon-ring {
+  stroke: rgba(165, 131, 74, 0.6);
 }

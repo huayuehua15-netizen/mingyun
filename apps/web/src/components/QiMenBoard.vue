@@ -146,7 +146,7 @@ const examRef = computed(() => {
 }
 
 .qm-cell.is-zhifu {
-  box-shadow: inset 0 0 0 1px var(--cinnabar);
+  box-shadow: inset 0 0 0 1px var(--azure);
   background: var(--b-paper-hi);
 }
 
@@ -189,7 +189,7 @@ const examRef = computed(() => {
 }
 
 .qm-stars span {
-  color: var(--cinnabar);
+  color: var(--azure);
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 15px;
 }
@@ -208,7 +208,7 @@ const examRef = computed(() => {
 }
 
 .qm-heaven {
-  color: var(--cinnabar);
+  color: var(--azure);
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 30px;
   line-height: 1;
@@ -258,8 +258,8 @@ const examRef = computed(() => {
 }
 
 .qm-flag.is-horse {
-  border-color: var(--cinnabar);
-  color: var(--cinnabar);
+  border-color: var(--azure);
+  color: var(--azure);
 }
 
 .qm-flag.is-po {
@@ -268,8 +268,8 @@ const examRef = computed(() => {
 }
 
 .qm-flag.is-fu {
-  border-color: var(--cinnabar);
-  background: var(--cinnabar);
+  border-color: var(--azure);
+  background: var(--azure);
   color: var(--b-paper);
 }
 

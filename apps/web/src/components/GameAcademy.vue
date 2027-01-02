@@ -945,7 +945,7 @@ onUnmounted(() => {
 }
 
 .academy-back:hover {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-top-main {
@@ -1095,7 +1095,7 @@ onUnmounted(() => {
   font-family: inherit;
   font-size: 13px;
   letter-spacing: 0;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-method-intro {

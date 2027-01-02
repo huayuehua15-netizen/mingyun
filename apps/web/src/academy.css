@@ -32,7 +32,7 @@
   gap: 10px;
   font-size: 10px;
   letter-spacing: 0.24em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-kicker::before {
@@ -89,7 +89,7 @@
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.02em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-hero-stat span {
@@ -145,7 +145,7 @@
   right: 0;
   top: 0;
   height: 3px;
-  background: var(--cinnabar);
+  background: var(--azure);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -189,11 +189,11 @@
 }
 
 .academy-method-tab:hover .academy-tab-glyph {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-method-tab.is-active .academy-tab-glyph {
-  color: var(--cinnabar);
+  color: var(--azure);
   transform: translateY(-1px);
 }
 
@@ -268,13 +268,13 @@
   place-items: center;
   width: 80px;
   height: 80px;
-  border: 1px solid var(--cinnabar);
+  border: 1px solid var(--azure);
   background: var(--paper);
   font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
   font-size: 42px;
   line-height: 1;
-  color: var(--cinnabar);
-  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px rgba(158, 51, 39, 0.35);
+  color: var(--azure);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px rgba(38, 102, 111, 0.35);
 }
 
 .academy-method-main {
@@ -289,7 +289,7 @@
   gap: 10px;
   font-size: 9.5px;
   letter-spacing: 0.2em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-method-meta i {
@@ -313,7 +313,7 @@
   font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
   font-size: 14px;
   letter-spacing: 0.12em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-method-intro {
@@ -384,8 +384,8 @@
 }
 
 .academy-cta {
-  border: 1px solid var(--cinnabar);
-  background: var(--cinnabar);
+  border: 1px solid var(--azure);
+  background: var(--azure);
   color: var(--paper-2);
 }
 
@@ -466,7 +466,7 @@
 
 .academy-toc nav button:hover {
   padding-left: 4px;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-toc nav button i {
@@ -475,7 +475,7 @@
   font-size: 11px;
   font-style: normal;
   line-height: 1.65;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-toc nav button span {
@@ -503,7 +503,7 @@
 .academy-toc-note {
   margin: 18px 0 0;
   padding: 12px 12px 12px 11px;
-  border-left: 2px solid var(--cinnabar);
+  border-left: 2px solid var(--azure);
   background: var(--paper-2);
   font-size: 10.5px;
   line-height: 1.85;
@@ -534,7 +534,7 @@
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 13px;
   letter-spacing: 0.08em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-section-head > div {
@@ -603,7 +603,7 @@
   left: 0;
   width: 22px;
   height: 5px;
-  background: var(--cinnabar);
+  background: var(--azure);
 }
 
 .academy-timeline li + li::before {
@@ -614,7 +614,7 @@
   font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
   font-size: 12px;
   letter-spacing: 0.16em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-timeline b {
@@ -685,7 +685,7 @@
   width: 22px;
   height: 1px;
   margin-top: 10px;
-  background: var(--cinnabar);
+  background: var(--azure);
 }
 
 .academy-concept p {
@@ -759,7 +759,7 @@
   font-size: 10px;
   font-style: normal;
   letter-spacing: 0.04em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-classics p {
@@ -787,10 +787,10 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border: 1px solid var(--cinnabar);
+  border: 1px solid var(--azure);
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 12px;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-steps b {
@@ -894,7 +894,7 @@
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 19px;
   line-height: 1;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-card-title {
@@ -935,8 +935,8 @@
 }
 
 .academy-catalog-card.is-good .academy-card-badge {
-  border-color: rgba(158, 51, 39, 0.45);
-  color: var(--cinnabar);
+  border-color: rgba(38, 102, 111, 0.45);
+  color: var(--azure);
 }
 
 .academy-catalog-card.is-bad .academy-card-badge {
@@ -958,7 +958,7 @@
   margin-bottom: 16px;
   padding: 14px 18px 15px;
   border: 1px solid var(--line);
-  border-left: 2px solid var(--cinnabar);
+  border-left: 2px solid var(--azure);
   background: var(--paper);
 }
 
@@ -976,7 +976,7 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.14em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-primer-head p {
@@ -1018,7 +1018,7 @@
 
 .hex-primer-list em {
   font-style: normal;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-toolbar {
@@ -1041,8 +1041,8 @@
 }
 
 .hex-search:focus-within {
-  border-color: var(--cinnabar);
-  box-shadow: inset 0 0 0 1px var(--cinnabar);
+  border-color: var(--azure);
+  box-shadow: inset 0 0 0 1px var(--azure);
 }
 
 .hex-search svg {
@@ -1083,7 +1083,7 @@
 }
 
 .hex-search-clear:hover {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-tool {
@@ -1134,8 +1134,8 @@
 }
 
 .hex-palace-filter button:hover {
-  border-color: var(--cinnabar);
-  color: var(--cinnabar);
+  border-color: var(--azure);
+  color: var(--azure);
 }
 
 .hex-palace-filter button.is-active {
@@ -1167,7 +1167,7 @@
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 15px;
   font-weight: 500;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-progress-copy button {
@@ -1182,7 +1182,7 @@
 }
 
 .hex-progress-copy button:hover {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-progress-track {
@@ -1195,7 +1195,7 @@
 .hex-progress-track i {
   display: block;
   height: 100%;
-  background: var(--cinnabar);
+  background: var(--azure);
   transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1223,7 +1223,7 @@
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 14px;
   font-weight: 500;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-result-line button {
@@ -1231,7 +1231,7 @@
   border: 0;
   background: transparent;
   font-size: 11px;
-  color: var(--cinnabar);
+  color: var(--azure);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -1272,7 +1272,7 @@
 .hex-group-head span {
   font-size: 10px;
   letter-spacing: 0.1em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-group-head p {
@@ -1317,7 +1317,7 @@
 }
 
 .hex-card.is-read {
-  border-left: 2px solid var(--cinnabar);
+  border-left: 2px solid var(--azure);
 }
 
 .hex-card-top {
@@ -1354,11 +1354,11 @@
 .hex-read-mark {
   flex: none;
   padding: 1px 5px;
-  border: 1px solid rgba(158, 51, 39, 0.45);
+  border: 1px solid rgba(38, 102, 111, 0.45);
   font-size: 8.5px;
   line-height: 1.5;
   letter-spacing: 0.08em;
-  color: var(--cinnabar);
+  color: var(--azure);
   white-space: nowrap;
 }
 
@@ -1407,12 +1407,12 @@
 }
 
 .hex-card:hover .hex-card-foot i {
-  color: var(--cinnabar);
+  color: var(--azure);
   transform: translateX(3px);
 }
 
 .hex-card:hover .hex-figure {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-empty {
@@ -1504,12 +1504,12 @@
 .academy-caution > span {
   justify-self: center;
   padding: 6px 4px;
-  border: 1px solid rgba(158, 51, 39, 0.5);
+  border: 1px solid rgba(38, 102, 111, 0.5);
   writing-mode: vertical-rl;
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 10px;
   letter-spacing: 0.26em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-caution p {
@@ -1538,7 +1538,7 @@
 .academy-next > div > span {
   font-size: 9.5px;
   letter-spacing: 0.24em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .academy-next h3 {
@@ -1629,9 +1629,9 @@
 }
 
 .hex-dialog-close:hover {
-  border-color: var(--cinnabar);
+  border-color: var(--azure);
   background: var(--paper-2);
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-dialog-head {
@@ -1711,7 +1711,7 @@
   font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
   font-size: 12.5px;
   letter-spacing: 0.12em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-dialog-keywords span + span::before {
@@ -1762,7 +1762,7 @@
 .hex-dialog-block blockquote {
   margin: 0;
   padding-left: 14px;
-  border-left: 2px solid var(--cinnabar);
+  border-left: 2px solid var(--azure);
   font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
   font-size: 17px;
   line-height: 1.85;
@@ -1787,7 +1787,7 @@
   font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
   font-size: 15px;
   letter-spacing: 0.04em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-dialog-copy {
@@ -1807,12 +1807,12 @@
   display: inline-block;
   margin-right: 8px;
   padding: 0 5px;
-  border: 1px solid rgba(158, 51, 39, 0.42);
+  border: 1px solid rgba(38, 102, 111, 0.42);
   font-size: 9.5px;
   font-weight: 500;
   line-height: 1.6;
   letter-spacing: 0.1em;
-  color: var(--cinnabar);
+  color: var(--azure);
   vertical-align: 1px;
 }
 
@@ -1868,7 +1868,7 @@
 }
 
 .hex-line-item.is-shi {
-  background: rgba(158, 51, 39, 0.035);
+  background: rgba(38, 102, 111, 0.035);
 }
 
 .hex-line-head {
@@ -1896,7 +1896,7 @@
 }
 
 .hex-line-item.is-shi .hex-line-glyph {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-line-head b {
@@ -1926,7 +1926,7 @@
 }
 
 .hex-line-badge.is-shi {
-  background: var(--cinnabar);
+  background: var(--azure);
   color: var(--paper-2);
 }
 
@@ -1966,7 +1966,7 @@
 
 .hex-dialog-tip {
   padding: 13px 15px;
-  border-left: 2px solid var(--cinnabar);
+  border-left: 2px solid var(--azure);
   background: var(--paper);
 }
 
@@ -1974,7 +1974,7 @@
   display: block;
   font-size: 10px;
   letter-spacing: 0.14em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-dialog-tip p {
@@ -2035,7 +2035,7 @@
 }
 
 .hex-step:hover em {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .hex-dialog-progress {
@@ -2099,10 +2099,10 @@
 
 .codex-learn span {
   padding: 1px 6px;
-  border: 1px solid rgba(158, 51, 39, 0.45);
+  border: 1px solid rgba(38, 102, 111, 0.45);
   font-size: 9.5px;
   letter-spacing: 0.14em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .codex-learn i {
@@ -2111,8 +2111,8 @@
 }
 
 .codex-learn:hover {
-  border-bottom-color: var(--cinnabar);
-  color: var(--cinnabar);
+  border-bottom-color: var(--azure);
+  color: var(--azure);
 }
 
 .codex-learn:hover i {
@@ -2281,7 +2281,7 @@
 
   .academy-toc nav button:hover {
     padding-left: 10px;
-    border-color: var(--cinnabar);
+    border-color: var(--azure);
   }
 
   .academy-toc nav button i {

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { AcademyMethodId } from '../data/academy'
 import type { ArchiveEntry, CalendarContext } from '../types'
+import { moonDiscPath, moonPhase } from '../moon'
 
 const props = defineProps<{
   calendar: CalendarContext | null
@@ -32,6 +33,13 @@ const dateLine = computed(() => {
   const c = props.calendar
   if (!c) return '历法载入中'
   return `${c.year_gz}年 ${c.month_gz}月 ${c.day_gz}日`
+})
+
+/** 历法条上的月相（朔望弦加重）；解析不出农历日就整块省略。 */
+const moon = computed(() => {
+  const phase = moonPhase(props.calendar?.lunar_date)
+  if (!phase) return null
+  return { ...phase, disc: moonDiscPath(phase, 6.4) }
 })
 
 const methods: { key: AcademyMethodId; name: string; note: string }[] = [
@@ -67,6 +75,18 @@ function onQuestionInput(e: Event): void {
 <template>
   <section class="wb-home">
     <header class="wb-topline">
+      <span
+        v-if="moon"
+        class="wb-moon"
+        :class="{ 'is-key': moon.key }"
+        :title="`月相 ${moon.name} · 月龄约 ${Math.round(moon.age)} 天 · ${calendar?.lunar_date || ''}`"
+      >
+        <svg viewBox="-8 -8 16 16" aria-hidden="true">
+          <circle r="6.4" class="wb-moon-ring" />
+          <path :d="moon.disc" class="wb-moon-disc" />
+        </svg>
+        {{ moon.name }}
+      </span>
       <b>{{ dateLine }}</b>
       <span v-if="calendar">{{ calendar.prev_term.name }}后 · {{ calendar.month_general.zhi }}将{{ calendar.month_general.name }}</span>
       <span v-if="calendar">旬空 {{ calendar.xun_kong.join('、') }}</span>

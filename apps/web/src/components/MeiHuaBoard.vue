@@ -124,7 +124,7 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 15px;
   letter-spacing: 0.12em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .mh-hex header em {
@@ -183,11 +183,11 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
 }
 
 .mh-line-row.is-moving .mh-line i {
-  background: var(--cinnabar);
+  background: var(--azure);
 }
 
 .mh-moving {
-  color: var(--cinnabar);
+  color: var(--azure);
   font-size: 9px;
   font-weight: 500;
   text-align: center;
@@ -230,7 +230,7 @@ function displayLines(hex: MeiHuaHexagram, key: HexColumn['key']) {
   font-family: 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 22px;
   font-weight: 500;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .mh-role em {

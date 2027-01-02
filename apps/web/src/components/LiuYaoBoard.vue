@@ -90,14 +90,14 @@ const fuShenAt = computed(() => {
           width="28"
           height="28"
           fill="var(--paper-2)"
-          :stroke="row.shi ? 'var(--cinnabar)' : 'var(--stone)'"
+          :stroke="row.shi ? 'var(--azure)' : 'var(--stone)'"
         />
         <text
           class="badge-text"
           :x="BADGE_X + 14"
           :y="row.y + 5"
           text-anchor="middle"
-          :fill="row.shi ? 'var(--cinnabar)' : 'var(--stone)'"
+          :fill="row.shi ? 'var(--azure)' : 'var(--stone)'"
         >
           {{ row.shi ? '世' : '应' }}
         </text>
@@ -114,7 +114,7 @@ const fuShenAt = computed(() => {
             :y="row.y - 4"
             :width="LINE_W"
             height="8"
-            :fill="row.moving ? 'var(--cinnabar)' : 'var(--ink)'"
+            :fill="row.moving ? 'var(--azure)' : 'var(--ink)'"
           />
         </template>
         <template v-else>
@@ -123,14 +123,14 @@ const fuShenAt = computed(() => {
             :y="row.y - 4"
             :width="YIN_W"
             height="8"
-            :fill="row.moving ? 'var(--cinnabar)' : 'var(--ink)'"
+            :fill="row.moving ? 'var(--azure)' : 'var(--ink)'"
           />
           <rect
             :x="LINE_X + YIN_W + YIN_GAP"
             :y="row.y - 4"
             :width="YIN_W"
             height="8"
-            :fill="row.moving ? 'var(--cinnabar)' : 'var(--ink)'"
+            :fill="row.moving ? 'var(--azure)' : 'var(--ink)'"
           />
         </template>
         <text v-if="row.moving" class="moving-mark" :x="MOVING_X" :y="row.y + 7">
@@ -238,7 +238,7 @@ const fuShenAt = computed(() => {
 }
 
 .marks {
-  fill: var(--cinnabar) !important;
+  fill: var(--azure) !important;
   font-size: 11.5px !important;
 }
 
@@ -248,7 +248,7 @@ const fuShenAt = computed(() => {
 }
 
 .moving-mark {
-  fill: var(--cinnabar) !important;
+  fill: var(--azure) !important;
   font-size: 19px !important;
 }
 

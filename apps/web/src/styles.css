@@ -6,7 +6,7 @@
   --ink-2: #453f35;
   --line: #c9b89e;
   --line-2: #dfd3bf;
-  --cinnabar: #9e3327;
+  --azure: #26666f;
   --stone: #2f4e5f;
   --rattan: #b08a4f;
   --grey: #7d7364;
@@ -95,7 +95,7 @@ body {
 }
 
 ::selection {
-  background: rgba(158, 51, 39, 0.16);
+  background: rgba(38, 102, 111, 0.16);
 }
 
 ::-webkit-scrollbar {
@@ -140,7 +140,7 @@ select:focus {
 }
 
 :focus-visible {
-  outline: 1px solid var(--cinnabar);
+  outline: 1px solid var(--azure);
   outline-offset: 3px;
 }
 
@@ -215,7 +215,7 @@ select:focus {
   right: 0;
   bottom: -2px;
   height: 2px;
-  background: var(--cinnabar);
+  background: var(--azure);
 }
 
 .nav .is-soon {
@@ -253,14 +253,14 @@ select:focus {
   gap: 12px;
   font-size: 11px;
   letter-spacing: 0.32em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .kicker i {
   display: block;
   width: 28px;
   height: 1px;
-  background: var(--cinnabar);
+  background: var(--azure);
 }
 
 .masthead h1 {
@@ -336,8 +336,8 @@ select:focus {
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 1px solid var(--cinnabar);
-  color: var(--cinnabar);
+  border: 1px solid var(--azure);
+  color: var(--azure);
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 20px;
   line-height: 1;
@@ -396,11 +396,11 @@ select:focus {
 .method-tab.is-active {
   background: var(--paper-2);
   color: var(--ink);
-  box-shadow: inset 0 -2px 0 var(--cinnabar);
+  box-shadow: inset 0 -2px 0 var(--azure);
 }
 
 .method-tab.is-active b {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .method-form {
@@ -527,7 +527,7 @@ select:focus {
 }
 
 .ask label .question-count.is-near {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .ask input,
@@ -555,7 +555,7 @@ select:focus {
 
 .ask input:focus,
 .ask textarea:focus {
-  border-bottom-color: var(--cinnabar);
+  border-bottom-color: var(--azure);
 }
 
 .ask input::placeholder,
@@ -585,8 +585,8 @@ select:focus {
 }
 
 .question-presets button:hover {
-  color: var(--cinnabar);
-  border-bottom-color: var(--cinnabar);
+  color: var(--azure);
+  border-bottom-color: var(--azure);
 }
 
 .question-recall {
@@ -612,8 +612,8 @@ select:focus {
 }
 
 .question-recall button:hover {
-  color: var(--cinnabar);
-  border-bottom-color: var(--cinnabar);
+  color: var(--azure);
+  border-bottom-color: var(--azure);
 }
 
 .mode-switch {
@@ -640,14 +640,14 @@ select:focus {
 
 .mode-btn.is-active {
   color: var(--ink);
-  border-bottom-color: var(--cinnabar);
+  border-bottom-color: var(--azure);
 }
 
 .cast-btn {
   height: 54px;
   padding: 0;
-  border: 1px solid var(--cinnabar);
-  background: var(--cinnabar);
+  border: 1px solid var(--azure);
+  background: var(--azure);
   color: var(--paper-2);
   font-size: 14px;
   letter-spacing: 0.3em;
@@ -658,7 +658,7 @@ select:focus {
 
 .cast-btn:hover:not(:disabled) {
   background: transparent;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .cast-btn:disabled {
@@ -669,15 +669,15 @@ select:focus {
 
 .cast-btn.is-need-question {
   background: transparent;
-  border-color: var(--cinnabar);
-  color: var(--cinnabar);
+  border-color: var(--azure);
+  color: var(--azure);
   opacity: 1;
 }
 
 .cast-btn.is-need-question:hover:not(:disabled) {
-  background: rgba(158, 51, 39, 0.06);
-  border-color: var(--cinnabar);
-  color: var(--cinnabar);
+  background: rgba(38, 102, 111, 0.06);
+  border-color: var(--azure);
+  color: var(--azure);
 }
 
 .cast-btn.is-tossing {
@@ -719,8 +719,8 @@ select:focus {
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--cinnabar);
-  color: var(--cinnabar);
+  border: 1px solid var(--azure);
+  color: var(--azure);
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 22px;
   line-height: 1;
@@ -813,7 +813,7 @@ select:focus {
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.04em;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .toss-result span {
@@ -942,20 +942,20 @@ select:focus {
 }
 
 .cast-cell.is-next {
-  background: rgba(158, 51, 39, 0.045);
-  box-shadow: inset 0 0 0 1px rgba(158, 51, 39, 0.22);
+  background: rgba(38, 102, 111, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(38, 102, 111, 0.22);
 }
 
 .cast-cell.is-next .cell-foot {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .cast-cell.is-next .cell-head span {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .cast-cell.is-next .cell-head em {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .coins {
@@ -1032,14 +1032,14 @@ select:focus {
 }
 
 .select-wrap select:focus {
-  border-bottom-color: var(--cinnabar);
+  border-bottom-color: var(--azure);
 }
 
 .error-line {
   margin: 0;
   padding: 0 28px 14px;
   font-size: 12px;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 /* ---------- 卦盘 ---------- */
@@ -1130,7 +1130,7 @@ select:focus {
 
 .scroll-hint {
   display: none;
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 
 .board-scroll {
@@ -1176,8 +1176,8 @@ select:focus {
   place-items: center;
   width: 104px;
   height: 104px;
-  border: 2px solid var(--cinnabar);
-  color: var(--cinnabar);
+  border: 2px solid var(--azure);
+  color: var(--azure);
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 36px;
   letter-spacing: 0.12em;
@@ -1219,8 +1219,8 @@ select:focus {
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--cinnabar);
-  color: var(--cinnabar);
+  border: 1px solid var(--azure);
+  color: var(--azure);
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 11px;
   font-style: normal;
@@ -1263,8 +1263,8 @@ select:focus {
   gap: 8px;
   width: 96px;
   height: 118px;
-  border: 2px solid var(--cinnabar);
-  color: var(--cinnabar);
+  border: 2px solid var(--azure);
+  color: var(--azure);
 }
 
 .partial-count {
@@ -1352,7 +1352,7 @@ select:focus {
 }
 
 .pline-mark.is-moving i {
-  background: var(--cinnabar);
+  background: var(--azure);
 }
 
 .pline-mark.is-new {
@@ -1415,8 +1415,8 @@ select:focus {
   place-items: center;
   width: 24px;
   height: 24px;
-  border: 1px solid var(--cinnabar);
-  color: var(--cinnabar);
+  border: 1px solid var(--azure);
+  color: var(--azure);
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 13px;
   line-height: 1;
@@ -1460,8 +1460,8 @@ select:focus {
   place-items: center;
   width: 18px;
   height: 18px;
-  border: 1px solid var(--cinnabar);
-  color: var(--cinnabar);
+  border: 1px solid var(--azure);
+  color: var(--azure);
   font-family: "Songti SC", "STSong", "SimSun", serif;
   font-size: 10.5px;
   line-height: 1;
@@ -1542,9 +1542,9 @@ select:focus {
 .reading-offline button {
   padding: 0 0 1px;
   border: 0;
-  border-bottom: 1px solid var(--cinnabar);
+  border-bottom: 1px solid var(--azure);
   background: transparent;
-  color: var(--cinnabar);
+  color: var(--azure);
   font-family: inherit;
   font-size: 11.5px;
   letter-spacing: 0.06em;
