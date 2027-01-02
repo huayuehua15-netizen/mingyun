@@ -31,7 +31,12 @@ CREATE TABLE IF NOT EXISTS charts (
 	summary      TEXT NOT NULL DEFAULT '',
 	chart_json   TEXT NOT NULL,
 	entropy_json TEXT,
-	created_at   TEXT NOT NULL
+	created_at   TEXT NOT NULL,
+	outcome      TEXT NOT NULL DEFAULT '',
+	outcome_note TEXT NOT NULL DEFAULT '',
+	outcome_at   TEXT NOT NULL DEFAULT '',
+	notes        TEXT NOT NULL DEFAULT '',
+	notes_at     TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_charts_method_seq ON charts(method, seq DESC);
 CREATE TABLE IF NOT EXISTS messages (
@@ -82,6 +87,11 @@ CREATE TABLE IF NOT EXISTS usage_daily (
 // 所以逐条执行并忽略「列已存在」这一类错误。
 var chartColumnMigrations = []string{
 	`ALTER TABLE charts ADD COLUMN snapshot_hash TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE charts ADD COLUMN outcome TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE charts ADD COLUMN outcome_note TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE charts ADD COLUMN outcome_at TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE charts ADD COLUMN notes TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE charts ADD COLUMN notes_at TEXT NOT NULL DEFAULT ''`,
 }
 
 var chartIndexMigrations = []string{
@@ -193,8 +203,9 @@ func (s *SQLite) Save(rec Record) error {
 	}
 
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO charts (chart_id, method, question, summary, chart_json, entropy_json, created_at, snapshot_hash)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO charts (chart_id, method, question, summary, chart_json, entropy_json, created_at, snapshot_hash,
+			outcome, outcome_note, outcome_at, notes, notes_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		rec.ChartID,
 		string(rec.Method),
 		rec.Question,
@@ -203,6 +214,11 @@ func (s *SQLite) Save(rec Record) error {
 		entropyJSON,
 		createdAt.UTC().Format(time.RFC3339Nano),
 		rec.SnapshotHash,
+		rec.Outcome,
+		rec.OutcomeNote,
+		formatReviewTime(rec.OutcomeAt),
+		rec.Notes,
+		formatReviewTime(rec.NotesAt),
 	); err != nil {
 		return fmt.Errorf("写入盘面 %s: %w", rec.ChartID, err)
 	}
@@ -212,7 +228,8 @@ func (s *SQLite) Save(rec Record) error {
 	return nil
 }
 
-const selectColumns = `chart_id, method, question, summary, chart_json, entropy_json, created_at, snapshot_hash`
+const selectColumns = `chart_id, method, question, summary, chart_json, entropy_json, created_at, snapshot_hash,
+	outcome, outcome_note, outcome_at, notes, notes_at`
 
 // Get 按 ID 取记录。
 func (s *SQLite) Get(id string) (Record, bool) {
@@ -406,10 +423,13 @@ func scanRecord(row rowScanner) (Record, error) {
 		chartJSON   string
 		entropyJSON sql.NullString
 		createdAt   string
+		outcomeAt   string
+		notesAt     string
 	)
 	if err := row.Scan(
 		&rec.ChartID, &method, &rec.Question, &rec.Summary,
 		&chartJSON, &entropyJSON, &createdAt, &rec.SnapshotHash,
+		&rec.Outcome, &rec.OutcomeNote, &outcomeAt, &rec.Notes, &notesAt,
 	); err != nil {
 		return Record{}, err
 	}
@@ -438,5 +458,45 @@ func scanRecord(row rowScanner) (Record, error) {
 	if rec.Chart.CreatedAt.IsZero() {
 		rec.Chart.CreatedAt = rec.CreatedAt
 	}
+	if at, err := time.Parse(time.RFC3339Nano, outcomeAt); err == nil {
+		rec.OutcomeAt = at
+	}
+	if at, err := time.Parse(time.RFC3339Nano, notesAt); err == nil {
+		rec.NotesAt = at
+	}
 	return rec, nil
+}
+
+// formatReviewTime 把复盘时间戳写成列里存的值；零值写成空串。
+func formatReviewTime(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339Nano)
+}
+
+// SaveReview 覆盖一张盘的应验结论与本人批注，并返回更新后的记录。
+// 盘面不存在时 found 为 false，不报错。
+func (s *SQLite) SaveReview(chartID string, review Review) (Record, bool, error) {
+	if chartID == "" {
+		return Record{}, false, nil
+	}
+	res, err := s.db.ExecContext(context.Background(),
+		`UPDATE charts SET outcome = ?, outcome_note = ?, outcome_at = ?, notes = ?, notes_at = ? WHERE chart_id = ?`,
+		review.Outcome,
+		review.OutcomeNote,
+		formatReviewTime(review.OutcomeAt),
+		review.Notes,
+		formatReviewTime(review.NotesAt),
+		chartID,
+	)
+	if err != nil {
+		return Record{}, false, fmt.Errorf("更新复盘 %s: %w", chartID, err)
+	}
+	n, err := res.RowsAffected()
+	if err == nil && n == 0 {
+		return Record{}, false, nil
+	}
+	rec, ok := s.Get(chartID)
+	return rec, ok, nil
 }

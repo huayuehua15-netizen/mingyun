@@ -61,6 +61,7 @@ type chartView struct {
 	Facts         []schema.Fact     `json:"facts"`
 	Warnings      []string          `json:"warnings,omitempty"`
 	Entropy       *entropy.Toss     `json:"entropy,omitempty"`
+	Review        *reviewView       `json:"review,omitempty"`
 	CreatedAt     time.Time         `json:"created_at"`
 }
 
@@ -583,6 +584,7 @@ func newChartView(rec store.Record, fullFacts bool) chartView {
 		Facts:         facts,
 		Warnings:      rec.Chart.Warnings,
 		Entropy:       rec.Entropy,
+		Review:        reviewViewFromRecord(rec),
 		CreatedAt:     rec.CreatedAt,
 	}
 }

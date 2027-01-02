@@ -246,6 +246,32 @@ export function fetchChart(chartId: string): Promise<ChartView> {
   return request<ChartView>(`/api/v1/charts/${encodeURIComponent(chartId)}`)
 }
 
+export interface ReviewPatch {
+  outcome?: string
+  outcome_note?: string
+  notes?: string
+}
+
+export interface ReviewResult {
+  chart_id: string
+  review: {
+    outcome?: string
+    outcome_note?: string
+    outcome_at?: string
+    notes?: string
+    notes_at?: string
+  } | null
+}
+
+/** 保存应验结论、复盘笔记或本人批注（只覆盖传入的字段）。 */
+export function patchChartReview(chartId: string, patch: ReviewPatch): Promise<ReviewResult> {
+  return request<ReviewResult>(`/api/v1/charts/${encodeURIComponent(chartId)}/review`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch)
+  })
+}
+
 /** 服务端保存的一条对话记录。 */
 export interface MessageView {
   message_id: string

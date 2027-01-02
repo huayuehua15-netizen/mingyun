@@ -5,8 +5,6 @@ import type { LessonCourse, LessonUnit } from '../data/lessons'
 import { DRILLS } from '../data/drills'
 import type { Drill } from '../data/drills'
 import type { AcademyMethodId } from '../data/academy'
-import LessonScroll from './LessonScroll.vue'
-import SeasonalFlower from './SeasonalFlower.vue'
 
 const props = defineProps<{
   methodId: AcademyMethodId
@@ -46,16 +44,6 @@ const doneIds = computed<string[]>(() => doneMap.value[props.methodId] ?? [])
 const totalMinutes = computed(() => course.value.lessons.reduce((sum, l) => sum + l.minutes, 0))
 const finished = computed(() => course.value.lessons.every((l) => doneIds.value.includes(l.id)))
 const started = computed(() => doneIds.value.length > 0)
-// 卷首图按方法接线；未配齐的方法回退通用水墨。
-const ART_BY_METHOD: Partial<Record<AcademyMethodId, string>> = {
-  liuyao: '/art/liuyao.jpg',
-  daliuren: '/art/daliuren.jpg',
-  meihua: '/art/meihua.jpg',
-  qimen: '/art/qimen.jpg',
-}
-const art = computed(() => ART_BY_METHOD[props.methodId] ?? '/art/ink-generic.jpg')
-const currentMonth = new Date().getMonth() + 1
-
 const mode = ref<'home' | 'lesson'>('home')
 const activeIndex = ref(0)
 const active = computed<LessonUnit>(() => course.value.lessons[activeIndex.value])
@@ -231,7 +219,6 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
   <div class="lesson-view">
     <!-- 课程总览 -->
     <section v-if="mode === 'home'" class="lesson-home">
-      <LessonScroll class="lesson-home-scroll" :glyph="course.glyph" :name="course.name" :art="art" />
       <header class="lesson-home-head">
         <div class="lesson-home-main">
           <span class="lesson-kicker">新手教学 · {{ course.name }}</span>
@@ -240,8 +227,7 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
         </div>
         <div class="lesson-home-side">
           <div class="lesson-hero-stat"><b>{{ course.lessons.length }}</b><span>课</span></div>
-          <div class="lesson-hero-stat"><b>{{ totalMinutes }}</b><span>分钟读完</span></div>
-          <SeasonalFlower class="lesson-seasonal" :month="currentMonth" />
+          <div class="lesson-hero-stat"><b>{{ totalMinutes }}</b><span>分钟</span></div>
           <button class="lesson-ghost" type="button" @click="emit('reader')">先翻读本 →</button>
         </div>
       </header>
@@ -267,7 +253,7 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
           <i aria-hidden="true">→</i>
         </button>
         <div v-if="finished" class="lesson-seal" role="status" aria-label="已结业">
-          <b>结业</b>
+          <b>已结业</b>
           <span>{{ course.name }} · 六课全读</span>
         </div>
         <p v-else class="lesson-home-note">
@@ -490,3 +476,103 @@ function quizMark(unit: LessonUnit, qIndex: number, optIndex: number): string {
     </template>
   </div>
 </template>
+
+<style scoped>
+/* 去 DEMO 化第二波：教学课页收平 */
+.lesson-home,
+.lesson-head,
+.lesson-body {
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.lesson-home {
+  gap: 12px;
+  padding: 16px 18px 14px;
+}
+
+.lesson-home-head {
+  gap: 16px;
+}
+
+.lesson-kicker {
+  font-size: 11.5px;
+  letter-spacing: 0;
+  color: var(--mute-text);
+}
+
+.lesson-home-main h2 {
+  margin: 6px 0 0;
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.lesson-summary {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+
+.lesson-home-side {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+.lesson-hero-stat b {
+  font-size: 18px;
+}
+
+.lesson-seal {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 12px;
+  transform: none;
+}
+
+.lesson-seal b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--v-ok);
+}
+
+.lesson-cta {
+  border-radius: 3px;
+  letter-spacing: 0;
+}
+
+.lesson-head {
+  padding: 14px 16px 12px;
+}
+
+.lesson-head h2 {
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.lesson-body {
+  gap: 14px;
+  padding: 18px 20px 16px;
+}
+
+@media (max-width: 760px) {
+  .lesson-home-head {
+    flex-direction: column;
+  }
+
+  .lesson-home-side {
+    flex-wrap: wrap;
+  }
+}
+</style>

@@ -288,7 +288,7 @@ async function removeFallback() {
     emit('updated', next)
     fbConfirming.value = false
   } catch (e) {
-    fbError.value = e instanceof Error ? e.message : '撤去备用线路失败'
+    fbError.value = e instanceof Error ? e.message : '移除备用线路失败'
   } finally {
     fbClearing.value = false
   }
@@ -406,12 +406,11 @@ onMounted(() => {
 
 <template>
   <section class="scene-view settings-view">
-    <span class="view-watermark" aria-hidden="true">机</span>
-    <header class="scene-bar">
-      <button class="scene-back" type="button" @click="$emit('home')">← 山门</button>
-      <div class="scene-heading">
-        <span>墨匣 · 模型接入</span>
-        <h1>接一炉自己的火</h1>
+    <header class="settings-head">
+      <button class="settings-back" type="button" @click="$emit('home')">← 案头</button>
+      <div class="settings-head-main">
+        <h1>模型接入</h1>
+        <p>配置解读与追问所用的 AI 模型；Key 只保存在本机服务端，保存后不再回显。</p>
       </div>
       <div class="settings-status" :class="{ 'is-online': settings?.enabled }">
         <i></i>
@@ -425,7 +424,6 @@ onMounted(() => {
 
       <section class="settings-section settings-endpoint-card">
         <header class="settings-section-head">
-          <span>零 · 接山门</span>
           <h2>后端地址</h2>
           <p>网页版走同源反代，留空即可；装成 APP 后必须填服务端地址，否则连不上。</p>
         </header>
@@ -474,12 +472,8 @@ onMounted(() => {
       </section>
 
       <section v-if="settings" class="settings-current">
-        <div class="settings-seal" :class="{ 'is-online': settings.enabled }">
-          <b>{{ settings.enabled ? '启' : '止' }}</b>
-          <span>模型</span>
-        </div>
         <div class="settings-current-copy">
-          <span class="settings-kicker">当前炉火</span>
+          <span class="settings-kicker">当前模型</span>
           <h2>{{ settings.enabled ? settings.provider_name : '尚未接入模型' }}</h2>
           <p>{{ statusLine }}</p>
           <p v-if="settings.enabled" class="settings-endpoint-line">{{ settings.base_url }}</p>
@@ -497,8 +491,7 @@ onMounted(() => {
       <template v-if="settings">
         <section class="settings-section">
           <header class="settings-section-head">
-            <span>一 · 择炉</span>
-            <h2>选一家服务商</h2>
+            <h2>服务商</h2>
             <p>选中后自动填好接口地址；模型名可以自由修改。</p>
           </header>
           <div v-for="group in groups" :key="group.key" class="provider-group">
@@ -523,7 +516,6 @@ onMounted(() => {
 
         <section class="settings-section">
           <header class="settings-section-head">
-            <span>二 · 接线</span>
             <h2>Key 与模型名</h2>
             <p>Key 只提交给本机服务端，保存后不再回显。</p>
           </header>
@@ -603,10 +595,10 @@ onMounted(() => {
 
             <div class="settings-actions">
               <button class="settings-btn settings-btn--test" type="button" :disabled="testing || !canSubmit" @click="test">
-                {{ testing ? '试火中…' : '测试连接' }}
+                {{ testing ? '测试中…' : '测试连接' }}
               </button>
               <button class="settings-btn settings-btn--save" type="button" :disabled="saving || !canSubmit || !writable" @click="save">
-                {{ saving ? '封存中…' : '保存并启用' }}
+                {{ saving ? '保存中…' : '保存并启用' }}
               </button>
             </div>
 
@@ -621,13 +613,11 @@ onMounted(() => {
 
         <section class="settings-section settings-backup">
           <header class="settings-section-head">
-            <span>三 · 备炉</span>
-            <h2>留一条换路</h2>
+            <h2>备用线路</h2>
             <p>主线路返回 429、请求超时或 5xx 时，自动改走这一条，解读不中断；鉴权失败与请求本身有误不切换，只切一次。</p>
           </header>
 
           <div v-if="fallback?.enabled" class="settings-backup-current">
-            <span class="settings-backup-seal">备</span>
             <div>
               <b>{{ fallback.provider_name }} · {{ fallback.model }}</b>
               <small>{{ fallback.base_url }}</small>
@@ -709,10 +699,10 @@ onMounted(() => {
 
             <div class="settings-actions">
               <button class="settings-btn settings-btn--test" type="button" :disabled="fbTesting || !fbCanSubmit" @click="testFallback">
-                {{ fbTesting ? '试火中…' : '测试备用线路' }}
+                {{ fbTesting ? '测试中…' : '测试备用线路' }}
               </button>
               <button class="settings-btn settings-btn--save" type="button" :disabled="fbSaving || !fbCanSubmit || !writable" @click="saveFallback">
-                {{ fbSaving ? '封存中…' : fallback?.enabled ? '换上这条' : '立为备炉' }}
+                {{ fbSaving ? '保存中…' : fallback?.enabled ? '保存备用' : '设为备用' }}
               </button>
               <button
                 v-if="fallback?.source === 'file'"
@@ -721,7 +711,7 @@ onMounted(() => {
                 :disabled="fbClearing || !writable"
                 @click="removeFallback"
               >
-                {{ fbConfirming ? '再点一次确认撤去' : '撤去备用线路' }}
+                {{ fbConfirming ? '再点一次确认移除' : '移除备用线路' }}
               </button>
               <button v-if="fbConfirming" type="button" class="text-btn" @click="fbConfirming = false">取消</button>
             </div>
@@ -737,12 +727,12 @@ onMounted(() => {
         </section>
 
         <aside class="settings-note">
-          <span>四 · 守则</span>
+          <span>说明</span>
           <p>网页保存的 Key 以 AES-GCM 加密落盘（0600），环境变量 Key 不落盘；页面只显示尾号。公开部署请加 HTTPS、反代鉴权与限流。</p>
           <p>网页配置优先于 <code>MINGYUN_AI_*</code> 环境变量；撤去后回落到环境变量。备用线路同理，对应 <code>MINGYUN_AI_FALLBACK_*</code>。</p>
           <div class="settings-danger" v-if="settings.source === 'file'">
             <button type="button" :disabled="clearing || !writable" @click="removeConfig">
-              {{ confirmingClear ? '再点一次确认撤去' : '撤去网页配置' }}
+              {{ confirmingClear ? '再点一次确认移除' : '移除网页配置' }}
             </button>
             <button v-if="confirmingClear" type="button" class="text-btn" @click="confirmingClear = false">取消</button>
           </div>
@@ -753,3 +743,195 @@ onMounted(() => {
     </div>
   </section>
 </template>
+
+<style scoped>
+.settings-view {
+  padding-top: 2px;
+}
+
+.settings-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-back {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 3px 0 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.settings-back:hover {
+  color: var(--cinnabar);
+}
+
+.settings-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-head h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.settings-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.settings-head .settings-status {
+  flex: none;
+  margin-top: 4px;
+}
+
+.settings-view .settings-body {
+  padding-bottom: 48px;
+}
+
+.settings-view .settings-section {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.settings-view .settings-section-head {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.settings-view .settings-section-head h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.settings-view .settings-section-head p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--mute-text);
+}
+
+.settings-view .settings-current {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 16px;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.settings-view .settings-current::after {
+  display: none;
+}
+
+.settings-view .settings-kicker {
+  font-size: 11px;
+  letter-spacing: 0;
+  color: var(--mute-text);
+}
+
+.settings-view .settings-current-copy h2 {
+  margin: 2px 0 4px;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.settings-view .settings-current-facts {
+  gap: 8px 18px;
+  padding-left: 16px;
+}
+
+.settings-view .settings-current-facts dt {
+  letter-spacing: 0;
+}
+
+.settings-view .settings-current-facts dd {
+  font-family: inherit;
+  font-size: 12.5px;
+}
+
+.settings-view .provider-group h3::before {
+  display: none;
+}
+
+.settings-view .provider-card.is-active {
+  outline: 1px solid var(--cinnabar);
+  box-shadow: none;
+}
+
+.settings-view .settings-btn--save {
+  box-shadow: none;
+}
+
+.settings-view .settings-btn--save:hover:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+
+.settings-view .settings-backup-seal {
+  display: none;
+}
+
+.settings-view .settings-note {
+  margin-top: 26px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.settings-view .settings-note > span {
+  color: var(--ink-2);
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-view .settings-note > p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+@media (max-width: 760px) {
+  .settings-head {
+    flex-wrap: wrap;
+  }
+
+  .settings-head .settings-status {
+    margin-top: 0;
+  }
+
+  .settings-view .settings-current {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-view .settings-current-facts {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+</style>

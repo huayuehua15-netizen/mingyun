@@ -25,6 +25,29 @@ type Record struct {
 	// SnapshotHash 是盘面内容指纹，见 SnapshotHash。写入时留空则由存储侧补算，
 	// 这样内存与文件后端不需要改也能带上这个字段。
 	SnapshotHash string `json:"snapshot_hash,omitempty"`
+	// 验案闭环：本人复盘（应/半应/不应/未应）、复盘笔记与解读批注。
+	// 这些不是模型产物，只随 PATCH /charts/{id}/review 更新。
+	Outcome     string    `json:"outcome,omitempty"`
+	OutcomeNote string    `json:"outcome_note,omitempty"`
+	OutcomeAt   time.Time `json:"outcome_at,omitempty"`
+	Notes       string    `json:"notes,omitempty"`
+	NotesAt     time.Time `json:"notes_at,omitempty"`
+}
+
+// Review 一张盘的验案复盘字段。空字符串表示清空该项。
+type Review struct {
+	Outcome     string
+	OutcomeNote string
+	OutcomeAt   time.Time
+	Notes       string
+	NotesAt     time.Time
+}
+
+// ReviewStore 验案复盘的存储能力。SQLite 与内存实现支持；文件后端不支持，
+// 调用方用类型断言探测，取不到时按「该后端不支持复盘字段」处理。
+type ReviewStore interface {
+	// SaveReview 覆盖一张盘的复盘字段。盘面不存在时 found 为 false。
+	SaveReview(chartID string, review Review) (rec Record, found bool, err error)
 }
 
 // ListOptions 列表查询参数。
@@ -77,6 +100,23 @@ func (m *Memory) Get(id string) (Record, bool) {
 	defer m.mu.RUnlock()
 	rec, ok := m.byID[id]
 	return rec, ok
+}
+
+// SaveReview 覆盖一条记录的复盘字段，语义与 SQLite.SaveReview 一致。
+func (m *Memory) SaveReview(chartID string, review Review) (Record, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	rec, ok := m.byID[chartID]
+	if !ok {
+		return Record{}, false, nil
+	}
+	rec.Outcome = review.Outcome
+	rec.OutcomeNote = review.OutcomeNote
+	rec.OutcomeAt = review.OutcomeAt
+	rec.Notes = review.Notes
+	rec.NotesAt = review.NotesAt
+	m.byID[chartID] = rec
+	return rec, true, nil
 }
 
 // List 按创建时间倒序返回记录，并给出过滤后的总数。

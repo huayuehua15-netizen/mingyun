@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import type { ArchiveEntry, ArchiveStatus, ChartView } from '../types'
+import type { ArchiveEntry, ArchiveStatus, ChartView, OutcomeKey } from '../types'
 import { fetchChart, fetchChartList } from '../api'
 import type { ChartSummary } from '../api'
 import GameArchiveDetail from './GameArchiveDetail.vue'
-import SeasonalFlower from './SeasonalFlower.vue'
+
+interface ReviewPatch {
+  outcome?: OutcomeKey | ''
+  outcome_note?: string
+}
 
 const props = defineProps<{ entries: ArchiveEntry[]; notice?: string }>()
 const emit = defineEmits<{
@@ -17,23 +21,10 @@ const emit = defineEmits<{
   (e: 'delete', entry: ArchiveEntry): void
   (e: 'clear'): void
   (e: 'export'): void
+  (e: 'review', entry: ArchiveEntry, patch: ReviewPatch): void
 }>()
 
-const currentMonth = new Date().getMonth() + 1
-
 type FilterKey = 'all' | 'ai' | 'offline' | 'pending' | 'error'
-
-// 空态底部的八卦纹样：lines 自上而下，1 为阳爻，0 为阴爻。
-const hexagrams = [
-  { name: '乾', lines: [1, 1, 1] },
-  { name: '兑', lines: [0, 1, 1] },
-  { name: '离', lines: [1, 0, 1] },
-  { name: '震', lines: [0, 0, 1] },
-  { name: '巽', lines: [1, 1, 0] },
-  { name: '坎', lines: [0, 1, 0] },
-  { name: '艮', lines: [1, 0, 0] },
-  { name: '坤', lines: [0, 0, 0] }
-] as const
 
 const query = ref('')
 const filter = ref<FilterKey>('all')
@@ -214,6 +205,73 @@ function subtitleOf(entry: ArchiveEntry): string {
   return methodLabel(entry)
 }
 
+const OUTCOME_LABELS: Record<OutcomeKey, string> = {
+  hit: '应',
+  partial: '半应',
+  miss: '不应',
+  pending: '未应'
+}
+
+function outcomeLabel(entry: ArchiveEntry): string {
+  return entry.outcome ? OUTCOME_LABELS[entry.outcome] ?? '' : ''
+}
+
+interface MethodStat {
+  method: string
+  label: string
+  total: number
+  hit: number
+  partial: number
+  miss: number
+  pending: number
+  unmarked: number
+}
+
+const methodStats = computed<MethodStat[]>(() => {
+  const map = new Map<string, MethodStat>()
+  for (const entry of props.entries) {
+    const key = entry.method || entry.chart.method || 'liuyao'
+    let stat = map.get(key)
+    if (!stat) {
+      stat = { method: key, label: methodName(key), total: 0, hit: 0, partial: 0, miss: 0, pending: 0, unmarked: 0 }
+      map.set(key, stat)
+    }
+    stat.total += 1
+    if (entry.outcome === 'hit') stat.hit += 1
+    else if (entry.outcome === 'partial') stat.partial += 1
+    else if (entry.outcome === 'miss') stat.miss += 1
+    else if (entry.outcome === 'pending') stat.pending += 1
+    else stat.unmarked += 1
+  }
+  return [...map.values()].sort((a, b) => b.total - a.total || a.label.localeCompare(b.label, 'zh-CN'))
+})
+
+const reviewTotals = computed(() => {
+  const totals = { hit: 0, partial: 0, miss: 0, pending: 0, unmarked: 0 }
+  for (const stat of methodStats.value) {
+    totals.hit += stat.hit
+    totals.partial += stat.partial
+    totals.miss += stat.miss
+    totals.pending += stat.pending
+    totals.unmarked += stat.unmarked
+  }
+  return totals
+})
+
+const verifiedTotal = computed(() => reviewTotals.value.hit + reviewTotals.value.partial + reviewTotals.value.miss)
+
+function hasVerified(stat: MethodStat): boolean {
+  return stat.hit + stat.partial + stat.miss > 0
+}
+
+/** 应验率：半应按半个计入已出结果（应 + 半应 + 不应）的占比。 */
+function verifyRateText(stat: MethodStat): string {
+  const verified = stat.hit + stat.partial + stat.miss
+  if (!verified) return '—'
+  const rate = ((stat.hit + stat.partial * 0.5) / verified) * 100
+  return `${Math.round(rate)}%`
+}
+
 function followupCount(entry: ArchiveEntry): number {
   return (entry.followups ?? []).filter(
     (turn) => turn.role === 'assistant' && turn.status === 'done'
@@ -323,23 +381,43 @@ function requestClear() {
 
 <template>
   <section class="archive-view">
-    <span class="view-watermark" aria-hidden="true">藏</span>
-    <header class="scene-bar scene-bar--page">
-      <button class="scene-back" @click="$emit('home')">← 山门</button>
-      <div class="scene-heading">
-        <span>藏 · 卦历</span>
+    <header class="archive-top">
+      <button class="archive-back" @click="$emit('home')">← 案头</button>
+      <div class="archive-top-main">
         <h1>卦历</h1>
-        <SeasonalFlower class="scene-seasonal" :month="currentMonth" />
+        <p>每次起盘自动留档，完整盘面、要点与当时解读都收在这里；点一则展开详情。</p>
       </div>
-      <div class="archive-count"><b :key="entries.length">{{ entries.length }}</b><span>则</span></div>
+      <div class="archive-total"><b :key="entries.length">{{ entries.length }}</b><span>则记录</span></div>
     </header>
 
     <p v-if="notice" :key="notice" class="archive-import-notice" role="status">{{ notice }}</p>
 
     <div v-if="entries.length" class="archive-body">
-      <p class="archive-intro">
-        每次起盘自动留档，完整盘面、关键事实与当时解读都收在这里；点一则展开详情。起盘时盘面会提交给本机 API，解读原文只留在这台浏览器。
-      </p>
+      <section class="archive-stats" aria-label="分术应验统计">
+        <header class="archive-stats-head">
+          <h2>应验统计</h2>
+          <span>
+            已验 {{ verifiedTotal }} 则 · 应 {{ reviewTotals.hit }} · 半应 {{ reviewTotals.partial }} · 不应
+            {{ reviewTotals.miss }} · 未应 {{ reviewTotals.pending }} · 未标 {{ reviewTotals.unmarked }}
+          </span>
+        </header>
+        <div class="archive-stats-list">
+          <div v-for="stat in methodStats" :key="stat.method" class="archive-stats-row">
+            <b class="archive-stats-method">{{ stat.label }}</b>
+            <span class="archive-stats-nums">
+              <i class="is-hit">应 {{ stat.hit }}</i>
+              <i class="is-partial">半应 {{ stat.partial }}</i>
+              <i class="is-miss">不应 {{ stat.miss }}</i>
+              <i class="is-pending">未应 {{ stat.pending }}</i>
+              <i v-if="stat.unmarked" class="is-unmarked">未标 {{ stat.unmarked }}</i>
+            </span>
+            <span class="archive-stats-rate" :class="{ 'is-mute': !hasVerified(stat) }" :title="'应验率 =（应 + 半应×0.5）÷ 已验'">
+              <template v-if="hasVerified(stat)">应验率<b>{{ verifyRateText(stat) }}</b></template>
+              <template v-else>尚无结果</template>
+            </span>
+          </div>
+        </div>
+      </section>
 
       <div class="archive-main-column">
         <div class="archive-toolbar">
@@ -390,6 +468,7 @@ function requestClear() {
                 </em>
               </div>
               <div class="archive-meta">
+                <span v-if="outcomeLabel(entry)" class="archive-outcome" :class="`is-${entry.outcome}`">{{ outcomeLabel(entry) }}</span>
                 <span :class="statusClass(entry)">{{ statusLabel(entry) }}</span>
                 <time>{{ formatTime(entry.cast_at || entry.chart.created_at || entry.saved_at) }}</time>
               </div>
@@ -402,6 +481,7 @@ function requestClear() {
               @open="$emit('open', $event)"
               @followup="$emit('followup', $event)"
               @delete="requestDelete"
+              @review="$emit('review', entry, $event)"
             />
           </div>
         </div>
@@ -493,9 +573,8 @@ function requestClear() {
     </div>
 
     <div v-else class="archive-empty">
-      <div class="archive-empty-seal">空</div>
       <div class="archive-empty-main">
-        <h2>尚无卦历</h2>
+        <h2>还没有记录</h2>
         <p>先问一事，选一种术数起盘。盘面与解读会自动收进这里。</p>
         <div class="archive-empty-actions">
           <button class="seal-btn seal-btn--small" @click="$emit('cast')">去起一盘 <i>→</i></button>
@@ -528,47 +607,6 @@ function requestClear() {
               <i>{{ restoringId === item.chart_id ? '读取中' : '收入' }} →</i>
             </button>
           </div>
-        </div>
-      </div>
-      <div class="archive-empty-mark" aria-hidden="true">
-        <span>卷未成</span>
-        <span>事未问</span>
-      </div>
-    </div>
-
-    <div v-if="!entries.length" class="archive-empty-notes">
-      <div>
-        <span>一</span>
-        <b>问进退</b>
-        <p>这件事，此刻该进还是该退？</p>
-      </div>
-      <div>
-        <span>二</span>
-        <b>问成败</b>
-        <p>这桩合作、这次考试，能否成？</p>
-      </div>
-      <div>
-        <span>三</span>
-        <b>问应期</b>
-        <p>若成，大约落在什么时候？</p>
-      </div>
-    </div>
-
-    <div v-if="!entries.length" class="archive-empty-extra">
-      <div class="archive-empty-rules">
-        <span class="archive-empty-rules-title">凡例</span>
-        <ol>
-          <li><b>一</b>每起一盘，自动留一档；盘面与所问之事同存。</li>
-          <li><b>二</b>解读与追问原文同步存服务端，可按盘补回。</li>
-          <li><b>三</b>本机卦历最多 100 则；丢失后可从服务端盘面列表补录。</li>
-        </ol>
-      </div>
-      <div class="archive-empty-bagua" aria-hidden="true">
-        <div v-for="(trigram, ti) in hexagrams" :key="trigram.name" class="bagua-col" :style="{ '--n': ti }">
-          <span class="bagua-bars">
-            <i v-for="(line, li) in trigram.lines" :key="li" :class="{ 'is-broken': line === 0 }"></i>
-          </span>
-          <em>{{ trigram.name }}</em>
         </div>
       </div>
     </div>
@@ -741,5 +779,315 @@ function requestClear() {
   .archive-view {
     padding-bottom: 92px;
   }
+}
+
+/* 去 DEMO 化第二波：卦历页工具化 */
+.archive-view {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 0 40px;
+}
+
+.archive-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.archive-back {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 3px 0 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.archive-back:hover {
+  color: var(--cinnabar);
+}
+
+.archive-top-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.archive-top-main h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.archive-top-main p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.archive-total {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+.archive-total b {
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--cinnabar);
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-total span {
+  font-size: 12px;
+  color: var(--mute-text);
+}
+
+.archive-empty {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: none;
+  margin: 18px 0 0;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper-2);
+}
+
+.archive-empty::before {
+  display: none;
+}
+
+.archive-empty h2 {
+  margin: 0 0 6px;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.archive-empty p {
+  max-width: none;
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.archive-import-notice {
+  max-width: none;
+  margin: 14px 0 0;
+}
+
+.archive-body {
+  margin-top: 16px;
+}
+
+/* 验案闭环：分术应验统计 + 行内结论标签 */
+.archive-stats {
+  grid-column: 1 / -1;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper-2);
+}
+
+.archive-stats-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 8px;
+}
+
+.archive-stats-head h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.archive-stats-head span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.archive-stats-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 116px;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line-2);
+  font-size: 12.5px;
+}
+
+.archive-stats-method {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.archive-stats-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.archive-stats-nums i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-stats-nums .is-hit {
+  color: var(--v-ok);
+}
+
+.archive-stats-nums .is-partial {
+  color: var(--v-partial);
+}
+
+.archive-stats-nums .is-miss {
+  color: var(--v-fail);
+}
+
+.archive-stats-nums .is-pending,
+.archive-stats-nums .is-unmarked {
+  color: var(--mute-text);
+}
+
+.archive-stats-rate {
+  text-align: right;
+  color: var(--ink-2);
+}
+
+.archive-stats-rate b {
+  margin-left: 6px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-stats-rate.is-mute {
+  color: var(--mute-text);
+}
+
+.archive-outcome {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--mute-text);
+}
+
+.archive-outcome.is-hit {
+  color: var(--v-ok);
+}
+
+.archive-outcome.is-partial {
+  color: var(--v-partial);
+}
+
+.archive-outcome.is-miss {
+  color: var(--v-fail);
+}
+
+@media (max-width: 640px) {
+  .archive-stats-row {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .archive-stats-rate {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
+
+/* 卦历正文与侧栏：与首页工作台同一套线条与字号 */
+.archive-tally,
+.archive-latest {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper-2);
+}
+
+.archive-tally b {
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.archive-tally p {
+  border-top-color: var(--line-2);
+  font-size: 11.5px;
+}
+
+.archive-latest h3 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.archive-latest dd {
+  font-family: inherit;
+  font-size: 11.5px;
+}
+
+.archive-latest-btn {
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+.archive-tool,
+.archive-filter {
+  font-size: 11.5px;
+  letter-spacing: 0;
+}
+
+.archive-search input {
+  font-size: 12.5px;
+}
+
+.archive-search > span {
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--mute-text);
+}
+
+.archive-no {
+  font-family: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-row {
+  gap: 14px;
+  padding: 13px 10px 13px 0;
+}
+
+.archive-meta {
+  gap: 4px;
+  letter-spacing: 0;
+}
+
+.archive-meta time {
+  font-size: 11px;
 }
 </style>

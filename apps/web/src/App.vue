@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { castChart, castLiuYao, fetchAISettings, fetchCalendar, fetchMessages, streamFollowup, streamInterpret } from './api'
-import type { AISettingsView, CastMethod, CastRequest, InterpretEvent, MessageView } from './api'
-import type { ArchiveEntry, CalendarContext, ChartPayload, ChartView, FollowupMessage, ViewName } from './types'
+import { castChart, castLiuYao, fetchAISettings, fetchCalendar, fetchMessages, patchChartReview, streamFollowup, streamInterpret } from './api'
+import type { AISettingsView, CastMethod, CastRequest, InterpretEvent, MessageView, ReviewPatch } from './api'
+import type { ArchiveEntry, CalendarContext, ChartPayload, ChartView, FollowupMessage, OutcomeKey, ReadingVersion, ViewName } from './types'
 import type { AcademyMethodId, AcademyMode } from './data/academy'
 import {
   isBaZiPayload,
@@ -63,19 +63,6 @@ const methodLabel = computed(
       bazi: '八字四柱'
     })[method.value]
 )
-const methodMeta = computed(
-  () =>
-    ({
-      liuyao: { volume: '卷一', glyph: '卦', steps: ['问事', '摇卦', '解卦'] },
-      daliuren: { volume: '卷二', glyph: '课', steps: ['定时', '成课', '断课'] },
-      ziwei: { volume: '卷三', glyph: '盘', steps: ['生辰', '安星', '读盘'] },
-      xiaoliuren: { volume: '卷四', glyph: '课', steps: ['问事', '起课', '断课'] },
-      meihua: { volume: '卷五', glyph: '卦', steps: ['起卦', '成卦', '断卦'] },
-      qimen: { volume: '卷六', glyph: '局', steps: ['定时', '起局', '断局'] },
-      bazi: { volume: '卷七', glyph: '盘', steps: ['生辰', '排柱', '读盘'] }
-    })[method.value]
-)
-
 const questionPresets = computed(() => {
   const presets: Record<CastMethod, string[]> = {
     liuyao: ['这次考试能否通过？', '这次比赛能否晋级？', '这次面试能否拿到 offer？', '这桩合作能否谈成？'],
@@ -107,18 +94,6 @@ watch(
   { immediate: true }
 )
 
-function stepDone(index: number): boolean {
-  if (index === 2) return !!chart.value
-  if (method.value === 'liuyao') return index === 0 ? questionReady.value : tosses.value.length > 0
-  if (method.value === 'daliuren') return index === 0 ? !!daliurenAt.value && questionReady.value : !!chart.value
-  if (method.value === 'xiaoliuren' || method.value === 'qimen') {
-    return index === 0 ? !!quickAt.value && questionReady.value : !!chart.value
-  }
-  if (method.value === 'meihua') {
-    return index === 0 ? questionReady.value && (meihuaMode.value === 'time' || meihuaNumbersReady.value) : !!chart.value
-  }
-  return index === 0 ? birthReady.value : !!chart.value
-}
 const archive = ref<ArchiveEntry[]>([])
 const archiveNotice = ref('')
 let archiveNoticeTimer: number | undefined
@@ -208,14 +183,12 @@ const baZiPayload = computed(() => {
   return payload && isBaZiPayload(payload) ? payload : null
 })
 
-const castTitle = computed(() => (chart.value ? '盘已定' : `案上起${chartUnit.value}`))
-
 const emptyCopy = computed(() => {
   switch (method.value) {
     case 'daliuren':
       return {
         seal: '未课',
-        hint: '定此刻 · 起一课',
+        hint: '定好起课时刻，再起一课',
         steps: [
           ['定时', '月将加时，课随刻转'],
           ['成课', '四课三传，十二天将'],
@@ -225,7 +198,7 @@ const emptyCopy = computed(() => {
     case 'ziwei':
       return {
         seal: '未盘',
-        hint: '填生辰 · 安一盘',
+        hint: '填好生辰，再排命盘',
         steps: [
           ['生辰', '公历农历皆可，闰月有口径'],
           ['安星', '命身十二宫，主辅四化'],
@@ -235,7 +208,7 @@ const emptyCopy = computed(() => {
     case 'xiaoliuren':
       return {
         seal: '未课',
-        hint: '定此刻 · 起一课',
+        hint: '定好起课时刻，再起一课',
         steps: [
           ['问事', '近期一件具体事，越具体越好'],
           ['起课', '农历月日时，三宫落六神'],
@@ -245,7 +218,7 @@ const emptyCopy = computed(() => {
     case 'meihua':
       return {
         seal: '未卦',
-        hint: '定方式 · 起一卦',
+        hint: '选时间或报数，再起一卦',
         steps: [
           ['问事', '时间起卦或报数起卦皆可'],
           ['成卦', '本卦互卦变卦，体用生克'],
@@ -255,7 +228,7 @@ const emptyCopy = computed(() => {
     case 'bazi':
       return {
         seal: '未盘',
-        hint: '填生辰 · 排四柱',
+        hint: '填好生辰，再排四柱',
         steps: [
           ['生辰', '公历农历皆可，支持真太阳时'],
           ['排柱', '四柱十神藏干，大运流年'],
@@ -265,7 +238,7 @@ const emptyCopy = computed(() => {
     case 'qimen':
       return {
         seal: '未局',
-        hint: '定此刻 · 起一局',
+        hint: '定好起局时刻，再起一局',
         steps: [
           ['定时', '节气定阴阳遁，符头定三元'],
           ['起局', '九宫三奇六仪，值符值使'],
@@ -275,7 +248,7 @@ const emptyCopy = computed(() => {
     default:
       return {
         seal: '未占',
-        hint: '心诚则灵 · 先问一事',
+        hint: '先写所问，再摇六爻成卦',
         steps: [
           ['问事', '问题越具体，盘越好读'],
           ['摇卦', '六次铜钱，自下而上'],
@@ -532,38 +505,25 @@ const castLabel = computed(() => {
     if (method.value === 'qimen') return '起局中'
     return '排盘中'
   }
-  if (shaking.value) return '摇卦中'
-  if (chart.value) {
-    if (method.value === 'ziwei' || method.value === 'bazi') return '再 排 盘'
-    if (method.value === 'daliuren' || method.value === 'xiaoliuren') return '再 起 课'
-    if (method.value === 'qimen') return '再 起 局'
-    return '再 起 卦'
-  }
-  if (method.value === 'ziwei') return '排 命 盘'
-  if (method.value === 'bazi') return '排 八 字'
+  if (shaking.value) return '摇卦中…'
+  if (method.value === 'ziwei') return '排命盘'
+  if (method.value === 'bazi') return '排八字'
   if (method.value === 'daliuren' || method.value === 'xiaoliuren') {
-    return questionReady.value ? '起 课' : '先 问 一 事'
+    return questionReady.value ? '起课' : '先写所问之事'
   }
-  if (method.value === 'qimen') return questionReady.value ? '起 局' : '先 问 一 事'
+  if (method.value === 'qimen') return questionReady.value ? '起局' : '先写所问之事'
   if (method.value === 'meihua') {
-    if (!questionReady.value) return '先 问 一 事'
-    if (meihuaMode.value === 'numbers' && !meihuaNumbersReady.value) return '补 两 个 数'
-    return '起 卦'
+    if (!questionReady.value) return '先写所问之事'
+    if (meihuaMode.value === 'numbers' && !meihuaNumbersReady.value) return '补两个数'
+    return '起卦'
   }
-  if (!questionReady.value) return '先 问 一 事'
-  if (mode.value === 'manual') return '起 卦'
+  if (!questionReady.value) return '先写所问之事'
+  if (mode.value === 'manual') return '起卦'
   if (tosses.value.length >= 6) return '重试成卦'
-  return `摇 ${GUAS[tosses.value.length]}`
+  return `摇${GUAS[tosses.value.length]}`
 })
 
 const castDisabled = computed(() => shaking.value || submitting.value || !methodReady.value)
-
-const castStep = computed(() => {
-  if (chart.value) return 2
-  const ready = method.value === 'ziwei' || method.value === 'bazi' ? birthReady.value : questionReady.value
-  if (ready) return 1
-  return 0
-})
 
 function syncFromHash() {
   const next = window.location.hash.replace(/^#\/?/, '') as ViewName
@@ -678,6 +638,30 @@ function summaryFields(payload: ChartPayload) {
   }
 }
 
+const OUTCOME_KEYS: OutcomeKey[] = ['hit', 'partial', 'miss', 'pending']
+
+function normalizeOutcome(value: unknown): OutcomeKey | '' {
+  return typeof value === 'string' && (OUTCOME_KEYS as string[]).includes(value) ? (value as OutcomeKey) : ''
+}
+
+function normalizeReadingVersions(value: unknown): ReadingVersion[] {
+  if (!Array.isArray(value)) return []
+  const out: ReadingVersion[] = []
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue
+    const raw = item as Partial<ReadingVersion>
+    if (typeof raw.reading !== 'string' || !raw.reading.trim()) continue
+    out.push({
+      id: raw.id || `v-${out.length + 1}-${raw.created_at || ''}`,
+      created_at: raw.created_at || '',
+      mode: raw.mode === 'ai' || raw.mode === 'offline' ? raw.mode : '',
+      model: raw.model || '',
+      reading: raw.reading
+    })
+  }
+  return out.slice(-5)
+}
+
 function normalizeArchiveEntry(item: unknown): ArchiveEntry | null {
   if (!item || typeof item !== 'object') return null
   const raw = item as Partial<ArchiveEntry>
@@ -715,6 +699,12 @@ function normalizeArchiveEntry(item: unknown): ArchiveEntry | null {
     reading,
     reading_error: raw.reading_error,
     followups: normalizeFollowupList(raw.followups),
+    outcome: normalizeOutcome(raw.outcome ?? chart.review?.outcome),
+    outcome_note: raw.outcome_note || chart.review?.outcome_note || '',
+    outcome_at: raw.outcome_at || chart.review?.outcome_at || '',
+    notes: raw.notes || chart.review?.notes || '',
+    notes_at: raw.notes_at || chart.review?.notes_at || '',
+    reading_versions: normalizeReadingVersions(raw.reading_versions),
     chart
   }
 }
@@ -747,7 +737,20 @@ function upsertArchiveEntry(
   patch: Partial<
     Pick<
       ArchiveEntry,
-      'question' | 'status' | 'mode' | 'model' | 'reading' | 'reading_error' | 'read_at' | 'followups'
+      | 'question'
+      | 'status'
+      | 'mode'
+      | 'model'
+      | 'reading'
+      | 'reading_error'
+      | 'read_at'
+      | 'followups'
+      | 'outcome'
+      | 'outcome_note'
+      | 'outcome_at'
+      | 'notes'
+      | 'notes_at'
+      | 'reading_versions'
     >
   >
 ): ArchiveEntry {
@@ -772,6 +775,12 @@ function upsertArchiveEntry(
     reading: patch.reading ?? existing?.reading ?? '',
     reading_error: patch.reading_error ?? existing?.reading_error,
     followups: patch.followups ?? existing?.followups ?? [],
+    outcome: patch.outcome ?? existing?.outcome ?? '',
+    outcome_note: patch.outcome_note ?? existing?.outcome_note ?? '',
+    outcome_at: patch.outcome_at ?? existing?.outcome_at ?? '',
+    notes: patch.notes ?? existing?.notes ?? '',
+    notes_at: patch.notes_at ?? existing?.notes_at ?? '',
+    reading_versions: patch.reading_versions ?? existing?.reading_versions ?? [],
     chart: chartData
   }
   archive.value = [entry, ...archive.value.filter((item) => item.chart_id !== entry.chart_id)].slice(
@@ -795,13 +804,19 @@ function recordCurrentChart(chartData: ChartView) {
 }
 
 function restoreArchiveChart(chartData: ChartView) {
+  const review = chartData.review
   upsertArchiveEntry(chartData, {
     question: chartData.question,
     status: 'pending',
     mode: '',
     model: '',
     reading: '',
-    reading_error: ''
+    reading_error: '',
+    outcome: normalizeOutcome(review?.outcome),
+    outcome_note: review?.outcome_note || '',
+    outcome_at: review?.outcome_at || '',
+    notes: review?.notes || '',
+    notes_at: review?.notes_at || ''
   })
 }
 
@@ -809,14 +824,104 @@ function saveCurrentReading() {
   const current = chart.value
   const text = reading.value.text.trim()
   if (!current || !text) return
+  const existing = archive.value.find((item) => item.chart_id === current.chart_id)
+  let versions = existing?.reading_versions ?? []
+  const prev = existing?.reading?.trim() ?? ''
+  // 重新解读出了新正文：旧版收进 reading_versions，最新一版仍放 reading。
+  if (prev && prev !== text) {
+    const version: ReadingVersion = {
+      id: `ver-${Date.now()}`,
+      created_at: existing?.read_at || existing?.saved_at || new Date().toISOString(),
+      mode: existing?.mode || '',
+      model: existing?.model || '',
+      reading: prev
+    }
+    versions = [...versions, version].slice(-5)
+  }
   upsertArchiveEntry(current, {
     status: 'done',
     mode: reading.value.mode,
     model: reading.value.model,
     reading: text,
     read_at: new Date().toISOString(),
-    reading_error: ''
+    reading_error: '',
+    reading_versions: versions
   })
+}
+
+/* ---- 验案闭环：本人批注（解读页） + 应验复盘（卦历） ---- */
+
+const currentReadingVersions = computed<ReadingVersion[]>(() => currentArchiveEntry.value?.reading_versions ?? [])
+const noteDraft = ref('')
+const noteState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
+let noteTimer: number | undefined
+
+watch(
+  () => chart.value?.chart_id ?? '',
+  () => {
+    if (noteTimer) {
+      window.clearTimeout(noteTimer)
+      noteTimer = undefined
+    }
+    noteDraft.value = currentArchiveEntry.value?.notes ?? ''
+    noteState.value = 'idle'
+  },
+  { immediate: true }
+)
+
+function persistNote() {
+  const current = chart.value
+  if (!current) return
+  const existing = archive.value.find((item) => item.chart_id === current.chart_id)
+  const text = noteDraft.value.trim()
+  if (text === (existing?.notes ?? '')) return
+  const now = new Date().toISOString()
+  upsertArchiveEntry(current, { notes: text, notes_at: text ? now : '' })
+  noteState.value = 'saving'
+  patchChartReview(current.chart_id, { notes: text })
+    .then(() => {
+      if (chart.value?.chart_id === current.chart_id) noteState.value = 'saved'
+    })
+    .catch(() => {
+      if (chart.value?.chart_id === current.chart_id) noteState.value = 'error'
+    })
+}
+
+function onNoteInput() {
+  noteState.value = 'idle'
+  if (noteTimer) window.clearTimeout(noteTimer)
+  noteTimer = window.setTimeout(() => {
+    noteTimer = undefined
+    persistNote()
+  }, 700)
+}
+
+function onNoteBlur() {
+  if (noteTimer) {
+    window.clearTimeout(noteTimer)
+    noteTimer = undefined
+  }
+  persistNote()
+}
+
+/** 卦历详情里改应验结论或复盘笔记：本机先存，再同步服务端。 */
+function onReviewChange(entry: ArchiveEntry, patch: { outcome?: OutcomeKey | ''; outcome_note?: string }) {
+  const now = new Date().toISOString()
+  const nextOutcome = patch.outcome ?? entry.outcome ?? ''
+  const nextNote = patch.outcome_note ?? entry.outcome_note ?? ''
+  upsertArchiveEntry(entry.chart, {
+    ...(patch.outcome !== undefined ? { outcome: patch.outcome } : {}),
+    ...(patch.outcome_note !== undefined ? { outcome_note: patch.outcome_note } : {}),
+    outcome_at: nextOutcome || nextNote ? now : ''
+  })
+  const payload: ReviewPatch = {}
+  if (patch.outcome !== undefined) payload.outcome = patch.outcome
+  if (patch.outcome_note !== undefined) payload.outcome_note = patch.outcome_note
+  if (Object.keys(payload).length) {
+    patchChartReview(entry.chart_id, payload).catch(() => {
+      // 本机已存；服务端暂不可达时静默，下次改动会再次同步。
+    })
+  }
 }
 
 function markReadingError() {
@@ -1293,6 +1398,18 @@ function reset() {
 
 function startAnother() {
   reset()
+  nextTick(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    questionEl.value?.focus()
+  })
+}
+
+/** 再起一盘：清掉当前盘与解读，保留所问文字，回到工作台可直接改问或换术。 */
+function recast() {
+  resetReading()
+  chart.value = null
+  tosses.value = []
+  error.value = ''
   nextTick(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
     questionEl.value?.focus()
@@ -1863,50 +1980,37 @@ function formatTime(iso: string): string {
       />
 
       <section v-else-if="view === 'cast'" key="cast" class="scene-view cast-view">
-        <span class="view-watermark" aria-hidden="true">{{ methodMeta.glyph }}</span>
-        <header class="scene-bar">
+        <header class="tk-bar">
           <button class="scene-back" @click="navigate('home')">← 案头</button>
-          <div class="scene-heading">
-            <span>{{ methodMeta.volume }} · {{ methodLabel }}</span>
-            <h1>{{ castTitle }}</h1>
-            <p v-if="jieqiNote" class="scene-jieqi" aria-hidden="true">
-              <i class="scene-jieqi-seal">节</i>{{ jieqiNote }}
-            </p>
-            <button class="scene-learn" type="button" @click="openAcademy(method, 'lesson')">
-              新手教学
-              <i aria-hidden="true">→</i>
-            </button>
-          </div>
-          <div class="scene-steps" :aria-label="`${methodLabel}起盘进度`">
-            <template v-for="(step, i) in methodMeta.steps" :key="step">
-              <span :class="{ 'is-done': stepDone(i), 'is-active': castStep === i }">{{ step }}</span>
-              <i v-if="i < 2"></i>
-            </template>
+          <h1>{{ methodLabel }}<span v-if="chart"> · 盘已定</span></h1>
+          <span v-if="jieqiNote" class="tk-bar-note">{{ jieqiNote }}</span>
+          <div class="tk-bar-right">
+            <button class="tk-link" type="button" @click="openAcademy(method, 'lesson')">新手教学 →</button>
           </div>
         </header>
 
-        <div class="scene-body">
-          <section id="cast" class="cast-panel">
-      <div class="method-tabs" role="tablist" aria-label="选择术数">
+        <div class="scene-body cast-body">
+          <section id="cast" class="tk-cast-panel" :class="{ 'is-docked': !!chart }">
+            <template v-if="!chart">
+      <div class="tk-methods" role="tablist" aria-label="选择术数">
         <button
           v-for="item in methodTabs"
           :key="item.key"
-          class="method-tab"
+          class="tk-method"
           :class="{ 'is-active': method === item.key }"
           role="tab"
           :aria-selected="method === item.key"
           @click="switchMethod(item.key)"
         >
-          <b>{{ item.name }}</b>
-          <span>{{ item.note }}</span>
+          {{ item.name }}
         </button>
       </div>
 
-      <div class="cast-row" :key="method" :class="{ 'is-simple': method !== 'liuyao' }">
-        <div class="ask">
+      <div class="tk-ask-row" :key="method">
+        <div class="tk-ask">
           <label for="question">
             所问之事
-            <span>{{ method === 'ziwei' || method === 'bazi' ? '可留空 · 只看命盘' : 'QUESTION' }}</span>
+            <span v-if="method === 'ziwei' || method === 'bazi'">可留空 · 只看命盘</span>
             <em
               v-if="method !== 'ziwei' && method !== 'bazi'"
               class="question-count"
@@ -1917,7 +2021,7 @@ function formatTime(iso: string): string {
             id="question"
             ref="questionEl"
             v-model="question"
-            rows="3"
+            rows="2"
             maxlength="1000"
             :placeholder="
               method === 'ziwei'
@@ -1948,25 +2052,37 @@ function formatTime(iso: string): string {
             </button>
           </div>
         </div>
-        <div v-if="method === 'liuyao'" class="mode-switch">
-          <button class="mode-btn" :class="{ 'is-active': mode === 'coin' }" @click="setMode('coin')">
-            铜钱摇卦
-          </button>
-          <button class="mode-btn" :class="{ 'is-active': mode === 'manual' }" @click="setMode('manual')">
-            手动录入
+        <div class="tk-ask-actions">
+          <div v-if="method === 'liuyao'" class="tk-seg">
+            <button class="tk-seg-btn" :class="{ 'is-active': mode === 'coin' }" @click="setMode('coin')">
+              铜钱摇卦
+            </button>
+            <button class="tk-seg-btn" :class="{ 'is-active': mode === 'manual' }" @click="setMode('manual')">
+              手动录入
+            </button>
+          </div>
+          <button
+            class="cast-btn"
+            :class="{ 'is-need-question': needsQuestion, 'is-tossing': shaking }"
+            :disabled="castDisabled"
+            @click="onCast"
+          >
+            {{ castLabel }}
           </button>
         </div>
-        <button
-          class="cast-btn"
-          :class="{ 'is-need-question': needsQuestion, 'is-tossing': shaking }"
-          :disabled="castDisabled"
-          @click="onCast"
-        >
-          {{ castLabel }}
-        </button>
       </div>
+            </template>
+            <div v-else class="tk-cast-summary">
+              <div class="tk-cast-summary-main">
+                <span>所问</span>
+                <b>{{ chart.question || question.trim() || '未记所问之事' }}</b>
+              </div>
+              <div class="tk-bar-right">
+                <button class="tk-link" type="button" @click="recast">再起一盘</button>
+              </div>
+            </div>
 
-      <div v-if="method === 'daliuren'" class="method-form">
+      <div v-if="!chart && method === 'daliuren'" class="method-form">
         <div class="method-form-copy">
           <span>起课时间</span>
           <p>月将加时，天地盘随时而定。默认取此刻，也可回到想问的那一分钟。</p>
@@ -1980,7 +2096,7 @@ function formatTime(iso: string): string {
         </div>
       </div>
 
-      <div v-if="method === 'xiaoliuren' || method === 'qimen'" class="method-form">
+      <div v-if="!chart && (method === 'xiaoliuren' || method === 'qimen')" class="method-form">
         <div class="method-form-copy">
           <span>{{ method === 'xiaoliuren' ? '起课时间' : '起局时间' }}</span>
           <p v-if="method === 'xiaoliuren'">
@@ -1999,17 +2115,17 @@ function formatTime(iso: string): string {
         </div>
       </div>
 
-      <div v-if="method === 'meihua'" class="method-form">
+      <div v-if="!chart && method === 'meihua'" class="method-form">
         <div class="method-form-copy">
           <span>起卦方式</span>
           <p>时间起卦取年支、农历月日时；报数起卦取两组数。动爻只取一处，体用按动爻所在卦为用。</p>
         </div>
         <div class="method-controls">
-          <div class="mode-switch">
-            <button class="mode-btn" :class="{ 'is-active': meihuaMode === 'time' }" @click="setMeiHuaMode('time')">
+          <div class="tk-seg">
+            <button class="tk-seg-btn" :class="{ 'is-active': meihuaMode === 'time' }" @click="setMeiHuaMode('time')">
               时间起卦
             </button>
-            <button class="mode-btn" :class="{ 'is-active': meihuaMode === 'numbers' }" @click="setMeiHuaMode('numbers')">
+            <button class="tk-seg-btn" :class="{ 'is-active': meihuaMode === 'numbers' }" @click="setMeiHuaMode('numbers')">
               报数起卦
             </button>
           </div>
@@ -2033,7 +2149,7 @@ function formatTime(iso: string): string {
         </div>
       </div>
 
-      <div v-if="method === 'ziwei' || method === 'bazi'" class="method-form">
+      <div v-if="!chart && (method === 'ziwei' || method === 'bazi')" class="method-form">
         <div class="method-form-copy">
           <span>出生信息</span>
           <p v-if="method === 'ziwei'">紫微以生辰安命身、定五行局、布十二宫。公历农历都可，闰月按所选口径处理。</p>
@@ -2077,7 +2193,7 @@ function formatTime(iso: string): string {
         <p class="method-hint">默认东经 113.39°、真太阳时开启；{{ method === 'ziwei' ? '子时按 23:00 换日。' : '立春换年、交节换月。' }}</p>
       </div>
 
-      <div v-if="method === 'liuyao' && mode === 'coin'" class="coin-strip">
+      <div v-if="!chart && method === 'liuyao' && mode === 'coin'" class="coin-strip">
         <div
           v-if="shaking"
           class="toss-overlay"
@@ -2140,7 +2256,7 @@ function formatTime(iso: string): string {
         </div>
       </div>
 
-      <div v-else-if="method === 'liuyao'" class="coin-strip is-manual">
+      <div v-else-if="!chart && method === 'liuyao'" class="coin-strip is-manual">
         <div v-for="(_, i) in manualLines" :key="i" class="cast-cell">
           <div class="cell-head">
             <span>{{ GUAS[i] }}</span>
@@ -2357,35 +2473,21 @@ function formatTime(iso: string): string {
       </div>
 
       <div v-else class="empty-board">
-        <div class="empty-seal">{{ emptyCopy.seal }}</div>
-        <div class="empty-copy">
-          <p class="empty-hint">{{ emptyCopy.hint }}</p>
-          <ol class="empty-steps">
-            <li v-for="(step, index) in emptyCopy.steps" :key="step[0]">
-              <i>{{ CN_NUMS[index] }}</i>
-              <div>
-                <b>{{ step[0] }}</b>
-                <em>{{ step[1] }}</em>
-              </div>
-            </li>
-          </ol>
-        </div>
-        <div class="empty-ornament" aria-hidden="true">
-          <div class="empty-hexagram">
-            <i
-              v-for="n in 6"
-              :key="n"
-              :class="{ 'is-broken': n === 2 || n === 5 }"
-            ></i>
-          </div>
-          <span>静心 · 凝神 · 问事</span>
-        </div>
+        <p class="empty-hint">{{ emptyCopy.hint }}</p>
+        <ol class="empty-steps">
+          <li v-for="(step, index) in emptyCopy.steps" :key="step[0]">
+            <i>{{ index + 1 }}</i>
+            <div>
+              <b>{{ step[0] }}</b>
+              <em>{{ step[1] }}</em>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
 
     <section v-if="chart" class="reading-panel">
       <header class="reading-head">
-        <span class="seal">断</span>
         <h2>解读</h2>
         <em>{{ readingStatusText }}</em>
         <button
@@ -2433,7 +2535,7 @@ function formatTime(iso: string): string {
           <p v-else class="reading-note">暂无断语。</p>
           <div v-if="reading.mode === 'offline'" class="reading-offline">
             <span>离线摘要只列盘面事实，不给吉凶判断。接上模型后，这里才会按用神与旺衰写成断语。</span>
-            <button type="button" @click="navigate('settings')">去接一炉火 →</button>
+            <button type="button" @click="navigate('settings')">去配置模型 →</button>
           </div>
         </article>
         <article class="reading-block">
@@ -2466,11 +2568,43 @@ function formatTime(iso: string): string {
         </template>
         <template v-else>解读生成中；盘面事实以引擎计算为准。</template>
       </p>
+
+      <div class="reading-memo">
+        <div class="reading-memo-head">
+          <h3>本人批注</h3>
+          <em v-if="noteState === 'saving'">保存中…</em>
+          <em v-else-if="noteState === 'saved'">已保存</em>
+          <em v-else-if="noteState === 'error'">已存本机 · 服务端暂未同步</em>
+          <em v-else>只自己可见，随盘存入卦历</em>
+        </div>
+        <textarea
+          v-model="noteDraft"
+          rows="3"
+          maxlength="4000"
+          placeholder="记下自己的判断、验证要点或事后复盘；应验结论可在卦历里补。"
+          @input="onNoteInput"
+          @blur="onNoteBlur"
+        ></textarea>
+      </div>
+
+      <details v-if="currentReadingVersions.length" class="reading-versions">
+        <summary>历史版本 · {{ currentReadingVersions.length }} 版</summary>
+        <ol>
+          <li v-for="(ver, i) in currentReadingVersions" :key="ver.id">
+            <header>
+              <b>第 {{ i + 1 }} 版</b>
+              <span>
+                {{ formatTime(ver.created_at) }}{{ ver.model ? ' · ' + ver.model : ver.mode === 'offline' ? ' · 离线摘要' : '' }}
+              </span>
+            </header>
+            <p>{{ ver.reading }}</p>
+          </li>
+        </ol>
+      </details>
     </section>
 
     <section v-if="chart" ref="followupPanelEl" class="followup-panel">
       <header class="followup-head">
-        <span class="seal">问</span>
         <h2>同盘追问</h2>
         <em v-if="followupReady">沿这张{{ chartUnit }}继续，不另起{{ chartUnit }}</em>
         <em v-else-if="followupUnlocked">已追问 {{ MAX_FOLLOWUPS }} 轮</em>
@@ -2543,25 +2677,15 @@ function formatTime(iso: string): string {
 
     <section
       v-if="currentArchiveEntry"
-      class="case-seal-panel"
+      class="tk-logged"
       aria-label="历史记录已收录"
     >
-      <div class="case-seal-stamp">
-        <b>录</b>
-        <span>已藏</span>
-      </div>
-      <div class="case-seal-copy">
-        <span class="case-seal-kicker">{{ methodMeta.volume }} · {{ methodLabel }}</span>
-        <strong>此{{ chartUnit }}已收入卦历</strong>
-        <p>
-          {{ currentArchiveEntry.title || currentArchiveEntry.gua_name }} · {{ formatTime(currentArchiveEntry.saved_at) }} ·
-          第 {{ currentCaseOrdinal }} 则
-        </p>
-      </div>
-      <div class="case-seal-actions">
-        <button class="seal-btn seal-btn--small" @click="startAnother">再问一事</button>
-        <button class="text-btn" @click="navigate('archive')">翻看历史</button>
-      </div>
+      <span>
+        已收入卦历 · <b>{{ currentArchiveEntry.title || currentArchiveEntry.gua_name }}</b> ·
+        {{ formatTime(currentArchiveEntry.saved_at) }} · 第 {{ currentCaseOrdinal }} 则
+      </span>
+      <button class="tk-link" type="button" @click="startAnother">再问一事</button>
+      <button class="tk-link" type="button" @click="navigate('archive')">看卦历</button>
     </section>
         </div>
       </section>
@@ -2580,6 +2704,7 @@ function formatTime(iso: string): string {
         @delete="deleteArchiveEntry"
         @clear="clearArchive"
         @export="exportArchive"
+        @review="onReviewChange"
       />
 
       <GameSettings

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import type { ArchiveEntry, ArchiveStatus, LinePayload } from '../types'
+import { computed, ref, watch } from 'vue'
+import type { ArchiveEntry, ArchiveStatus, LinePayload, OutcomeKey } from '../types'
 import { isLiuYaoPayload } from '../types'
 
 const props = defineProps<{
@@ -8,11 +8,64 @@ const props = defineProps<{
   confirmingDelete: boolean
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'open', entry: ArchiveEntry): void
   (e: 'followup', entry: ArchiveEntry): void
   (e: 'delete', entry: ArchiveEntry): void
+  (e: 'review', patch: { outcome?: OutcomeKey | ''; outcome_note?: string }): void
 }>()
+
+/* ---- 验案复盘：应验四档 + 复盘笔记 ---- */
+
+const OUTCOME_OPTIONS: { key: OutcomeKey; label: string; hint: string }[] = [
+  { key: 'hit', label: '应', hint: '结果与断语基本一致' },
+  { key: 'partial', label: '半应', hint: '部分应验或应在了别处' },
+  { key: 'miss', label: '不应', hint: '结果与断语相反或落空' },
+  { key: 'pending', label: '未应', hint: '时候未到，暂时没有结果' }
+]
+
+const noteDraft = ref(props.entry.outcome_note ?? '')
+
+watch(
+  () => props.entry.chart_id,
+  () => {
+    noteDraft.value = props.entry.outcome_note ?? ''
+  }
+)
+
+function pickOutcome(key: OutcomeKey) {
+  // 再点一次已选中的结论 = 取消标注。
+  const next = props.entry.outcome === key ? '' : key
+  emit('review', { outcome: next })
+}
+
+let noteTimer: number | undefined
+
+function clearNoteTimer() {
+  if (noteTimer) {
+    window.clearTimeout(noteTimer)
+    noteTimer = undefined
+  }
+}
+
+function saveNote() {
+  const text = noteDraft.value.trim()
+  if (text === (props.entry.outcome_note ?? '')) return
+  emit('review', { outcome_note: text })
+}
+
+function onNoteInput() {
+  clearNoteTimer()
+  noteTimer = window.setTimeout(() => {
+    noteTimer = undefined
+    saveNote()
+  }, 700)
+}
+
+function onNoteBlur() {
+  clearNoteTimer()
+  saveNote()
+}
 
 function statusOf(item: ArchiveEntry): ArchiveStatus {
   if (item.status) return item.status
@@ -219,6 +272,37 @@ const canFollowup = computed(
       </div>
     </header>
 
+    <section class="archive-review" aria-label="应验复盘">
+      <header class="archive-review-head">
+        <h3>应验复盘</h3>
+        <em v-if="entry.outcome_at">更新于 {{ formatFullTime(entry.outcome_at) }}</em>
+        <em v-else>结果出来后可回来标注应验，再点一次可取消</em>
+      </header>
+      <div class="archive-review-options" role="group" aria-label="应验结论">
+        <button
+          v-for="opt in OUTCOME_OPTIONS"
+          :key="opt.key"
+          type="button"
+          class="archive-review-opt"
+          :class="[{ 'is-active': entry.outcome === opt.key }, `is-${opt.key}`]"
+          :title="opt.hint"
+          :aria-pressed="entry.outcome === opt.key"
+          @click="pickOutcome(opt.key)"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
+      <textarea
+        v-model="noteDraft"
+        class="archive-review-note"
+        rows="2"
+        maxlength="2000"
+        placeholder="复盘笔记：后来实际发生了什么？当时哪一句断对了，哪一句偏了？"
+        @input="onNoteInput"
+        @blur="onNoteBlur"
+      ></textarea>
+    </section>
+
     <dl v-if="liuyao" class="archive-detail-facts">
       <div>
         <dt>卦体</dt>
@@ -330,6 +414,14 @@ const canFollowup = computed(
       </div>
     </div>
 
+    <section v-if="entry.notes" class="archive-detail-memo">
+      <header>
+        <h3>本人批注</h3>
+        <em v-if="entry.notes_at">{{ formatFullTime(entry.notes_at) }}</em>
+      </header>
+      <p>{{ entry.notes }}</p>
+    </section>
+
     <div v-if="followupTurns.length" class="archive-detail-followups">
       <header class="archive-detail-reading-head">
         <h3>同盘追问</h3>
@@ -353,3 +445,139 @@ const canFollowup = computed(
     </div>
   </section>
 </template>
+
+<style scoped>
+/* 验案闭环：应验复盘与本人批注 */
+.archive-review {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.archive-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.archive-review-head h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.archive-review-head em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--mute-text);
+}
+
+.archive-review-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.archive-review-opt {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper-2);
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.archive-review-opt:hover {
+  border-color: var(--ink-2);
+  color: var(--ink);
+}
+
+.archive-review-opt.is-active.is-hit {
+  border-color: var(--v-ok);
+  background: var(--v-ok);
+  color: #fff;
+}
+
+.archive-review-opt.is-active.is-partial {
+  border-color: var(--v-partial);
+  background: var(--v-partial);
+  color: #fff;
+}
+
+.archive-review-opt.is-active.is-miss {
+  border-color: var(--v-fail);
+  background: var(--v-fail);
+  color: #fff;
+}
+
+.archive-review-opt.is-active.is-pending {
+  border-color: var(--ink-2);
+  background: var(--ink-2);
+  color: #fff;
+}
+
+.archive-review-note {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper-2);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink);
+  resize: vertical;
+}
+
+.archive-review-note:focus {
+  outline: 2px solid var(--stone);
+  outline-offset: -1px;
+}
+
+.archive-detail-memo {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--stone);
+  background: var(--paper);
+}
+
+.archive-detail-memo header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.archive-detail-memo h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.archive-detail-memo em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--mute-text);
+}
+
+.archive-detail-memo p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+</style>

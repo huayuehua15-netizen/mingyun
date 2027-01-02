@@ -439,6 +439,18 @@ export interface Entropy {
   created_at: string
 }
 
+/** 验案闭环：应验结论四档 + 未标。 */
+export type OutcomeKey = 'hit' | 'partial' | 'miss' | 'pending'
+
+/** 服务端随盘面返回的复盘快照。 */
+export interface ChartReview {
+  outcome?: OutcomeKey | ''
+  outcome_note?: string
+  outcome_at?: string
+  notes?: string
+  notes_at?: string
+}
+
 export interface ChartView {
   chart_id: string
   method: string
@@ -450,6 +462,7 @@ export interface ChartView {
   facts: Fact[]
   warnings?: string[]
   entropy?: Entropy
+  review?: ChartReview
   created_at: string
 }
 
@@ -478,8 +491,17 @@ export interface FollowupMessage {
   error?: string
 }
 
+/** 一份历史解读（重新解读后旧版留痕，最新一版在 ArchiveEntry.reading）。 */
+export interface ReadingVersion {
+  id: string
+  created_at: string
+  mode: 'ai' | 'offline' | ''
+  model: string
+  reading: string
+}
+
 /**
- * 卦历记录只保存在浏览器本机，不上传服务端。
+ * 卦历记录以浏览器本机为主，盘面与复盘字段同步保存到服务端（可按盘补回）。
  * chart 存完整盘面，便于从「卦历」直接翻回原盘。
  */
 export interface ArchiveEntry {
@@ -501,5 +523,14 @@ export interface ArchiveEntry {
   reading: string
   reading_error?: string
   followups?: FollowupMessage[]
+  /** 验案复盘：应 / 半应 / 不应 / 未应；未标时为空。 */
+  outcome?: OutcomeKey | ''
+  outcome_note?: string
+  outcome_at?: string
+  /** 解读页本人批注。 */
+  notes?: string
+  notes_at?: string
+  /** 重新解读留下的旧版（最多保留 5 版）。 */
+  reading_versions?: ReadingVersion[]
   chart: ChartView
 }

@@ -356,32 +356,18 @@ onUnmounted(() => {
 
 <template>
   <section class="academy-view">
-    <span class="view-watermark" aria-hidden="true">学</span>
-
-    <header class="scene-bar scene-bar--page academy-bar">
-      <button class="scene-back" type="button" @click="emit('home')">← 山门</button>
-      <div class="scene-heading">
-        <span>学堂 · 研习</span>
+    <header class="academy-top">
+      <button class="academy-back" type="button" @click="emit('home')">← 案头</button>
+      <div class="academy-top-main">
         <h1>七术研习</h1>
+        <p>七门术数的源流、核心概念、典籍与图鉴。也可以切到「新手教学」，每术六课，课末带自测。</p>
       </div>
-      <div class="codex-mark academy-mark" aria-hidden="true">学</div>
+      <div class="academy-top-stats" aria-label="内容规模">
+        <span><b>7</b>门术数</span>
+        <span><b>42</b>教学课节</span>
+        <span><b>64</b>卦象释义</span>
+      </div>
     </header>
-
-    <div class="academy-hero">
-      <div class="academy-hero-copy">
-        <span class="academy-kicker">读本 · 第一册</span>
-        <h2>先知其来处，<br />再读其卦象。</h2>
-        <p>
-          七门术数各有源流与边界。这一册分两条路：「读本」把历史脉络、核心概念与图鉴整理成可以慢慢翻的册页；「新手教学」则把每术拆成六课，从是什么讲到跟实盘走一遍，课末带自测。两条路任选，最后都带着一个具体问题去起一盘。
-        </p>
-      </div>
-      <aside class="academy-hero-aside" aria-label="本卷内容">
-        <div class="academy-hero-stat"><b>七</b><span>门术数</span></div>
-        <div class="academy-hero-stat"><b>四十二</b><span>教学课节</span></div>
-        <div class="academy-hero-stat"><b>六十四</b><span>卦象释义</span></div>
-        <p class="academy-hero-motto">观象 · 玩辞 · 明理</p>
-      </aside>
-    </div>
 
     <div ref="tabsEl" class="academy-method-tabs" role="tablist" aria-label="选择术数">
       <button
@@ -399,7 +385,6 @@ onUnmounted(() => {
         @keydown="onTabKeydown($event, index)"
       >
         <span class="academy-tab-no">0{{ index + 1 }}</span>
-        <i class="academy-tab-glyph" aria-hidden="true">{{ item.glyph }}</i>
         <span class="academy-tab-copy">
           <b>{{ item.name }}</b>
           <em>{{ item.tagline }}</em>
@@ -415,7 +400,6 @@ onUnmounted(() => {
       :aria-labelledby="`academy-tab-${activeId}`"
     >
       <header class="academy-method-head">
-        <div class="academy-method-seal" aria-hidden="true">{{ activeMethod.glyph }}</div>
         <div class="academy-method-main">
           <div class="academy-method-meta">
             <span>{{ activeMethod.volume }}</span>
@@ -442,10 +426,6 @@ onUnmounted(() => {
               {{ activeMethod.id === 'liuyao' ? '翻六十四卦' : '看本卷图鉴' }}
             </button>
           </div>
-        </div>
-        <div class="academy-method-stamp" aria-hidden="true">
-          <span>{{ activeMethod.volume }}</span>
-          <b>{{ activeMethod.name }}</b>
         </div>
       </header>
 
@@ -723,7 +703,6 @@ onUnmounted(() => {
                     :class="item.tone ? `is-${item.tone}` : ''"
                   >
                     <div class="academy-card-top">
-                      <span v-if="item.glyph" class="academy-card-glyph" aria-hidden="true">{{ item.glyph }}</span>
                       <div class="academy-card-title">
                         <h5>{{ item.title }}</h5>
                         <em v-if="item.subtitle">{{ item.subtitle }}</em>
@@ -745,16 +724,15 @@ onUnmounted(() => {
 
           <div class="academy-next">
             <div>
-              <span>读完这一卷</span>
-              <h3>带着一个具体的问题，去盘上走一遍。</h3>
-              <p>看盘时不必急着求断语：先认结构，再找主线，最后才看吉凶。</p>
+              <b>读完这一卷</b>
+              <p>看盘时不必急着求断语：先认结构，再找主线，最后才看吉凶。带着一个具体问题去起一盘试试。</p>
             </div>
             <div class="academy-next-actions">
               <button class="academy-cta" type="button" @click="emit('cast', activeMethod.id)">
                 <span>{{ activeMethod.ctaLabel }}</span>
                 <i aria-hidden="true">→</i>
               </button>
-              <button class="academy-ghost" type="button" @click="emit('codex')">回到七术卷目</button>
+              <button class="academy-ghost" type="button" @click="emit('codex')">回到七术列表</button>
             </div>
           </div>
         </div>
@@ -938,3 +916,307 @@ onUnmounted(() => {
     </Teleport>
   </section>
 </template>
+<style scoped>
+/* 去 DEMO 化第二波：教学页工具化 */
+.academy-view {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 0 40px;
+  animation: none;
+}
+
+.academy-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.academy-back {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 3px 0 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.academy-back:hover {
+  color: var(--cinnabar);
+}
+
+.academy-top-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.academy-top-main h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.academy-top-main p {
+  margin: 4px 0 0;
+  max-width: 640px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.academy-top-stats {
+  display: flex;
+  gap: 18px;
+  padding-top: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.academy-top-stats b {
+  margin-right: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.academy-method-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper-2);
+  box-shadow: none;
+}
+
+.academy-method-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.academy-method-tab:hover {
+  background: var(--paper-hover);
+}
+
+.academy-method-tab.is-active {
+  background: var(--ink);
+}
+
+.academy-tab-no {
+  position: static;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0;
+  color: var(--mute-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.academy-tab-copy {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 0;
+}
+
+.academy-tab-copy b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.academy-tab-copy em {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--mute-text);
+}
+
+.academy-method-tab.is-active .academy-tab-no,
+.academy-method-tab.is-active .academy-tab-copy em {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.academy-method-tab.is-active .academy-tab-copy b {
+  color: #fff;
+}
+
+.academy-panel {
+  margin-top: 14px;
+}
+
+.academy-method-head {
+  display: block;
+  padding: 14px 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  box-shadow: none;
+}
+
+.academy-method-meta {
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0;
+  color: var(--mute-text);
+}
+
+.academy-method-meta i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.academy-method-head h2 {
+  margin: 4px 0 0;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.academy-method-tagline {
+  margin: 4px 0 0;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--cinnabar);
+}
+
+.academy-method-intro {
+  max-width: 760px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+
+.academy-method-actions {
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.academy-cta,
+.academy-ghost {
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.academy-cta {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.academy-cta:hover {
+  background: #33332e;
+}
+
+.academy-ghost {
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.academy-ghost:hover,
+.academy-ghost.is-on {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.academy-body {
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 20px;
+}
+
+.academy-section {
+  padding-bottom: 26px;
+  margin-bottom: 26px;
+}
+
+.academy-section-head {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.academy-section-head h3 {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.academy-next {
+  gap: 20px;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper-2);
+}
+
+.academy-next b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.academy-next p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.academy-footnote {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+@media (max-width: 900px) {
+  .academy-top {
+    flex-wrap: wrap;
+  }
+
+  .academy-top-stats {
+    width: 100%;
+    padding-top: 0;
+  }
+
+  .academy-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .academy-toc {
+    position: static;
+  }
+
+  .academy-next {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+</style>
