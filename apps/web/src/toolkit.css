@@ -67,6 +67,8 @@
   --row-spine: var(--line-strong);
   /* 卡面：昼景月白浮雾 / 夜观深墨浮青，随皮肤翻转 */
   --panel-face: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 253, 253, 0.88) 100%);
+  --dock-face: rgba(243, 249, 250, 0.92);
+  --glow-mist: rgba(29, 47, 54, 0.1);
   --mp-zhi: rgba(29, 47, 54, 0.46);
   --mp-gua: rgba(88, 74, 140, 0.55);
   --mp-spoke: rgba(29, 47, 54, 0.16);
@@ -1298,9 +1300,11 @@ a:hover {
 }
 
 .game-nav--bottom {
-  background: rgba(243, 249, 250, 0.92) !important;
+  background: var(--dock-face) !important;
   backdrop-filter: blur(8px);
-  border-top: 1px solid var(--line) !important;
+  /* 上缘两端淡出，不做整条硬线 */
+  border-top: 1px solid transparent !important;
+  border-image: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, var(--line) 24%, var(--line) 76%, rgba(0, 0, 0, 0) 100%) 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1417,6 +1421,8 @@ html[data-skin='night'] {
   --gold-line: rgba(224, 187, 116, 0.3);
   --row-spine: rgba(200, 232, 240, 0.3);
   --panel-face: linear-gradient(180deg, rgba(13, 32, 40, 0.82) 0%, rgba(9, 24, 31, 0.74) 100%);
+  --dock-face: rgba(9, 24, 31, 0.86);
+  --glow-mist: rgba(127, 212, 221, 0.14);
   --mp-zhi: rgba(190, 224, 234, 0.42);
   --mp-gua: rgba(182, 168, 230, 0.5);
   --mp-spoke: rgba(198, 232, 240, 0.14);

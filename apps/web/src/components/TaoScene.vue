@@ -169,6 +169,13 @@ const moon = computed(() => {
         <path d="M-40 178c98 30 176 26 258-4 86-32 172-38 268-12 92 25 184 30 306 6" />
       </g>
 
+      <!-- 雾带：把星点遮住一半，飘渺靠遮挡而不是靠提亮 -->
+      <g class="ts-mist">
+        <ellipse cx="250" cy="205" rx="330" ry="52" />
+        <ellipse cx="760" cy="330" rx="300" ry="44" />
+        <ellipse cx="520" cy="470" rx="420" ry="58" />
+      </g>
+
       <!-- 月 -->
       <g class="ts-moon" transform="translate(886 92)">
         <circle r="46" fill="url(#ts-halo)" />
@@ -263,6 +270,28 @@ const moon = computed(() => {
   animation-direction: alternate-reverse;
 }
 
+/* 雾带：整组模糊，边缘完全化开；比云线更实，用来遮星 */
+.ts-mist {
+  filter: blur(26px);
+  opacity: 0.5;
+}
+
+.ts-mist ellipse {
+  fill: rgba(11, 28, 36, 0.62);
+  animation: ts-drift 92s ease-in-out infinite alternate;
+}
+
+.ts-mist ellipse:nth-child(2) {
+  fill: rgba(15, 34, 44, 0.5);
+  animation-duration: 118s;
+  animation-direction: alternate-reverse;
+}
+
+.ts-mist ellipse:nth-child(3) {
+  fill: rgba(9, 24, 31, 0.56);
+  animation-duration: 140s;
+}
+
 .ts-moon-ring {
   fill: none;
   stroke: rgba(224, 187, 116, 0.34);
@@ -301,7 +330,8 @@ const moon = computed(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .ts-stars circle,
-  .ts-cloud path {
+  .ts-cloud path,
+  .ts-mist ellipse {
     animation: none;
   }
 }
