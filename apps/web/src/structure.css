@@ -707,3 +707,88 @@ html[data-skin='night'] .game-shell > *:not(.tao-scene) {
 html[data-skin='night'] .game-shell::after {
   z-index: 1;
 }
+
+
+/* ============================================================
+   去框层 v3（01-02g 第二段）
+   上一版只是把描边「淡出」，但每个区块仍有完整一圈线——
+   边界感还在，就还是硬。这一层直接减框：
+     · 区块只留上缘一条两端淡出的发丝线（书卷的「界首」），
+       下缘留一条更淡的收尾，左右彻底不要线；
+     · 分层改由「明度差 + 外缘柔光」承担；
+     · 雾再压一档，让边界自己化开。
+   ============================================================ */
+
+/* 四边描边 → 只画上缘与下缘 */
+.tk-cast-panel::before,
+.st-frame::before,
+.archive-view .archive-list::before,
+.archive-view .archive-stats::before,
+.codex-page .codex-table::before,
+.academy-view .academy-section::before,
+.settings-view .settings-section::before,
+.board-panel::before,
+.archive-detail::before {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, var(--line) 20%, var(--line) 80%, rgba(0, 0, 0, 0) 100%) top / 100% 1px no-repeat,
+    linear-gradient(90deg, rgba(0, 0, 0, 0) 30%, var(--line-2) 50%, rgba(0, 0, 0, 0) 70%) bottom / 100% 1px no-repeat;
+  -webkit-mask: none;
+  mask: none;
+}
+
+/* 柔光加重一点点，替掉失去描边后的「边界」 */
+.tk-cast-panel,
+.st-frame,
+.archive-view .archive-list,
+.archive-view .archive-stats,
+.codex-page .codex-table,
+.academy-view .academy-section,
+.settings-view .settings-section,
+.board-panel,
+.archive-detail {
+  box-shadow: 0 22px 54px -32px var(--glow-mist);
+}
+
+/* 表文与匾额同理：只留界首线，不围一圈 */
+.tk-memorial,
+.tk-ask.tk-memorial {
+  border: 0;
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, var(--line) 18%, var(--line) 82%, rgba(0, 0, 0, 0) 100%) 1;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 82%, rgba(0, 0, 0, 0.55) 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 82%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* 式盘座彻底去描边，只靠底色与柔光浮起来 */
+.mp-seat {
+  box-shadow: 0 8px 20px -14px var(--glow-mist);
+}
+
+.mp-seat.is-on {
+  box-shadow: 0 0 26px -6px var(--mp-hi);
+}
+
+/* 雾再压一档：边界自己化开 */
+html[data-skin='night'] .game-shell::after {
+  background:
+    radial-gradient(62% 38% at 16% 22%, rgba(120, 190, 205, 0.11) 0%, rgba(0, 0, 0, 0) 70%),
+    radial-gradient(52% 34% at 84% 16%, rgba(150, 140, 205, 0.09) 0%, rgba(0, 0, 0, 0) 72%),
+    radial-gradient(48% 28% at 62% 58%, rgba(120, 175, 200, 0.06) 0%, rgba(0, 0, 0, 0) 74%),
+    radial-gradient(76% 44% at 50% 110%, rgba(12, 34, 42, 0.56) 0%, rgba(0, 0, 0, 0) 74%);
+  animation: st-mist-drift 150s ease-in-out infinite alternate;
+}
+
+@keyframes st-mist-drift {
+  from {
+    transform: translate3d(-1.2%, 0, 0) scale(1.02);
+  }
+  to {
+    transform: translate3d(1.2%, -0.8%, 0) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin='night'] .game-shell::after {
+    animation: none;
+  }
+}

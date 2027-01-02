@@ -272,8 +272,8 @@ const moon = computed(() => {
 
 /* 雾带：整组模糊，边缘完全化开；比云线更实，用来遮星 */
 .ts-mist {
-  filter: blur(26px);
-  opacity: 0.5;
+  filter: blur(34px);
+  opacity: 0.62;
 }
 
 .ts-mist ellipse {
