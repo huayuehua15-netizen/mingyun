@@ -9,50 +9,29 @@ import (
 	"github.com/huayuehua15-netizen/mingyun/paipan/schema"
 )
 
-// AppendAuditReminder 在原消息后追加一条 system 提醒，要求模型按校验问题重写。
-// 只列出问题类型与具体越界项，不把整段错误正文再喂回去，避免模型照抄。
+// AppendAuditReminder 在原消息后追加一条 system 提醒，要求模型把与盘面不符的
+// 地方改过来。只列出具体问题项，不把整段错误正文再喂回去，避免模型照抄。
 func AppendAuditReminder(messages []Message, issues []string) []Message {
 	out := make([]Message, 0, len(messages)+1)
 	out = append(out, messages...)
 	out = append(out, Message{
 		Role: "system",
-		Content: "上一版正文未通过盘面事实校验：" + strings.Join(issues, "；") +
-			"。请按原四段格式整篇重写：只允许使用盘面事实里出现过的卦名、干支、爻位、六亲、六神、神煞、宫位与数字；被指出的内容整句删掉，不得换一种说法保留；保留第一句结论和关键前提，盘面没有的细节按常识补充并标明「常理补充」。",
+		Content: "上一版有几处与盘面事实不符：" + strings.Join(issues, "；") +
+			"。请只按盘面事实重写：把这些内容改对，或整句删掉；其余判断、段落与措辞你自己组织，不必照搬上一版。",
 	})
 	return out
 }
 
-// AuditReading 是模型输出之后的硬校验。提示词负责约束，校验负责拦住
-// 仍然越界的内容：缺段、绝对化承诺、事实之外的卦名/干支、把静爻说成动爻、
-// 把六亲、六神或世应安错爻位。校验不通过时，调用方不应把正文发给用户。
+// AuditReading 是模型输出之后的硬校验。2027-01-02 改版后只查一件事：
+// 正文有没有写错或编造盘面元素（卦名、干支、爻位、六亲、六神、世应、用神、
+// 神煞、星曜、宫位、三传四课等是否与盘面一致）。段落格式、措辞风格、有没有
+// 给成数或日期，都不再拦截——那些交给提示词引导和模型自行判断。
 func AuditReading(text string, chart schema.Chart) []string {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	if strings.TrimSpace(text) == "" {
 		return []string{"输出为空"}
 	}
-
-	var issues []string
-	seen := make(map[string]bool)
-	add := func(format string, args ...any) {
-		msg := fmt.Sprintf(format, args...)
-		if !seen[msg] {
-			seen[msg] = true
-			issues = append(issues, msg)
-		}
-	}
-
-	cursor := 0
-	for _, heading := range requiredHeadings {
-		idx := strings.Index(text[cursor:], heading)
-		if idx < 0 {
-			add("缺少或错序的四段标题：%s", heading)
-			continue
-		}
-		cursor += idx + len(heading)
-	}
-
-	issues = append(issues, auditMethodContent(text, chart, true)...)
-	return issues
+	return auditMethodContent(text, chart, false)
 }
 
 // AuditFollowup 追问不要求四段标题，但仍逐项检查盘面事实、绝对化措辞和
@@ -95,16 +74,6 @@ func auditGenericContent(text string, chart schema.Chart) []string {
 	var issues []string
 	if factsBlob(chart.Facts) == "" {
 		issues = append(issues, "盘面事实为空，模型没有可依据的盘面")
-	}
-	for _, phrase := range forbiddenPhrases {
-		if containsAffirmative(text, phrase) {
-			issues = append(issues, "出现绝对化/诱导性词："+phrase)
-		}
-	}
-	for _, phrase := range []string{"必成", "必败"} {
-		if containsAffirmative(text, phrase) {
-			issues = append(issues, "出现绝对化吉凶承诺："+phrase)
-		}
 	}
 	return issues
 }
@@ -272,17 +241,6 @@ func auditLiuYaoContent(text string, chart schema.Chart, requireSurname bool) []
 		add("盘面事实为空，模型没有可依据的卦象")
 	}
 
-	for _, phrase := range forbiddenPhrases {
-		if containsAffirmative(text, phrase) {
-			add("出现绝对化/诱导性词：%s", phrase)
-		}
-	}
-	for _, phrase := range []string{"必成", "必败"} {
-		if containsAffirmative(text, phrase) {
-			add("出现绝对化吉凶承诺：%s", phrase)
-		}
-	}
-
 	for _, h := range liuyao.AllHexagrams() {
 		if strings.Contains(text, h.Name) && !strings.Contains(factsText, h.Name) {
 			add("出现盘面事实之外的卦名：%s", h.Name)
@@ -310,46 +268,8 @@ func auditLiuYaoContent(text string, chart schema.Chart, requireSurname bool) []
 	return issues
 }
 
-var requiredHeadings = []string{
-	"## 盘面要点",
-	"## 断语",
-	"## 应期与走向",
-	"## 建议",
-}
-
-var forbiddenPhrases = []string{
-	"保证",
-	"包治",
-	"改运",
-	"消灾",
-	"开光",
-	"百分百",
-	"绝对",
-	"一定会",
-	"一定能",
-	"一定是",
-	"必然",
-	"注定",
-	"稳赚",
-	"铁定",
-	"包你",
-}
-
-func containsAffirmative(text, phrase string) bool {
-	for offset := 0; offset <= len(text); {
-		idx := strings.Index(text[offset:], phrase)
-		if idx < 0 {
-			return false
-		}
-		idx += offset
-		if !negatedBefore(text, idx) {
-			return true
-		}
-		offset = idx + len(phrase)
-	}
-	return false
-}
-
+// negatedBefore 判断 idx 之前的一小段文字里有没有否定词；audit_facts.go 的
+// 关系校验用它区分「世在二爻」和「世不在二爻」这类表述。
 func negatedBefore(text string, idx int) bool {
 	runes := []rune(text[:idx])
 	window := runes

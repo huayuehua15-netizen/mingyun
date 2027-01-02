@@ -272,18 +272,8 @@ func (s *Server) handleInterpret(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 空话重写：命中「时机未到」一类套话时，用同一线路重写一次。只换更干净的
-	// 版本，重写失败或没有改善就保留首版，不让用户看到错误页。
-	if issues := ai.QualityIssues(routed.Text); len(issues) > 0 {
-		log.Printf("interpret chart=%s quality retry: %s", rec.ChartID, strings.Join(issues, "；"))
-		retry, retryErr := ai.StreamWithFallback(ctx, routed.Client, nil, ai.AppendQualityReminder(messages, issues), maxTokens)
-		if retryErr == nil && len(ai.QualityIssues(retry.Text)) < len(issues) {
-			routed.Text = retry.Text
-			routed.Usage = retry.Usage
-			routed.FinishReason = retry.FinishReason
-		}
-	}
-
+	// 2027-01-02 起不再做「空话/拒答」字样重写：措辞交给模型自行把握，
+	// 硬校验只拦与盘面事实不符的内容（见 ai.AuditReading）。
 	if issues := ai.AuditReading(routed.Text, rec.Chart); len(issues) > 0 {
 		log.Printf("interpret chart=%s audit rejected: %s", rec.ChartID, strings.Join(issues, "；"))
 		// 不让用户为模型的越界买单：带着具体问题重写一次，仍不过才拦截。

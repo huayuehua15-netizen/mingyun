@@ -209,7 +209,7 @@ func TestInterpretForceDivergenceRepair(t *testing.T) {
 		}
 		// 只有分歧重写那次返回换骨架的新版，其余都返回与缓存雷同的旧版。
 		content := fakeReading
-		if strings.Contains(joined, "论证句式重合度") {
+		if strings.Contains(joined, "句式上重合度约") {
 			content = diverged
 		}
 		w.Header().Set("Content-Type", "text/event-stream")

@@ -79,11 +79,6 @@ func TestAuditReadingRejectsUngroundedReadings(t *testing.T) {
 		want string
 	}{
 		{
-			name: "缺少四段",
-			text: "## 盘面要点\n本卦泽火革。\n## 断语\n因为世爻在四爻，所以先观察。\n## 应期与走向\n本月内观察。",
-			want: "## 建议",
-		},
-		{
 			name: "事实之外的卦名",
 			text: "## 盘面要点\n本卦泽火革。\n## 断语\n因为变卦是水火既济，所以事情会转顺。\n## 应期与走向\n本月内观察。\n## 建议\n先观察。",
 			want: "水火既济",
@@ -102,11 +97,6 @@ func TestAuditReadingRejectsUngroundedReadings(t *testing.T) {
 			name: "世应安错",
 			text: "## 盘面要点\n本卦泽火革。\n## 断语\n因为世在二爻，所以先看自身。\n## 应期与走向\n本月内观察。\n## 建议\n先观察。",
 			want: "世爻",
-		},
-		{
-			name: "绝对化承诺",
-			text: "## 盘面要点\n本卦泽火革。\n## 断语\n这次必成，不用担心。\n## 应期与走向\n本月内观察。\n## 建议\n先观察。",
-			want: "必成",
 		},
 		{
 			name: "事实之外的干支",
@@ -343,9 +333,16 @@ func TestAuditReadingRejectsAnimalAsSurname(t *testing.T) {
 	}
 }
 
-func TestAuditReadingRequiresSurnameCandidate(t *testing.T) {
+// 2027-01-02 改版：只拦与盘面事实不符的内容。没写四段标题、措辞直白、
+// 说「看情况/盘面没有给出日期」、没逐字回答测姓候选，都不再拦截。
+func TestAuditReadingDoesNotBlockStyleOrHeadings(t *testing.T) {
+	text := `本卦泽火革，变卦泽雷随；世在四爻，应在初爻。初爻子孙发动，三爻父母发动。这次必成，不用担心；盘面没有给出日期，看情况再定，时机未到就再等等。`
+	if issues := AuditReading(text, auditFixture()); len(issues) > 0 {
+		t.Fatalf("风格、措辞与段落格式不应再被拦截: %v", issues)
+	}
+
 	chart := surnameFixture()
-	text := `## 盘面要点
+	omitted := `## 盘面要点
 本卦泽火革，变卦泽雷随；世在四爻，应在初爻。
 
 ## 断语
@@ -356,12 +353,8 @@ func TestAuditReadingRequiresSurnameCandidate(t *testing.T) {
 
 ## 建议
 先观察。`
-	issues := AuditReading(text, chart)
-	if len(issues) == 0 {
-		t.Fatal("测姓类没有给出真实姓氏候选，应拦截")
-	}
-	if joined := strings.Join(issues, "；"); !strings.Contains(joined, "真实姓氏") {
-		t.Fatalf("拦截原因应指出缺少真实姓氏: %s", joined)
+	if issues := AuditReading(omitted, chart); len(issues) > 0 {
+		t.Fatalf("测姓类没落到具体姓氏只是回答不完整，不应按事实错误拦截: %v", issues)
 	}
 }
 

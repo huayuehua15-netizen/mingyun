@@ -50,18 +50,22 @@ func TestConfigDisabledWithoutBaseOrModel(t *testing.T) {
 	}
 }
 
-func TestPromptsRequireDirectConcreteAnswers(t *testing.T) {
+func TestPromptsGroundedWithoutCoerciveRules(t *testing.T) {
 	prompts := map[string]string{
 		"首轮": SystemPromptFor(schema.MethodDaLiuRen, "plain"),
 		"追问": FollowupSystemPromptFor(schema.MethodDaLiuRen, "plain"),
 	}
 	for name, p := range prompts {
-		if strings.Contains(p, "写成「倾向") {
-			t.Fatalf("%s提示词不应再要求套固定的倾向/前提/反转模板", name)
-		}
-		for _, want := range []string{"独立取值", "盘面没有给出", "常理补充"} {
+		// 唯一硬边界：只能依据盘面事实，不编造、不改算盘面元素。
+		for _, want := range []string{"只能引用事实里确实有的", "不能自己改算、替换或添加", "常理推断"} {
 			if !strings.Contains(p, want) {
-				t.Fatalf("%s提示词应明确处理 %q，避免模型打太极", name, want)
+				t.Fatalf("%s提示词应保留盘面事实边界 %q", name, want)
+			}
+		}
+		// 2027-01-02 改版：不再用强制成数/禁用词/拒答词表去捆住模型。
+		for _, banned := range []string{"独立取值", "不得用「盘面不给数字」", "禁止空话", "标「常理补充」", "第一句直接回答"} {
+			if strings.Contains(p, banned) {
+				t.Fatalf("%s提示词不应再包含强制规则 %q", name, banned)
 			}
 		}
 	}
@@ -115,15 +119,15 @@ func TestBuildMessagesWithPreviousRotatesAngle(t *testing.T) {
 	}
 	first := BuildMessagesWithPrevious(chart, "这份工作要不要接", "plain", "上一版正文甲")
 	second := BuildMessagesWithPrevious(chart, "这份工作要不要接", "plain", "上一版正文乙")
-	if !strings.Contains(first[1].Content, "本次主视角") || !strings.Contains(first[1].Content, "上一版正文甲") {
-		t.Fatalf("重新解读应带主视角与上一版对照: %s", first[1].Content)
+	if !strings.Contains(first[1].Content, "这次可以从这里切入") || !strings.Contains(first[1].Content, "上一版正文甲") {
+		t.Fatalf("重新解读应带切入角度与上一版对照: %s", first[1].Content)
 	}
-	if !strings.Contains(second[1].Content, "本次主视角") {
-		t.Fatal("第二轮也应有主视角")
+	if !strings.Contains(second[1].Content, "这次可以从这里切入") {
+		t.Fatal("第二轮也应有切入角度")
 	}
 	plain := BuildMessages(chart, "这份工作要不要接", "plain")
-	if strings.Contains(plain[1].Content, "本次主视角") {
-		t.Fatal("首轮解读不应注入主视角")
+	if strings.Contains(plain[1].Content, "这次可以从这里切入") {
+		t.Fatal("首轮解读不应注入切入角度")
 	}
 }
 
@@ -141,8 +145,8 @@ func TestBuildMessagesKeepsFactsAndEscapesQuestion(t *testing.T) {
 	if !strings.Contains(msgs[0].Content, "## 盘面要点") || !strings.Contains(msgs[0].Content, "## 建议") {
 		t.Fatal("system 提示词应包含四段标题")
 	}
-	if !strings.Contains(msgs[0].Content, "常理补充") {
-		t.Fatal("system 提示词应允许盘面之外的常理补充")
+	if !strings.Contains(msgs[0].Content, "常理推断") {
+		t.Fatal("system 提示词应允许盘面之外的常理推断，并与卦象依据分开")
 	}
 	if !strings.Contains(msgs[1].Content, "本卦：泽火革") {
 		t.Fatal("user 消息应包含 facts")
@@ -183,11 +187,11 @@ func TestBuildFollowupMessagesUsesSameChartAndHistory(t *testing.T) {
 	if len(msgs) != 6 {
 		t.Fatalf("消息结构不符: %+v", msgs)
 	}
-	if !strings.Contains(msgs[0].Content, "同一张盘内的追问") || strings.Contains(msgs[0].Content, "输出格式必须严格为以下四段") {
-		t.Fatal("追问 system 提示词不应要求四段格式")
+	if !strings.Contains(msgs[0].Content, "同一张盘里的追问") || strings.Contains(msgs[0].Content, "## 盘面要点") {
+		t.Fatal("追问 system 提示词不应要求输出首轮四段标题")
 	}
-	if !strings.Contains(msgs[0].Content, "同一件事的不同侧面") || !strings.Contains(msgs[0].Content, "常理补充") {
-		t.Fatal("追问提示词应允许同一件事换角度继续回答，并允许常理补充")
+	if !strings.Contains(msgs[0].Content, "同一件事的不同侧面") || !strings.Contains(msgs[0].Content, "常理推断") {
+		t.Fatal("追问提示词应允许同一件事换角度继续回答，并允许常理推断")
 	}
 	if !strings.Contains(msgs[1].Content, "本卦：泽火革") || !strings.Contains(msgs[1].Content, "这次考试能否通过") {
 		t.Fatal("追问背景应包含同一张盘的事实与首轮问题")

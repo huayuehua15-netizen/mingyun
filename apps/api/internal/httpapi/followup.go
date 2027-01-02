@@ -175,16 +175,7 @@ func (s *Server) handleFollowup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if issues := ai.QualityIssues(routed.Text); len(issues) > 0 {
-		log.Printf("followup chart=%s quality retry: %s", rec.ChartID, strings.Join(issues, "；"))
-		retry, retryErr := ai.StreamWithFallback(ctx, routed.Client, nil, ai.AppendQualityReminder(messages, issues), maxTokens)
-		if retryErr == nil && len(ai.QualityIssues(retry.Text)) < len(issues) {
-			routed.Text = retry.Text
-			routed.Usage = retry.Usage
-			routed.FinishReason = retry.FinishReason
-		}
-	}
-
+	// 2027-01-02 起不做「空话/拒答」字样重写，只拦与盘面事实不符的内容。
 	if issues := ai.AuditFollowup(routed.Text, rec.Chart); len(issues) > 0 {
 		log.Printf("followup chart=%s audit rejected: %s", rec.ChartID, strings.Join(issues, "；"))
 		retry, retryErr := ai.StreamWithFallback(ctx, routed.Client, nil, ai.AppendAuditReminder(messages, issues), maxTokens)

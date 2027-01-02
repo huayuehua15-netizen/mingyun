@@ -2503,7 +2503,7 @@ function formatTime(iso: string): string {
         主线路{{ reading.primaryModel ? `（${reading.primaryModel}）` : '' }}未能接通，本次已由备用线路 {{ reading.model }} 完成解读。
       </p>
 
-      <div class="reading-ai-overview">
+      <div v-if="readingSections.overview || !readingSections.verdict || readingBusy || reading.status === 'error'" class="reading-ai-overview">
         <span class="ai-label">盘面要点</span>
         <p v-if="readingSections.overview" class="reading-ai-lede">{{ readingSections.overview }}</p>
         <p v-else-if="readingBusy" class="reading-ai-lede is-placeholder">正在把盘面翻译成人话…</p>
